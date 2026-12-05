@@ -1,0 +1,132 @@
+import { describe, expect, it } from "vitest";
+import {
+  compileTerms,
+  findTerm,
+  Haystack,
+  isExactAsTyped,
+  mergeRanges,
+  parseQuery,
+  type MatchOptions,
+} from "../src/core/match";
+
+const SUBSTRING: MatchOptions = { matchMode: "substring", caseSensitive: false, ignoreSeparators: true };
+const WORD: MatchOptions = { ...SUBSTRING, matchMode: "word" };
+const EXACT: MatchOptions = { ...SUBSTRING, matchMode: "exact" };
+
+function matches(text: string, query: string, options = SUBSTRING): boolean {
+  const hay = new Haystack(text, options);
+  return compileTerms(query, options).every((t) => findTerm(hay, t, options) !== null);
+}
+
+function ranges(text: string, query: string, options = SUBSTRING) {
+  const hay = new Haystack(text, options);
+  return mergeRanges(compileTerms(query, options).flatMap((t) => findTerm(hay, t, options) ?? []));
+}
+
+describe("parseQuery", () => {
+  it("splits on spaces and keeps quoted parts together", () => {
+    expect(parseQuery("abc 123")).toEqual(["abc", "123"]);
+    expect(parseQuery('  "hello report"  x ')).toEqual(["hello report", "x"]);
+    expect(parseQuery('"unclosed quote')).toEqual(["unclosed quote"]);
+    expect(parseQuery('"" ""')).toEqual([]);
+    expect(parseQuery("")).toEqual([]);
+  });
+});
+
+describe("docs/design.md §3.2 table: separators are ignored", () => {
+  const texts = ["abc-123", "abc123", "abc.123.pdf", "ABC_123 notes", "abc-12-3", "abc-1234", "ab-c-x-123"];
+  const expected = [true, true, true, true, true, true, false];
+  for (const query of ["abc-123", "abc123"]) {
+    texts.forEach((text, i) => {
+      it(`${query} vs ${text}`, () => expect(matches(text, query)).toBe(expected[i]));
+    });
+  }
+  it("ABC 123 (two terms) also matches", () => expect(matches("abc.123", "ABC 123")).toBe(true));
+});
+
+describe("several terms", () => {
+  it("requires every term, in any order", () => {
+    expect(matches("123 then abc", "abc 123")).toBe(true);
+    expect(matches("abc only", "abc 123")).toBe(false);
+  });
+
+  it("treats a quoted phrase as one term with spaces ignored", () => {
+    expect(matches("hello report", '"hello report"')).toBe(true);
+    expect(matches("hello-report", '"hello report"')).toBe(true);
+    expect(matches("helloreport", '"hello report"')).toBe(true);
+    expect(matches("report hello", '"hello report"')).toBe(false);
+  });
+});
+
+describe("separator-only queries", () => {
+  it("match literally", () => {
+    expect(matches("a-b", "-")).toBe(true);
+    expect(matches("ab", "-")).toBe(false);
+    expect(ranges("a-b", "-")).toEqual([[1, 2]]);
+  });
+});
+
+describe("match modes", () => {
+  it("word mode needs word boundaries in the original text", () => {
+    expect(matches("abc.123.pdf", "abc-123", WORD)).toBe(true);
+    expect(matches("abc-1234", "abc-123", WORD)).toBe(false);
+    expect(matches("xabc123", "abc-123", WORD)).toBe(false);
+    expect(matches("the abc_123 file", "abc123", WORD)).toBe(true);
+  });
+
+  it("exact mode compares the whole text, ignoring case and separators", () => {
+    expect(matches("Hello", "hello", EXACT)).toBe(true);
+    expect(matches("Hello World", "hello", EXACT)).toBe(false);
+    expect(matches("hello-world", "hello world", EXACT)).toBe(true);
+  });
+
+  it("exact mode accepts a file name without its extension when a stem is given", () => {
+    const hay = new Haystack("report.pdf", EXACT);
+    const stem = new Haystack("report", EXACT);
+    const [term] = compileTerms("report", EXACT);
+    expect(term && findTerm(hay, term, EXACT, stem)).toEqual([[0, 6]]);
+  });
+
+  it("is case-sensitive when asked", () => {
+    const cs = { ...SUBSTRING, caseSensitive: true };
+    expect(matches("Hello", "hello", cs)).toBe(false);
+    expect(matches("Hello", "Hello", cs)).toBe(true);
+  });
+
+  it("plain substring when separators are not ignored", () => {
+    const plain = { ...SUBSTRING, ignoreSeparators: false };
+    expect(matches("abc.123", "abc-123", plain)).toBe(false);
+    expect(matches("abc-123", "abc-123", plain)).toBe(true);
+  });
+});
+
+describe("highlight ranges", () => {
+  it("cover the original text, separators included", () => {
+    expect(ranges("abc.123.pdf", "abc-123")).toEqual([[0, 7]]);
+  });
+
+  it("include every occurrence and merge overlaps", () => {
+    expect(ranges("ab ab", "ab")).toEqual([[0, 2], [3, 5]]);
+    expect(ranges("abcdef", "abc bcd")).toEqual([[0, 4]]);
+  });
+
+  it("map full-width text back correctly", () => {
+    expect(ranges("xx ＡＢＣ", "abc")).toEqual([[3, 6]]);
+  });
+});
+
+describe("isExactAsTyped", () => {
+  const terms = (q: string) => compileTerms(q, SUBSTRING);
+  it("is true only when every term appears as typed, ignoring case", () => {
+    expect(isExactAsTyped("ABC-123 release notes", terms("abc-123"), SUBSTRING)).toBe(true);
+    expect(isExactAsTyped("abc123-backup.zip", terms("abc-123"), SUBSTRING)).toBe(false);
+    expect(isExactAsTyped("Notes for ABC", terms("abc notes"), SUBSTRING)).toBe(true);
+    expect(isExactAsTyped("Notes for ABC", terms("abc memo"), SUBSTRING)).toBe(false);
+  });
+});
+
+describe("mergeRanges", () => {
+  it("sorts and merges touching ranges", () => {
+    expect(mergeRanges([[5, 7], [0, 2], [2, 3], [6, 9]])).toEqual([[0, 3], [5, 9]]);
+  });
+});

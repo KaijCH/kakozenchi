@@ -1,0 +1,136 @@
+// Renders results as rows of aligned columns with no lines (docs/design.md §5.1):
+// Type icon | site or file icon | full title (highlighted) | time | close (open tabs only).
+import { fullTimestamp, timeLabel, type TimeFormat } from "../core/time";
+import type { MatchResult, Range, SearchItem } from "../core/types";
+import { isActionable } from "./actions";
+import { createIcon, TYPE_ICONS } from "./icons";
+
+export interface RenderOptions {
+  now: number;
+  timeFormat: TimeFormat;
+  locale: string | undefined;
+}
+
+/** Favicons come from Edge's own favicon cache, so no website is contacted (docs/design.md §1). */
+function faviconUrl(pageUrl: string): string {
+  const url = new URL(chrome.runtime.getURL("/_favicon/"));
+  url.searchParams.set("pageUrl", pageUrl);
+  url.searchParams.set("size", "16");
+  return url.toString();
+}
+
+/** Edge's icons for downloaded files, fetched once per download. */
+const fileIconCache = new Map<number, Promise<string | undefined>>();
+
+function fileIcon(downloadId: number): Promise<string | undefined> {
+  let icon = fileIconCache.get(downloadId);
+  if (!icon) {
+    icon = chrome.downloads.getFileIcon(downloadId, { size: 16 }).catch(() => undefined);
+    fileIconCache.set(downloadId, icon);
+  }
+  return icon;
+}
+
+function itemIcon(item: SearchItem): HTMLElement {
+  const box = document.createElement("span");
+  box.className = "kz-icon";
+  const fallback = createIcon(item.kind === "download" ? "document" : "globe");
+  box.append(fallback);
+
+  const img = document.createElement("img");
+  img.alt = "";
+  img.width = 16;
+  img.height = 16;
+  img.addEventListener("load", () => box.replaceChildren(img), { once: true });
+
+  if (item.kind === "download") {
+    void fileIcon(item.downloadId).then((src) => {
+      if (src) img.src = src;
+    });
+  } else if (/^(https?|file|ftp):/i.test(item.url)) {
+    img.src = faviconUrl(item.url);
+  }
+  return box;
+}
+
+function highlighted(text: string, ranges: Range[]): DocumentFragment {
+  const fragment = document.createDocumentFragment();
+  let at = 0;
+  for (const [start, end] of ranges) {
+    if (start > at) fragment.append(text.slice(at, start));
+    const mark = document.createElement("mark");
+    mark.textContent = text.slice(start, end);
+    fragment.append(mark);
+    at = end;
+  }
+  if (at < text.length) fragment.append(text.slice(at));
+  return fragment;
+}
+
+function tooltip(item: SearchItem, options: RenderOptions): string {
+  const lines: string[] = [];
+  if (item.time !== undefined) lines.push(fullTimestamp(item.time, options.locale));
+  if (item.kind === "download") {
+    if (item.path) lines.push(item.path);
+    if (item.url) lines.push(`From: ${item.url}`);
+    if (!item.exists) lines.push("The file has been deleted or moved.");
+  } else if (item.url) {
+    lines.push(item.url);
+  }
+  return lines.join("\n");
+}
+
+export function rowId(index: number): string {
+  return `kz-row-${index}`;
+}
+
+export function renderRow(
+  result: MatchResult,
+  index: number,
+  selected: boolean,
+  options: RenderOptions,
+): HTMLElement {
+  const { item } = result;
+  const row = document.createElement("div");
+  row.id = rowId(index);
+  row.className = "kz-row";
+  row.dataset.index = String(index);
+  row.setAttribute("role", "option");
+  row.setAttribute("aria-selected", String(selected));
+  if (selected) row.classList.add("is-selected");
+  if (isActionable(item)) row.classList.add("is-actionable");
+  if (item.kind === "download" && !item.exists) row.classList.add("is-missing");
+  row.title = tooltip(item, options);
+
+  const type = document.createElement("span");
+  type.className = "kz-type";
+  const { icon, label } = TYPE_ICONS[item.kind];
+  type.append(createIcon(icon, label));
+
+  const title = document.createElement("span");
+  title.className = "kz-title";
+  title.append(highlighted(item.title, result.ranges));
+
+  const time = document.createElement("span");
+  time.className = "kz-time";
+  time.textContent = timeLabel(item, options.now, options.timeFormat, options.locale);
+
+  row.append(type, itemIcon(item), title, time);
+  if (item.kind === "tab") row.append(closeButton());
+  return row;
+}
+
+/**
+ * The × on open-tab rows. It shows on the hovered or selected row and is left out of
+ * Tab-key focus, so the cursor stays in the search box; the keyboard way is `tab.close`.
+ */
+function closeButton(): HTMLButtonElement {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "kz-close";
+  button.tabIndex = -1;
+  button.title = "Close tab";
+  button.setAttribute("aria-label", "Close tab");
+  button.append(createIcon("dismiss"));
+  return button;
+}

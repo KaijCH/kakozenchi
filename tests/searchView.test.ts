@@ -1,0 +1,289 @@
+// @vitest-environment happy-dom
+// Runs the real SearchView in a simulated page, with Edge's chrome.* APIs stubbed.
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { SearchItem } from "../src/core/types";
+import { DEFAULT_SETTINGS } from "../src/settings/defaults";
+import type { LoadResult } from "../src/sources";
+import { SearchView } from "../src/ui/SearchView";
+import { closedTab, download, favorite, tab } from "./helpers";
+
+const NOW = new Date(2026, 11, 4, 15, 30).getTime();
+
+function stubChrome() {
+  const api = {
+    runtime: { getURL: (path: string) => `chrome-extension://test${path}` },
+    downloads: { getFileIcon: vi.fn(async () => undefined) },
+    tabs: {
+      update: vi.fn(async () => ({})),
+      create: vi.fn(async () => ({})),
+      remove: vi.fn(async () => undefined),
+      query: vi.fn(async () => [{ id: 99 }]),
+    },
+    windows: { update: vi.fn(async () => ({})) },
+    sessions: { restore: vi.fn(async () => ({})) },
+  };
+  vi.stubGlobal("chrome", api);
+  return api;
+}
+
+let api: ReturnType<typeof stubChrome>;
+
+beforeEach(() => {
+  api = stubChrome();
+  Element.prototype.scrollIntoView ??= () => {};
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  document.body.replaceChildren();
+});
+
+async function mount(items: SearchItem[], load?: () => Promise<LoadResult>) {
+  document.body.innerHTML = `
+    <main id="app">
+      <input class="kz-search" type="search" />
+      <div class="kz-list"></div>
+      <p class="kz-status"></p>
+    </main>`;
+  const root = document.getElementById("app") as HTMLElement;
+  const input = root.querySelector("input") as HTMLInputElement;
+  const close = vi.fn();
+  const afterAction = vi.fn();
+  const view = new SearchView(root, {
+    settings: DEFAULT_SETTINGS,
+    load: load ?? (async () => ({ items, errors: [] })),
+    close,
+    afterAction,
+    now: () => NOW,
+  });
+  await view.start();
+  return { view, root, input, close, afterAction };
+}
+
+function type(input: HTMLInputElement, text: string) {
+  input.value = text;
+  input.dispatchEvent(new Event("input"));
+}
+
+function press(target: EventTarget, key: string, mods: KeyboardEventInit = {}): KeyboardEvent {
+  const event = new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true, ...mods });
+  target.dispatchEvent(event);
+  return event;
+}
+
+const rows = () => [...document.querySelectorAll<HTMLElement>(".kz-row")];
+const text = (row: HTMLElement | undefined, part: string) =>
+  row?.querySelector(`.kz-${part}`)?.textContent ?? "";
+const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+const status = () => document.querySelector(".kz-status")?.textContent ?? "";
+
+describe("SearchView", () => {
+  it("focuses the search box and shows a hint before anything is typed", async () => {
+    const { input } = await mount([tab("abc")]);
+    expect(document.activeElement).toBe(input);
+    expect(rows()).toHaveLength(0);
+    expect(status()).toMatch(/Type to search/);
+  });
+
+  it("renders type icon, title and time for each row, ranked (docs/design.md §3.3)", async () => {
+    const { input } = await mount([
+      download("abc123-backup.zip", { time: NOW - 5 * 60_000 }),
+      tab("ABC-123 release notes", { time: NOW - 1, active: true }),
+      favorite("ABC 123 design spec", { time: new Date(2026, 2, 3).getTime() }),
+    ]);
+    type(input, "abc-123");
+    const all = rows();
+    expect(all.map((r) => text(r, "title"))).toEqual([
+      "ABC-123 release notes",
+      "abc123-backup.zip",
+      "ABC 123 design spec",
+    ]);
+    expect(all.map((r) => text(r, "time"))).toEqual(["Active", "5 min ago", "Added Mar 3"]);
+    expect(all.map((r) => r.querySelector(".kz-type svg")?.getAttribute("aria-label"))).toEqual([
+      "Opened tab",
+      "Download",
+      "Favourite",
+    ]);
+  });
+
+  it("highlights matches in the original text, separators included", async () => {
+    const { input } = await mount([download("abc.123.pdf")]);
+    type(input, "abc-123");
+    expect(rows()[0]?.querySelector("mark")?.textContent).toBe("abc.123");
+  });
+
+  it("moves the selection with the arrow keys and Ctrl+J/K", async () => {
+    const { input } = await mount([tab("abc 1", { time: 3 }), tab("abc 2", { time: 2 }), tab("abc 3", { time: 1 })]);
+    type(input, "abc");
+    const selected = () => rows().findIndex((r) => r.getAttribute("aria-selected") === "true");
+    expect(selected()).toBe(0);
+    press(input, "ArrowDown");
+    expect(selected()).toBe(1);
+    press(input, "j", { ctrlKey: true, code: "KeyJ" } as KeyboardEventInit);
+    expect(selected()).toBe(2);
+    press(input, "ArrowDown");
+    expect(selected()).toBe(2); // stays on the last row
+    press(input, "ArrowUp");
+    expect(selected()).toBe(1);
+    press(input, "Home", { ctrlKey: true });
+    expect(selected()).toBe(0);
+    expect(input.getAttribute("aria-activedescendant")).toBe("kz-row-0");
+  });
+
+  it("switches to an open tab on Enter and closes the popup", async () => {
+    const { input, afterAction } = await mount([tab("abc", { tabId: 7, windowId: 3 })]);
+    type(input, "abc");
+    press(input, "Enter");
+    await flush();
+    expect(api.tabs.update).toHaveBeenCalledWith(7, { active: true });
+    expect(api.windows.update).toHaveBeenCalledWith(3, { focused: true });
+    expect(afterAction).toHaveBeenCalledOnce();
+  });
+
+  it("reopens a closed tab, falling back to its URL if restoring fails", async () => {
+    const { input } = await mount([closedTab("abc", { sessionId: "s1", url: "https://a.example/" })]);
+    type(input, "abc");
+    press(input, "Enter");
+    await flush();
+    expect(api.sessions.restore).toHaveBeenCalledWith("s1");
+    expect(api.tabs.create).not.toHaveBeenCalled();
+
+    api.sessions.restore.mockRejectedValueOnce(new Error("no"));
+    press(input, "Enter");
+    await flush();
+    expect(api.tabs.create).toHaveBeenCalledWith({ url: "https://a.example/" });
+  });
+
+  it("opens a favourite in a new tab, or in the current tab with Ctrl+Enter", async () => {
+    const { input } = await mount([favorite("abc", { url: "https://fav.example/" })]);
+    type(input, "abc");
+    press(input, "Enter");
+    await flush();
+    expect(api.tabs.create).toHaveBeenCalledWith({ url: "https://fav.example/" });
+    press(input, "Enter", { ctrlKey: true });
+    await flush();
+    expect(api.tabs.update).toHaveBeenCalledWith(99, { url: "https://fav.example/" });
+  });
+
+  describe("downloads are display-only (docs/design.md §3.4)", () => {
+    it("does nothing on Enter or click, whether the file exists or not", async () => {
+      const { input, afterAction } = await mount([
+        download("abc.zip", { exists: true, time: 2 }),
+        download("abc-gone.zip", { exists: false, time: 1 }),
+      ]);
+      type(input, "abc");
+      press(input, "Enter");
+      press(input, "Enter", { ctrlKey: true });
+      for (const row of rows()) row.click();
+      await flush();
+      expect(api.tabs.create).not.toHaveBeenCalled();
+      expect(api.tabs.update).not.toHaveBeenCalled();
+      expect(afterAction).not.toHaveBeenCalled();
+    });
+
+    it("doesn't look clickable, and missing files are dimmed", async () => {
+      const { input } = await mount([download("abc.zip"), download("abc-gone.zip", { exists: false })]);
+      type(input, "abc");
+      expect(rows().some((r) => r.classList.contains("is-actionable"))).toBe(false);
+      expect(rows().filter((r) => r.classList.contains("is-missing"))).toHaveLength(1);
+    });
+
+    it("has no file-opening API in its stub, and never needs one", () => {
+      // The extension doesn't request downloads.open, and the code never calls
+      // downloads.open or downloads.show: they're absent from the stub, so any call
+      // would throw and fail the tests above.
+      expect("open" in api.downloads).toBe(false);
+      expect("show" in api.downloads).toBe(false);
+    });
+  });
+
+  it("Escape clears the query first, then closes", async () => {
+    const { input, close } = await mount([tab("abc")]);
+    type(input, "abc");
+    press(input, "Escape");
+    expect(input.value).toBe("");
+    expect(rows()).toHaveLength(0);
+    expect(close).not.toHaveBeenCalled();
+    press(input, "Escape");
+    expect(close).toHaveBeenCalledOnce();
+  });
+
+  it("lets '/' be typed when the search box has focus", async () => {
+    const { input } = await mount([tab("abc")]);
+    expect(press(input, "/").defaultPrevented).toBe(false);
+  });
+
+  it("closes the selected tab with Ctrl+Shift+Backspace and keeps the popup open", async () => {
+    const { input, afterAction } = await mount([tab("abc 1", { tabId: 5, time: 2 }), tab("abc 2", { time: 1 })]);
+    type(input, "abc");
+    press(input, "Backspace", { ctrlKey: true, shiftKey: true });
+    await flush();
+    expect(api.tabs.remove).toHaveBeenCalledWith(5);
+    expect(rows().map((r) => text(r, "title"))).toEqual(["abc 2"]);
+    expect(afterAction).not.toHaveBeenCalled();
+  });
+
+  it("has a close button on open-tab rows only, which closes without switching", async () => {
+    const { input, afterAction } = await mount([
+      tab("abc 1", { tabId: 5, time: 3 }),
+      tab("abc 2", { tabId: 6, time: 2 }),
+      closedTab("abc 3", { time: 1 }),
+    ]);
+    type(input, "abc");
+    expect(rows().map((r) => r.querySelector(".kz-close") !== null)).toEqual([true, true, false]);
+
+    rows()[1]?.querySelector<HTMLButtonElement>(".kz-close")?.click();
+    await flush();
+    expect(api.tabs.remove).toHaveBeenCalledWith(6);
+    expect(api.tabs.update).not.toHaveBeenCalled();
+    expect(afterAction).not.toHaveBeenCalled();
+    expect(rows().map((r) => text(r, "title"))).toEqual(["abc 1", "abc 3"]);
+    expect(document.activeElement).toBe(input);
+  });
+
+  it("does not close a tab on plain Ctrl+Backspace (that deletes a word)", async () => {
+    const { input } = await mount([tab("abc")]);
+    type(input, "abc");
+    press(input, "Backspace", { ctrlKey: true });
+    await flush();
+    expect(api.tabs.remove).not.toHaveBeenCalled();
+  });
+
+  it("says when nothing matches", async () => {
+    const { input } = await mount([tab("abc")]);
+    type(input, "zzz");
+    expect(status()).toBe("No matches.");
+  });
+
+  it("shows 100 results, then more on request", async () => {
+    const many = Array.from({ length: 130 }, (_, i) => tab(`abc ${i}`, { time: 1000 - i }));
+    const { input } = await mount(many);
+    type(input, "abc");
+    expect(rows()).toHaveLength(100);
+    const more = document.querySelector<HTMLButtonElement>(".kz-more");
+    expect(more?.textContent).toBe("Show 30 more");
+    more?.click();
+    expect(rows()).toHaveLength(130);
+    expect(document.querySelector(".kz-more")).toBeNull();
+  });
+
+  it("still works when one source fails, and says which", async () => {
+    const { input } = await mount([], async () => ({
+      items: [tab("abc")],
+      errors: [{ source: "download", message: "permission denied" }],
+    }));
+    type(input, "abc");
+    expect(rows()).toHaveLength(1);
+    expect(status()).toMatch(/Couldn't read downloads: permission denied/);
+  });
+
+  it("shows an error instead of closing when an action fails", async () => {
+    api.tabs.update.mockRejectedValueOnce(new Error("No tab with id: 7"));
+    const { input, afterAction } = await mount([tab("abc", { tabId: 7 })]);
+    type(input, "abc");
+    press(input, "Enter");
+    await flush();
+    expect(afterAction).not.toHaveBeenCalled();
+    expect(status()).toMatch(/No tab with id: 7/);
+  });
+});

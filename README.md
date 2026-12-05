@@ -1,0 +1,132 @@
+# Kakozenchi
+
+A Microsoft Edge extension that finds things by keyword, from one search box:
+**open tabs**, **recently closed tabs**, **downloads** and **favorites**.
+
+Type part of a name and every match shows up in one list: switch to the tab, reopen
+the closed tab, or open the favorite. Everything runs on your computer; nothing is
+sent anywhere.
+
+**Status:** version 0.1.0, a toolbar popup. A side panel that stays open is next. See
+the [changelog](CHANGELOG.md) for what each version added.
+
+## Features
+
+- **One list for four sources.** Each row shows the type, the site or file icon, the
+  full title and a time (when the tab was last active, when it was closed, when the
+  file was downloaded, when the favorite was last opened).
+- **Forgiving matching.** Case and separators are ignored, so `abc-123` also finds
+  `abc123`, `abc.123` and `ABC_123`. Several words must all match; quotes keep words
+  together.
+- **Exact matches first,** then newest first.
+- **Keyboard first.** `Alt+Shift+F` opens the search from anywhere in Edge.
+- **Follows Edge's light or dark appearance.**
+- **Downloads are display-only.** Download rows never open the file or its folder.
+
+## Install
+
+The extension isn't in the Microsoft Edge Add-ons store yet. To install it from
+source:
+
+1. Build it (see [Development](#development)). The result is the `dist` folder.
+2. Open `edge://extensions` and turn on **Developer mode**.
+3. Click **Load unpacked** and choose the `dist` folder.
+
+Edge will say the extension can read your browsing history, manage your downloads,
+and read and change your favorites. It only reads them; see
+[Permissions](#permissions-and-privacy).
+
+## Use
+
+Press `Alt+Shift+F`, or click the Kakozenchi icon in the toolbar, and start typing.
+
+| Result | `Enter` or click |
+|---|---|
+| Open tab | Switch to it. The `×` on the row closes it instead |
+| Closed tab | Reopen it |
+| Favorite | Open it in a new tab (`Ctrl+Enter`: in the current tab) |
+| Download | Nothing: downloads are shown, never opened |
+
+| Key | Action |
+|---|---|
+| `↑` `↓`, `Ctrl+J` `Ctrl+K` | Move through the results |
+| `Ctrl+Home` / `Ctrl+End` | First / last result |
+| `Ctrl+Shift+Backspace` | Close the selected open tab |
+| `Esc` | Clear the search; press again to close |
+
+**Changing `Alt+Shift+F`:** open `edge://extensions/shortcuts`. If the shortcut shows
+*Not set*, another extension already had the key when Kakozenchi was installed: clear
+it there and assign it to Kakozenchi. The keys inside the popup will be changeable in
+a settings page (planned).
+
+## Permissions and privacy
+
+| Permission | Used for |
+|---|---|
+| `tabs` | Read tab titles; switch to and close tabs |
+| `sessions` | List and reopen recently closed tabs |
+| `downloads` | Read the download list and file icons. The extension can't open files: it doesn't request the permission for that |
+| `bookmarks` | Read favorites. It never changes them |
+| `favicon` | Show site icons from Edge's own cache, without contacting any website |
+
+No network requests, no analytics, no data stored outside your browser.
+
+## Development
+
+Requires [Node.js](https://nodejs.org) 20.19+ or 22.12+.
+
+```bash
+npm install
+npm run build      # typecheck, then build to dist/
+npm run dev        # build to dist/ and rebuild on every save (with source maps)
+npm test           # run the tests once (npm run test:watch to re-run on save)
+npm run typecheck
+npm run lint
+npm run format
+```
+
+After a rebuild, click **Reload** on the extension's card in `edge://extensions`,
+then reopen the popup.
+
+**Debugging:** right-click inside the popup and choose **Inspect**. For the
+background script, click the **service worker** link on the extension's card.
+
+**On Windows:**
+
+- If `npm` says "running scripts is disabled on this system", use `npm.cmd`, or allow
+  local scripts once with `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`.
+- If `npm` isn't found right after installing Node.js, close every VS Code window
+  (or terminal) and open it again, so it picks up the new PATH.
+- In Git Bash, run the tests from a path like `d:/repos/kakozenchi`, not
+  `/d/repos/kakozenchi`; Vitest fails to start with the second form.
+
+Before releasing a version, run the [manual test checklist](docs/manual-testing.md):
+the automated tests can't cover Edge itself.
+
+### Project layout
+
+```
+src/
+  core/        matching, ranking, times, key handling: plain logic, fully unit tested
+  sources/     reads tabs, closed tabs, downloads and favorites from Edge
+  ui/          the search view shared by the popup and (later) the side panel
+  popup/       the toolbar popup
+  background/  the service worker: global shortcuts
+  settings/    settings types and defaults
+public/        copied into dist/ as is (manifest.json, notices)
+tests/         Vitest tests
+docs/          design and testing documents
+```
+
+## Documentation
+
+- [Design](docs/design.md): how it works and why: matching rules, ranking, keys,
+  architecture, roadmap.
+- [Manual testing](docs/manual-testing.md): what to check in Edge before a release.
+- [Changelog](CHANGELOG.md): what changed in each version.
+
+## Credits
+
+Icons are from Microsoft's
+[Fluent UI System Icons](https://github.com/microsoft/fluentui-system-icons) (MIT
+licence); see [THIRD_PARTY_NOTICES.md](public/THIRD_PARTY_NOTICES.md).

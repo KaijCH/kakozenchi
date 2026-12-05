@@ -1,0 +1,146 @@
+/* Search UI (docs/design.md §5.1): aligned columns, no grid lines, borders, stripes or dividers. */
+
+.kz-search {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 7px 10px;
+  font: inherit;
+  color: var(--kz-fg);
+  background: var(--kz-fill-input);
+  border: 1px solid transparent;
+  border-radius: var(--kz-radius);
+}
+
+.kz-search:focus {
+  outline: 2px solid var(--kz-accent);
+  outline-offset: -1px;
+}
+
+.kz-search::-webkit-search-cancel-button {
+  display: none; /* Escape clears the query instead (query.clear). */
+}
+
+.kz-list {
+  display: grid;
+  /* Type icon | site/file icon | title | time | close (tabs only). One grid, so columns line up. */
+  grid-template-columns: 16px 16px minmax(0, 1fr) max-content 20px;
+  column-gap: 10px;
+  margin-top: 8px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.kz-row {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: start;
+  padding: 5px 8px;
+  border-radius: var(--kz-radius);
+  cursor: default; /* Downloads look non-clickable: they are display-only. */
+}
+
+.kz-row.is-actionable {
+  cursor: pointer;
+}
+
+.kz-row.is-selected {
+  background: var(--kz-fill-selected); /* A soft fill, never a line. */
+}
+
+.kz-row.is-missing {
+  opacity: 0.5;
+}
+
+.kz-type {
+  color: var(--kz-fg-dim);
+}
+
+.kz-type,
+.kz-icon {
+  display: flex;
+  height: calc(var(--kz-font-size) * 1.45); /* One text line, so icons sit on the first line. */
+  align-items: center;
+}
+
+.kz-icon img,
+.kz-icon svg {
+  display: block;
+  width: 16px;
+  height: 16px;
+}
+
+.kz-icon svg {
+  color: var(--kz-fg-dim);
+}
+
+.kz-title {
+  overflow-wrap: anywhere; /* Full titles wrap instead of being cut off with "…". */
+}
+
+.kz-title mark {
+  color: inherit;
+  background: var(--kz-mark);
+  border-radius: 2px;
+}
+
+.kz-time {
+  color: var(--kz-fg-dim);
+  white-space: nowrap;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.kz-close {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: calc(var(--kz-font-size) * 1.45);
+  padding: 0;
+  color: var(--kz-fg-dim);
+  background: none;
+  border: 0;
+  border-radius: 4px;
+  cursor: pointer;
+  visibility: hidden; /* Takes its space on every row, so times stay aligned. */
+}
+
+.kz-row:hover .kz-close,
+.kz-row.is-selected .kz-close {
+  visibility: visible;
+}
+
+.kz-close:hover {
+  color: var(--kz-fg);
+  background: var(--kz-fill-close-hover);
+}
+
+.kz-close svg {
+  width: 12px;
+  height: 12px;
+}
+
+.kz-more {
+  grid-column: 1 / -1;
+  justify-self: start;
+  margin: 4px 0 0 34px;
+  padding: 3px 8px;
+  font: inherit;
+  color: var(--kz-accent);
+  background: none;
+  border: 0;
+  border-radius: var(--kz-radius);
+  cursor: pointer;
+}
+
+.kz-more:hover,
+.kz-more:focus-visible {
+  background: var(--kz-fill-selected);
+}
+
+.kz-status {
+  margin: 10px 2px 0;
+  color: var(--kz-fg-dim);
+  white-space: pre-line;
+}

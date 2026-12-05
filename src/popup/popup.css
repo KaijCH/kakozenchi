@@ -1,0 +1,9 @@
+.popup {
+  width: 600px; /* docs/design.md §5: Edge allows popups up to 800 × 600 px */
+  box-sizing: border-box;
+  padding: 12px;
+}
+
+.popup .kz-list {
+  max-height: 520px; /* The popup stops growing at 600 px; the results scroll. */
+}

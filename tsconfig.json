@@ -1,0 +1,9 @@
+{
+  // Extension code that runs in Edge: browser + chrome.* types only, no Node.
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "types": ["chrome", "vite/client"]
+  },
+  "include": ["src"]
+}

@@ -1,0 +1,702 @@
+# Kakozenchi design
+
+How Kakozenchi works and why. This is the source of truth for behaviour: change the
+design here first, then the code. For what the extension is and how to build it, see
+the [README](../README.md); for what changed in each version, see the
+[changelog](../CHANGELOG.md).
+
+> Items marked **(to verify)** depend on how Edge behaves and haven't been checked in
+> Edge yet. Code comments refer to this file by section number (for example
+> `docs/design.md §3.2`), so keep the numbers stable when editing.
+
+---
+
+## 1. Goals and non-goals
+
+### Goals
+
+- Type a keyword and see matching **open tabs**, **recently closed tabs**,
+  **downloaded files** and **favorites**, in one list. Each row says which of the four
+  it is.
+- Act on a result: switch to an open tab, reopen a closed tab, open a favorite in a
+  new tab. **Download results are display-only**: whether the file still exists or
+  was deleted, clicking one does nothing. No file or folder is ever opened (§3.4).
+- Work entirely on the local machine: no network calls, no telemetry.
+- **Every keybinding can be changed at runtime** by the user: none are fixed in code
+  (§6).
+- Phase 1 UI is a toolbar **popup**, shown under the toolbar icon the way Google
+  Translate's popup is. The end goal is a **side panel** that stays open, with a
+  shortcut that puts the cursor in its search box (§5.3). The UI is built to be
+  mounted in either place from the start.
+
+### Non-goals (for now)
+
+- Searching browsing history or file contents.
+- Matching favorites by folder name. Only a favorite's own title is matched (§3.1).
+- Searching across Edge profiles. Each profile has its own data, so the extension
+  only sees the profile it is installed in.
+- Supporting browsers other than Edge. Chrome will very likely work too, since it uses
+  the same extension system, but it is not a target.
+
+---
+
+## 2. Platform background
+
+Edge extensions use Chromium's **Manifest V3** format and the `chrome.*` JavaScript
+APIs. Everything this extension needs is a public, documented API. Edge calls them
+"favorites"; the API calls them "bookmarks".
+
+| Capability | API | Manifest permission |
+|---|---|---|
+| List open tabs with titles, URLs and last-active time | `chrome.tabs.query({})` | `tabs` |
+| Switch to or close a tab | `chrome.tabs.update / remove`, `chrome.windows.update` | `tabs` |
+| List recently closed tabs and windows | `chrome.sessions.getRecentlyClosed()` | `sessions` (plus `tabs` for titles and URLs) |
+| Reopen a closed tab | `chrome.sessions.restore(sessionId)` | `sessions` |
+| Read download history | `chrome.downloads.search({})` | `downloads` |
+| Read favorites | `chrome.bookmarks.getTree()` | `bookmarks` |
+| Site icons from Edge's own favicon cache (no website is contacted) | `chrome-extension://<id>/_favicon/?pageUrl=…` | `favicon` |
+| Icons for downloaded files | `chrome.downloads.getFileIcon(id)` | `downloads` |
+| Live updates (side panel) | `tabs.on*`, `sessions.onChanged`, `downloads.on*`, `bookmarks.on*` | (same as above) |
+| Persist settings | `chrome.storage.sync` | `storage` |
+| Global shortcuts | `commands` manifest key + `chrome.commands` | none |
+| Side panel (phase 3) | `chrome.sidePanel` | `sidePanel` |
+
+At install time, Edge warns that the extension can *"Read your browsing history"*
+(because of `tabs` and `sessions`), *"Manage your downloads"*, and *"Read and change
+your favorites"*. Chromium has no read-only permission for favorites. The extension
+only ever reads them.
+
+### Known platform limits
+
+- **Recently closed tabs:** the API returns at most **25** entries
+  (`sessions.MAX_SESSION_RESULTS`). A closed **window** counts as one entry, and all
+  its tabs are listed inside it. So "recently closed" means the last 25 tabs or
+  windows closed, not a full history. A closed tab that has been reopened leaves the
+  list.
+- **Download history:** only entries Edge still keeps are searchable. If the user
+  cleared download history, those entries are gone. A file deleted from disk still has
+  an entry, with `exists: false`.
+- **InPrivate:** InPrivate tabs are visible only if the user turns on
+  "Allow in InPrivate" for the extension.
+- **Global shortcuts:** only the user can change these (§6.1).
+
+---
+
+## 3. Search behaviour
+
+### 3.1 What is searched
+
+| Source | Field matched by default | Can be added in settings |
+|---|---|---|
+| Open tab | `title` | `url` |
+| Recently closed tab | `title` | `url` |
+| Download | file name (the last part of the `filename` path) | full path, source URL |
+| Favorite | the favorite's own `title` | `url` |
+
+**Favorites:** only the favorite's own title is matched. Folder names are never
+matched, and a favorite does not match because of the folder it is in. Folders are
+never returned as results.
+
+Each source can be turned off in settings (`sources`, §7).
+
+### 3.2 Matching rules
+
+**Default: case-insensitive substring match that ignores separators.**
+
+#### Separators are ignored
+
+Separators are any characters that are not letters or digits: `-` `_` `.` `,` `+`
+`/` `\` `(` `)` `[` `]` quotes, and so on (in a regular expression, everything that
+is not `\p{L}` or `\p{N}`). They are removed from **both** the query and the text
+before comparing. So `abc-123`, `abc123`, `abc.123`, `abc_123` and `ABC 123` all match
+one another:
+
+| Query | `abc-123` | `abc123` | `abc.123.pdf` | `ABC_123 notes` | `abc-12-3` | `abc-1234` | `ab-c-x-123` |
+|---|---|---|---|---|---|---|---|
+| `abc-123` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ |
+| `abc123` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ |
+
+(`abc-1234` matches because the match is a substring. Whole-word mode, described
+below, excludes it.)
+
+Steps:
+
+1. Normalize both strings: Unicode NFKC (so full-width and half-width characters
+   match), lower-case unless `caseSensitive` is on, then remove separators.
+2. While removing separators from the text, keep a map from each position in the
+   cleaned text back to its position in the original. Highlighting uses this map, so
+   in `abc.123.pdf` the highlight covers the original `abc.123`, separators included.
+3. If the query is made **only** of separators (for example `-` or `..`), separators
+   are not ignored for that query and it is matched literally.
+
+#### Spaces and several keywords
+
+- Spaces split the query into **terms**, and **every** term must match the same title
+  (AND), in any order. Each term is matched with separators ignored. `abc 123`
+  therefore matches `abc123`, and also `123 … abc`.
+- A quoted `"hello report"` is a single term. Because spaces inside it are separators
+  too, it matches `hello report`, `hello-report` and `helloreport`, but not
+  `report hello`.
+
+#### Match modes (setting `matchMode`)
+
+- `substring` (default): described above.
+- `word`: a term must line up with word boundaries in the original text, so
+  `abc-123` matches `abc.123.pdf` but not `abc-1234` or `xabc123`.
+- `exact`: the whole title, or the file name without its extension, must equal the
+  query once both are normalized.
+
+#### Other settings
+
+- `caseSensitive`: off by default.
+- `ignoreSeparators`: on by default. Turning it off gives a plain substring match.
+
+### 3.3 Results
+
+- **One list** with results from all four sources mixed together. The **Type**
+  column (§5.1) says which source each row comes from.
+- **Sorting:** exact matches first, then by time, most recent first:
+  1. **Exact matches:** the title contains every term **exactly as typed**, ignoring
+     only case. Searching `abc-123` puts `ABC-123 release notes` in this group.
+  2. **Other matches:** titles that match only once separators are ignored (§3.2),
+     such as `abc123-backup.zip` or `abc.123 build`.
+
+  Within each group, results are sorted by the time shown in each row (§5.1), newest
+  first. Rows with no time go last. There is no visual divider between the two groups.
+  The ranking is in `core/search.ts`, and it is unit tested.
+- Downloads whose file is missing (`exists: false`) are shown greyed out. The setting
+  `showMissingDownloads: "hide"` removes them from the results.
+- The matched text is highlighted.
+- At most `maxResults` results are shown (default 100), with a "show more" option.
+
+### 3.4 Actions on a result
+
+| Type | Main action (`Enter`, click) | Other actions |
+|---|---|---|
+| Tab | Switch to the tab and focus its window | Close the tab |
+| Closed | Reopen it with `sessions.restore`, which brings back its history and its place among the tabs | |
+| Download | **Nothing** (display only) | None |
+| Favorite | Open it in a new tab | Open it in the current tab |
+
+**Download results are display-only**, whether the file still exists or was deleted:
+- A click, `Enter` or any other keybinding does nothing on a download row. It never
+  opens the file and never opens its folder.
+- The row can still be selected with the arrow keys or the mouse, so the selection
+  highlight can pass over it. It uses the normal arrow cursor, not the pointing hand,
+  so it doesn't look clickable.
+- The full path and the source URL are shown in the row's tooltip (§5.1).
+- The extension does not request the `downloads.open` permission, so Edge itself
+  would refuse to open a file even if the code tried. `downloads.show` (open the
+  folder) is never called. The `downloads` permission is used only to read the
+  download list.
+
+Every action has a keybinding that can be changed (§6.2).
+
+**Reopening a tab from a closed window (to verify):** Edge may not be able to restore
+a single tab from inside a closed window with its `sessionId`. If it can't, that
+result opens the tab's URL in a new tab instead.
+
+---
+
+## 4. Architecture
+
+```
+            ┌─────────────────────────────────────────────┐
+            │                 UI surfaces                 │
+            │  popup.html   sidepanel.html   options.html │
+            └──────┬──────────────┬───────────────┬───────┘
+                   │ mounts       │ mounts        │
+                   ▼              ▼               │
+            ┌──────────────────────────┐          │
+            │  ui/  (shared search UI) │          │
+            │  SearchView, ResultList, │          │
+            │  KeymapController        │          │
+            └──────┬───────────────────┘          │
+                   │                              │
+   ┌───────────────┼───────────────┬──────────────┘
+   ▼               ▼               ▼
+┌──────────────┐ ┌───────────┐ ┌────────────┐      ┌──────────────────────┐
+│ sources/     │ │  core/    │ │ settings/  │      │ background/          │
+│ tabs.ts      │ │ search.ts │ │ schema.ts  │      │ service-worker.ts    │
+│ closedTabs.ts│ │ match.ts  │ │ store.ts   │      │ global commands →    │
+│ downloads.ts │ │ keymap.ts │ └─────┬──────┘      │ open popup/side panel│
+│ favorites.ts │ │ time.ts   │       │             │ focus-search message │
+└──────┬───────┘ └───────────┘       │             └──────────────────────┘
+       ▼ chrome.* APIs               ▼ chrome.storage.sync
+```
+
+- **`core/`**: plain TypeScript with no `chrome.*` calls: matching, sorting,
+  formatting times, and parsing and normalizing key combinations. All the logic lives
+  here, and it is unit tested.
+- **`sources/`**: one thin wrapper per source. Each returns a list of `SearchItem`s
+  through `load()` and offers `subscribe(onChange)` for live updates. Adding a source
+  means adding one file.
+- **`settings/`**: a typed settings schema with defaults. It loads and saves settings
+  and notifies the UI when they change (`chrome.storage.onChanged`).
+- **`ui/`**: the search UI, which can be mounted in either the popup or the side
+  panel. The surface it is mounted in only decides the layout.
+- **`background/`**: the service worker. It handles global shortcuts, opens the side
+  panel, and sends the "focus the search box" message (§5.3).
+
+### 4.1 Data model
+
+```ts
+type SourceKind = "tab" | "closedTab" | "download" | "favorite";
+
+interface BaseItem {
+  key: string;               // unique across all sources; used as the row id
+  kind: SourceKind;
+  title: string;             // what is matched and shown: tab title, file name or favorite title
+  time: number | undefined;  // ms since the Unix epoch, used for sorting and the Time column
+}
+
+type SearchItem =
+  | BaseItem & { kind: "tab"; tabId: number; windowId: number; url: string;
+                 active: boolean }                          // time = lastAccessed
+  | BaseItem & { kind: "closedTab"; sessionId: string | undefined; url: string;
+                 fromClosedWindow: boolean }                // time = lastModified × 1000
+  | BaseItem & { kind: "download"; downloadId: number; path: string; url: string;
+                 exists: boolean; state: "in_progress" | "complete" | "interrupted";
+                 bytesReceived: number; totalBytes: number } // time = endTime ?? startTime
+  | BaseItem & { kind: "favorite"; bookmarkId: string; url: string;
+                 timeSource: "lastUsed" | "added" };        // time = dateLastUsed ?? dateAdded
+
+interface MatchResult {
+  item: SearchItem;
+  exact: boolean;                              // ranking group (§3.3): matched as typed
+  ranges: Array<[start: number, end: number]>; // used for highlighting
+}
+```
+
+The real definitions are in `src/core/types.ts`. Site and file icons are not part of
+the item: the result list looks them up when it draws a row (§5.1).
+
+### 4.2 Popup vs side panel lifecycle
+
+- **Popup:** opens empty with the search box focused, loads every source, and is
+  discarded when closed. It needs no live updates.
+- **Side panel:** stays open, so it subscribes to every source's change events and
+  searches again as things change. It also listens for the "focus the search box"
+  message (§5.3).
+
+---
+
+## 5. UI surfaces
+
+### Phase 1: toolbar popup
+
+- A search input, focused as soon as the popup opens, with the result list below it.
+- About 600 px wide, so long titles have room. Edge allows popups up to 800 × 600 px.
+  The popup grows with its content up to 600 px high, then the results scroll.
+- Opened by clicking the toolbar icon or by a global shortcut (§6.1).
+
+### 5.1 Result layout: columns with no lines
+
+Results are aligned in four columns like a table, but with **no grid lines, borders,
+row stripes or dividers**. Spacing and alignment alone keep the columns readable.
+
+```
+  ┌────────────────────────────────────────────────────────────────────────┐
+  │  abc-123                                                               │
+  │                                                                        │
+  │  ⧉  ◉  ABC-123 release notes – Contoso Wiki                    Active  │
+  │  ☆  ◉  ABC-123 onboarding checklist                       Added Mar 3  │
+  │  ⤓  ▤  abc-123-old.msi                                     2025-11-28  │  ← greyed out: file deleted
+  │  ⧉  ◉  Planning the abc.123 rollout: owners, dates          5 min ago  │
+  │        and the open risks for Q1                                       │
+  │  ⤓  ▤  abc123-backup.zip                              Downloading 45%  │
+  │  ⤓  ▤  abc_123_report_final.pdf                           Today 09:41  │
+  │  ↺  ◉  abc.123 build #42 – CI pipeline                Yesterday 18:20  │
+  │  ☆  ◉  ABC 123 design spec                               Nov 28 14:02  │
+  └────────────────────────────────────────────────────────────────────────┘
+```
+
+(The frame in this sketch is the edge of the popup, not a drawn border. Type icons in
+the sketch: `⧉` open tab, `↺` closed tab, `⤓` download, `☆` favorite. The real icons
+are described below. `◉` stands for a site's favicon and `▤` for a file-type icon.
+The query is `abc-123`, so the three rows that contain `abc-123` as typed come first,
+§3.3.)
+
+| Column | Content | Behaviour |
+|---|---|---|
+| Type | A small icon for **Open tab**, **Closed tab**, **Download** or **Favorite** | 16 px, one color, dim. Hovering shows the name, and screen readers read it as `aria-label` |
+| Icon | Tab, closed tab and favorite: the site's favicon. Download: a file-type icon | 16 px, fixed width |
+| Title | The **full** tab title, file name (with extension) or favorite title | Never cut off with "…": long titles wrap onto more lines. Matched text is highlighted |
+| Time | See below | Right-aligned, never wraps, dim |
+
+**What the Time column shows:**
+
+| Type | Time | Special cases |
+|---|---|---|
+| Tab | When it was last active (`tabs.Tab.lastAccessed`) | Says **Active** for the tab currently showing in its window |
+| Closed | When it was closed (`Session.lastModified`) | |
+| Download | When it finished (`endTime`), otherwise when it started (`startTime`) | **Downloading 45%** while in progress; **Failed** if it was interrupted |
+| Favorite | When it was last opened (`dateLastUsed`), otherwise when it was added, shown as **Added Nov 28** | (to verify: whether Edge provides `dateLastUsed`) |
+
+If Edge reports no time for a row, the column shows `—`.
+
+- **Type icons:** inline SVGs from Microsoft's
+  [Fluent UI System Icons](https://github.com/microsoft/fluentui-system-icons)
+  (MIT licence), the same icon set Edge's own interface uses, so they look native.
+  Candidates: `Tab` (open tab), `TabDismiss` or `History` (closed tab),
+  `ArrowDownload` (download) and `Star` (favorite). They are drawn in
+  `currentColor`, so they follow the light or dark theme automatically. Fallback if
+  icons turn out to be a problem: the text labels `Opened tab`, `Closed tab`,
+  `Download` and `Favourite`.
+- **Time format** (setting `timeFormat`, default `"smart"`):
+  - Under an hour ago: `5 min ago`.
+  - Earlier today: `Today 09:41`.
+  - Yesterday: `Yesterday 14:02`.
+  - Earlier this year: `Nov 28 14:02`.
+  - Before this year: `2025-11-28`.
+
+  Dates use the browser's language and locale. `"absolute"` always shows the full
+  date and time.
+- **Tooltips:** hovering a row shows the full timestamp, plus the URL for tabs and
+  favorites or the full path for downloads.
+- **Selected row:** the row selected with the keyboard or the mouse gets a soft,
+  rounded background fill. This is the only visual marker, and it is a fill, not a
+  line.
+- **Close button:** open-tab rows end with a small `×` (Fluent `Dismiss`). It
+  appears on the hovered or selected row; clicking it closes that tab without
+  switching to it, and the popup or side panel stays open, like `tab.close`
+  (§6.2). It is skipped by the Tab key, so the cursor stays in the search box. Its
+  column is kept on every row, so the times stay aligned.
+- **Implementation:** a single CSS grid
+  (`grid-template-columns: 16px 16px 1fr max-content 20px`), so the columns stay
+  aligned across all rows. The rows are ARIA `listbox` and `option` elements, so
+  screen readers can use them.
+
+### 5.2 Theme: follow Edge
+
+- The popup follows Edge's **Settings → Appearance → Overall appearance** (Light,
+  Dark or System). It does so with CSS `color-scheme: light dark` and
+  `@media (prefers-color-scheme: dark)`. Chromium reports the browser's own
+  appearance setting to these, so there is no extra code (to verify in Edge).
+- Colors are CSS custom properties with a light set and a dark set. They use neutral
+  colors close to Edge's own Fluent design (the colors of Edge's menus and settings
+  pages), so the popup looks like part of the browser.
+- The font is Edge's interface font, `"Segoe UI Variable", "Segoe UI", system-ui`, at
+  about 13–14 px.
+- **Limitation:** extensions in Edge can read light or dark, but **not** Edge's
+  colored themes or accent color. Chromium has no API for it; `theme.getCurrent` is
+  Firefox-only. With a colored Edge theme, the popup still uses neutral light or dark
+  colors. A future setting could let the user pick an accent color.
+- Setting `ui.theme`: `"browser"` (default, follow Edge) | `"light"` | `"dark"`.
+
+### 5.3 Phase 3: side panel, and the shortcut that focuses its search box
+
+- The side panel uses the same `ui/` module as the popup, mounted in `sidepanel.html`
+  and registered with `chrome.sidePanel`. In Edge it appears in Edge's sidebar.
+- **Focus-search shortcut:** the global command `focus-search` (`Alt+Shift+F` by
+  default, §6.1). When the side panel is the chosen surface, pressing it anywhere in
+  the browser does this:
+  1. The service worker receives it through `chrome.commands.onCommand` and calls
+     `chrome.sidePanel.open({ windowId })`. This opens the panel if it is closed and
+     keeps it open if it is already open. The call is allowed because the shortcut
+     counts as a user action.
+  2. It sends a `focus-search` message to the panel with `chrome.runtime.sendMessage`.
+  3. The panel **clears the search box and the results**, calls `window.focus()`, and
+     focuses the search input, so you start a new search straight away. The setting
+     `ui.onRefocus` (§7) can change this to `"select"`, which keeps the old query and
+     selects it, or `"keep"`, which leaves it as it was. The default is `"clear"`.
+- **Popup:** Edge discards the popup when it closes and builds a new one each time it
+  opens, so the popup's search box is always empty when `Alt+Shift+F` opens it. It
+  needs no extra code.
+- **Only the shortcut clears the text.** Clearing happens only in the handler for the
+  `focus-search` message, which only the `Alt+Shift+F` command sends. Every other way
+  of getting back to the search box keeps the text exactly as it was:
+
+  | How the cursor gets back to the search box | Text |
+  |---|---|
+  | `Alt+Shift+F` (global shortcut, `focus-search`) | **Cleared** (setting `ui.onRefocus`) |
+  | Clicking into the search box with the mouse | Kept |
+  | `/` inside the panel (`query.focus`, §6.2) | Kept |
+  | `Shift+Tab` or other keyboard navigation inside the panel | Kept |
+  | Switching back to the panel from the page in any other way | Kept |
+
+  A unit test checks this: only the `focus-search` path calls the clear function.
+- **Feasibility: confirmed in the phase 0 spike (2026-12-04).** Pressing
+  `Alt+Shift+F` while the cursor was in a web page moved keyboard focus into the side
+  panel's search box, and typed letters went there with no click. The approach above
+  (`sidePanel.open()` followed by the `focus-search` message) works in Edge, so the
+  fallbacks are not needed.
+- **Call `sidePanel.open()` straight away.** In the `onCommand` handler, nothing may
+  be awaited before `chrome.sidePanel.open()` (or `chrome.action.openPopup()`). Edge
+  only allows them while the shortcut still counts as a user action, and an `await`
+  first loses that. Send the `focus-search` message afterwards. If the panel was
+  closed, nobody receives the message yet; that's fine, because the panel focuses its
+  search box when it loads.
+- **Inside the side panel:** once it has focus, the in-UI action `query.focus`
+  (default `/`, can be changed, §6.2) moves the cursor back to the search box from
+  anywhere in the panel.
+- The setting `ui.actionOpens` chooses whether the toolbar icon opens the popup or
+  the side panel.
+
+### Options page
+
+- Search settings (§3), which sources to search, result limits, and the keybinding
+  editor (§6).
+
+---
+
+## 6. Keybindings (changeable at runtime)
+
+Keybindings come in two layers, because the browser handles them differently.
+
+### 6.1 Global shortcuts (work anywhere in the browser)
+
+These are declared under `commands` in `manifest.json`:
+
+| Command | Default | Purpose |
+|---|---|---|
+| `focus-search` | `Alt+Shift+F` | **Put the cursor in the search box, wherever it is.** It does the same job in every phase |
+| `_execute_action` | none (user can assign) | The same as clicking the toolbar icon |
+
+`focus-search` is the **only** shortcut with a default key, so there is one key to
+remember. What it does depends on the setting `ui.actionOpens`:
+- **`"popup"`** (phase 1, the default): it opens the popup with
+  `chrome.action.openPopup()`, and the popup's search box gets focus as it opens.
+  Confirmed in Edge on 2026-12-04.
+- **`"sidePanel"`** (phase 3): it opens the side panel if needed and puts the cursor
+  in the panel's search box (§5.3). If the panel is already open, it clears the old
+  query and returns the cursor to the empty search box (setting `ui.onRefocus`).
+
+`_execute_action` is the browser's built-in "click the toolbar icon" command.
+Chromium handles it itself and doesn't notify the extension, so it can't focus the
+side panel. That's why `focus-search` is a separate command.
+
+**Browser limitation:** Chromium/Edge lets **only the user** change global shortcuts,
+at `edge://extensions/shortcuts`. An extension cannot change them through code
+(`chrome.commands.update` exists only in Firefox). They still change at runtime with
+no reinstall, and the extension makes that easy:
+
+- The options page lists each command's current shortcut, read with
+  `chrome.commands.getAll()`.
+- A **"Change global shortcuts…"** button opens `edge://extensions/shortcuts`
+  (to verify: whether an extension may open that page with `chrome.tabs.create`).
+- Defaults are suggestions only. Commands can also be declared with no default key,
+  for the user to assign.
+- The browser requires every global shortcut to include `Ctrl` or `Alt`, and allows
+  at most 4 commands with suggested defaults.
+
+### 6.2 In-UI shortcuts (inside the popup or side panel)
+
+The extension handles these itself, so they are **fully customizable**:
+
+- Every action is registered under a name in an **action registry**. Code never checks
+  for a specific key; it only dispatches action names.
+- A **keymap** in `chrome.storage.sync` maps key combinations to actions. It starts
+  from the defaults below, and the user's changes are stored on top of the defaults.
+- The options page has a **key recorder**: click a field, press the key combination,
+  and it is saved. It warns about conflicts and has a "reset to default" button for
+  each action and one for all.
+- Changes take effect immediately in any open popup or side panel, through
+  `storage.onChanged`.
+- An action can have several bindings (for example both `ArrowDown` and `Ctrl+J`).
+
+| Action | Default bindings |
+|---|---|
+| `selection.next` | `ArrowDown`, `Ctrl+J` |
+| `selection.prev` | `ArrowUp`, `Ctrl+K` |
+| `selection.first` / `selection.last` | `Ctrl+Home` / `Ctrl+End` (plain `Home`/`End` move the text cursor) |
+| `result.activate` | `Enter` |
+| `result.secondary` | `Ctrl+Enter`: open a favorite in the current tab (does nothing for other types) |
+| `tab.close` | `Ctrl+Shift+Backspace` (not `Ctrl+Backspace`, which deletes a word while typing). The mouse way is the row's `×` button (§5.1) |
+| `query.focus` | `/` (when the search box does not have focus) |
+| `query.clear` | `Escape` (when the query is not empty) |
+| `ui.close` | `Escape` (when the query is empty) |
+
+Key combinations are stored as normalized strings: modifiers in the fixed order
+`Ctrl+Alt+Shift+Meta`, followed by the key. They come from `KeyboardEvent.key`, with
+`KeyboardEvent.code` as a fallback for layout-independent keys. The parser and
+normalizer live in `core/keymap.ts` and are unit tested.
+
+---
+
+## 7. Settings schema (draft)
+
+```ts
+interface Settings {
+  sources: {
+    tabs: boolean;                                 // default true
+    closedTabs: boolean;                           // default true
+    downloads: boolean;                            // default true
+    favorites: boolean;                            // default true
+  };
+  search: {
+    matchMode: "substring" | "word" | "exact";    // default "substring"
+    caseSensitive: boolean;                        // default false
+    ignoreSeparators: boolean;                     // default true (§3.2)
+    // Spaces split the query into terms that must all match; quotes make one term.
+    tabFields: Array<"title" | "url">;             // default ["title"]; also used for closed tabs
+    downloadFields: Array<"name" | "path" | "url">;// default ["name"]
+    favoriteFields: Array<"title" | "url">;        // default ["title"]; folder names are never matched
+    showMissingDownloads: "dim" | "hide";          // default "dim"
+    maxResults: number;                            // default 100
+  };
+  ui: {
+    actionOpens: "popup" | "sidePanel";            // default "popup" (phase 3)
+    onRefocus: "clear" | "select" | "keep";        // default "clear": what Alt+Shift+F does to the old query (§5.3)
+    theme: "browser" | "light" | "dark";           // default "browser" (§5.2)
+    timeFormat: "smart" | "absolute";              // default "smart" (§5.1)
+  };
+  keymap: Record<ActionName, string[]>;            // user's changes on top of defaults
+  version: number;                                 // for migrating stored settings
+}
+```
+
+---
+
+## 8. Tech stack
+
+| Concern | Choice | Why |
+|---|---|---|
+| Language | TypeScript | Type checking; `@types/chrome` describes all the extension APIs |
+| Build | **Vite** | See below |
+| UI | Plain TypeScript with DOM code (no framework) to start | The UI is small. Preact or Lit can be added if it grows |
+| Tests | Vitest | Uses the same configuration as Vite; tests `core/` without a browser |
+| Lint/format | ESLint + Prettier | |
+
+**Why Vite?** A browser can't run `.ts` files, so the TypeScript has to be compiled
+and the files laid out in a folder Edge can load (`dist/`). Vite does this:
+
+- It compiles TypeScript and bundles each entry point (popup, side panel, options,
+  background) together with the modules it imports.
+- It copies `manifest.json`, icons and HTML into `dist/`.
+- `vite build --watch` rebuilds on every save, so you only click "Reload" in
+  `edge://extensions`.
+- Vitest runs tests with the same configuration.
+
+The alternative is `tsc` plus a copy script. That works, but it means handling
+multiple entry points and asset copying by hand. Vite is a dev-only dependency;
+the extension itself ships as plain JavaScript files.
+
+---
+
+## 9. Project layout
+
+Items marked ✓ exist; the rest is planned.
+
+```
+kakozenchi/
+├── README.md               ✓  what it is, install, use, build
+├── CHANGELOG.md            ✓  what changed in each version
+├── docs/                   ✓
+│   ├── design.md           ✓  this file
+│   └── manual-testing.md   ✓  checks to run in Edge before a release
+├── package.json            ✓  scripts and dev dependencies
+├── tsconfig.base.json      ✓  shared compiler options (strict)
+├── tsconfig.json           ✓  src/: browser + chrome.* types, no Node
+├── tsconfig.node.json      ✓  vite.config.ts + tests/: Node, DOM and chrome.* types
+├── vite.config.ts          ✓  build (entry points, dist/ layout) + Vitest config
+├── eslint.config.js        ✓
+├── .prettierrc.json        ✓
+├── public/                 ✓  copied to dist/ as is
+│   ├── manifest.json       ✓
+│   ├── THIRD_PARTY_NOTICES.md ✓  MIT notice for the Fluent icons
+│   └── icons/                 (16, 32, 48, 128 px)
+├── src/
+│   ├── core/               ✓  pure logic: types, normalize, match, search, time, keymap
+│   ├── sources/            ✓  tabs, closedTabs, downloads, favorites, index (loadAll)
+│   ├── settings/           ✓  schema, defaults; later store.ts (phase 2)
+│   ├── ui/                 ✓  SearchView, ResultList, actions, icons, theme.css, search.css
+│   ├── popup/              ✓  popup.html, popup.css, main.ts
+│   ├── sidepanel/          # sidepanel.html, main.ts   (phase 3)
+│   ├── options/            # options.html, main.ts, KeyRecorder.ts   (phase 2)
+│   └── background/         ✓  service-worker.ts
+└── tests/                  ✓  core logic tests + SearchView tests in a simulated DOM (happy-dom)
+```
+
+Build output in `dist/`, which is the folder loaded into Edge:
+
+```
+dist/
+├── manifest.json
+├── service-worker.js       fixed name, because manifest.json refers to it
+├── popup/popup.html
+└── assets/                 bundled JS and CSS with hashed names
+```
+
+---
+
+## 10. Development workflow
+
+Moved to the [README](../README.md#development): commands, loading the extension in
+Edge, and debugging. Before a release, run the [manual test checklist](manual-testing.md).
+
+---
+
+## 11. Roadmap
+
+| Phase | Scope |
+|---|---|
+| **0: Spike + scaffold** (done) | A small throwaway extension that tests each **(to verify)** item in Edge: (1) the side panel takes focus from the `focus-search` shortcut, and `action.openPopup()` works from a shortcut; (2) `prefers-color-scheme` follows Edge's appearance setting; (3) `lastAccessed` and `dateLastUsed` are present; (4) a single tab from a closed window can be restored; (5) the extension can open `edge://extensions/shortcuts`. Then the Vite + TypeScript project and an empty popup that loads in Edge |
+| **1: Popup MVP** (done: version 0.1.0) | All four sources, matching, the mixed result list with the Type column, click and keyboard actions, built-in default keymap, theme. What shipped is listed in the [changelog](../CHANGELOG.md) |
+| **2: Settings** | Options page, settings store, keybinding editor and recorder, global shortcut info and link, match-mode and source settings |
+| **3: Side panel** | `sidepanel.html` using the shared `ui/`, live updates, the `focus-search` shortcut, setting for what the toolbar icon opens |
+| **4: Extras** | Address-bar keyword, accent color, store packaging (Microsoft Edge Add-ons, through Partner Center) |
+
+The spike comes first because the side panel and its focus shortcut are the end goal,
+and they are the one part of the design that Edge may not allow. Finding out early
+avoids building around something that won't work.
+
+### Phase 0 spike results (2026-12-04)
+
+The spike was a throwaway extension, deleted once phase 1 worked; these results are
+what it was for.
+
+| # | Item | Result |
+|---|---|---|
+| 1 | `Alt+Shift+F` puts the cursor in the side panel's search box, typing goes there with no click | ✅ Confirmed |
+| – | The popup and the side panel both open from their shortcuts; the spike can be pinned to the toolbar | ✅ Confirmed |
+| 1c | `action.openPopup()` from a shortcut puts the cursor in the popup's box | ✅ Confirmed with phase 1 |
+| 2 | Theme follows Edge's Light/Dark setting without reloading | Not reported yet |
+| 3 | Tabs have `lastAccessed`; favorites have `dateLastUsed` | Not reported yet |
+| 4 | One tab from a closed window can be restored on its own | Reopening a closed tab works; a tab from a closed window not tested yet |
+| 5 | The extension can open `edge://extensions/shortcuts` | Not reported yet |
+
+The open items don't block any phase. Each one already has a fallback in this design, and
+they will also show up while building and testing phase 1.
+
+---
+
+## 12. Decisions and open questions
+
+### Decided
+
+- **Sources:** open tabs, recently closed tabs, downloads and favorites (§3.1).
+- **Favorites:** only the favorite's own title is matched, never folder names (§3.1).
+- **Match mode:** case-insensitive substring by default; `word` and `exact` are
+  settings (§3.2).
+- **Separators:** ignored by default, so `abc-123` matches `abc123` and `abc.123`
+  (§3.2).
+- **Several keywords:** spaces split the query into terms that must all match; quotes
+  make one term (§3.2).
+- **Fields:** titles and download file names by default; URLs and full paths can be
+  added in settings (§3.1).
+- **Missing files:** shown greyed out; they can be hidden in settings (§3.3).
+- **Downloads are display-only:** whether the file exists or was deleted, clicking a
+  download or pressing `Enter` does nothing: no file and no folder is opened. The
+  `downloads.open` permission is not requested (§3.4).
+- **Click actions kept:** open tab → switch to it; closed tab → reopen it;
+  favorite → open in a new tab (§3.4).
+- **Result list:** one mixed list. Each row is Type icon | Icon | full Title | Time,
+  with no grid lines (§5.1).
+- **Sorting:** exact matches (as typed, ignoring case) first, then other matches;
+  newest first within each group (§3.3).
+- **Type column:** small Fluent icons, with text labels as a fallback (§5.1).
+- **Global shortcut:** `Alt+Shift+F` = `focus-search`, which puts the cursor in the
+  search box in the popup now and in the side panel later (§6.1). The search box is
+  always **empty** after `Alt+Shift+F`: the popup starts empty by nature, and the side
+  panel clears its old query (setting `ui.onRefocus`, §5.3).
+- **Theme:** follows Edge's light or dark appearance. Edge's colored themes can't be
+  read by extensions (§5.2).
+- **UI:** popup first; the side panel, with a shortcut that focuses its search box,
+  is the end goal (§5.3).
+- **Keybindings:** every one can be changed at runtime (§6).
+
+### Open
+
+- None blocking. Ideas for later: filter by type by typing `tab:`, `dl:` or `fav:`
+  before the query.

@@ -1,0 +1,42 @@
+/*
+ * Theme tokens (docs/design.md §5.2). Follows Edge's Light/Dark appearance through
+ * prefers-color-scheme; Edge's colored themes cannot be read by extensions.
+ * Colors approximate Edge's own Fluent menus.
+ */
+:root {
+  color-scheme: light dark;
+
+  --kz-bg: #ffffff;
+  --kz-fg: #1b1b1b;
+  --kz-fg-dim: #616161;
+  --kz-fill-input: #f5f5f5;
+  --kz-fill-selected: #ebebeb;
+  --kz-fill-close-hover: #d6d6d6; /* Stands out on a selected row. */
+  --kz-accent: #0f6cbd;
+  --kz-mark: rgb(15 108 189 / 0.18);
+
+  --kz-font: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --kz-font-size: 13px;
+  --kz-radius: 6px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --kz-bg: #292929;
+    --kz-fg: #f5f5f5;
+    --kz-fg-dim: #adadad;
+    --kz-fill-input: #1f1f1f;
+    --kz-fill-selected: #3d3d3d;
+    --kz-fill-close-hover: #575757;
+    --kz-accent: #479ef5;
+    --kz-mark: rgb(71 158 245 / 0.3);
+  }
+}
+
+html,
+body {
+  margin: 0;
+  background: var(--kz-bg);
+  color: var(--kz-fg);
+  font: var(--kz-font-size) / 1.45 var(--kz-font);
+}
