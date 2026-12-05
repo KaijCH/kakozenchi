@@ -3,7 +3,8 @@ import { formatTime, isoDate, timeLabel } from "../src/core/time";
 import { download, favorite, tab } from "./helpers";
 
 // Dates are built in local time, so the tests pass in any time zone.
-const at = (y: number, mo: number, d: number, h = 0, mi = 0) => new Date(y, mo - 1, d, h, mi).getTime();
+const at = (y: number, mo: number, d: number, h = 0, mi = 0) =>
+  new Date(y, mo - 1, d, h, mi).getTime();
 const NOW = at(2026, 12, 4, 15, 30);
 const fmt = (ms: number) => formatTime(ms, NOW, "smart", "en-US");
 

@@ -59,6 +59,19 @@ anything that calls `chrome.*`.
 | 19 | `Esc` with text in the box, then `Esc` again | First clears the text, then closes the popup |
 | 20 | Switch Edge between Light and Dark (Settings → Appearance) | The popup follows |
 
+### Settings
+
+| # | Do this | Expected |
+|---|---|---|
+| 21 | Click the gear in the popup | The settings page opens in a tab; the popup closes |
+| 22 | Turn off **Downloads**, then search in the popup | No download rows |
+| 23 | Set the theme to the opposite of Edge's | The settings page and the popup both switch |
+| 24 | Add `Ctrl+N` to **Next result**, then try it in the popup | It moves the selection |
+| 25 | Try to add plain `J` to **Next result** | Refused, with a message saying why |
+| 26 | Click **Change in Edge…** | Edge's shortcuts page opens (or the page says how to get there) |
+| 27 | Change the shortcut there, then come back to the settings tab | The new shortcut shows without reloading |
+| 28 | **Reset all settings**, then confirm | Everything is back to the defaults |
+
 ## Recording results
 
 Note the Edge version (`edge://version`) and any failures in the release commit's

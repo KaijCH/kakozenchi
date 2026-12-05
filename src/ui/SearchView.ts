@@ -10,6 +10,7 @@ import { renderRow, rowId, type RenderOptions } from "./ResultList";
 
 export interface SearchViewOptions {
   settings: Settings;
+  /** Reads the sources. Called again by reload(), e.g. after the sources setting changes. */
   load(): Promise<LoadResult>;
   /** Closes the surface (popup) — `ui.close`. */
   close(): void;
@@ -29,7 +30,8 @@ export class SearchView {
   private readonly input: HTMLInputElement;
   private readonly list: HTMLElement;
   private readonly status: HTMLElement;
-  private readonly keymap: Map<string, ActionName[]>;
+  private settings: Settings;
+  private keymap: Map<string, ActionName[]>;
 
   private items: SearchItem[] = [];
   private loaded = false;
@@ -46,6 +48,7 @@ export class SearchView {
     this.input = query(root, "input.kz-search");
     this.list = query(root, ".kz-list");
     this.status = query(root, ".kz-status");
+    this.settings = options.settings;
     this.keymap = resolveKeymap(options.settings.keymap);
 
     this.input.addEventListener("input", () => this.update());
@@ -57,11 +60,23 @@ export class SearchView {
   async start(): Promise<void> {
     this.input.focus();
     this.render();
+    await this.reload();
+  }
+
+  /** Reads the sources again and repeats the current search. */
+  async reload(): Promise<void> {
     const result = await this.options.load();
     this.items = result.items;
     this.loadErrors = result.errors;
     this.loaded = true;
     this.update();
+  }
+
+  /** Uses new settings straight away (keys, matching, time format), keeping the query. */
+  setSettings(settings: Settings): void {
+    this.settings = settings;
+    this.keymap = resolveKeymap(settings.keymap);
+    if (this.loaded) this.update();
   }
 
   /** Empties the search box and the results (used by Alt+Shift+F in the side panel). */
@@ -78,10 +93,8 @@ export class SearchView {
 
   private update(): void {
     this.message = "";
-    this.results = this.loaded
-      ? search(this.items, this.input.value, this.options.settings.search)
-      : [];
-    this.shown = Math.min(this.results.length, this.options.settings.search.maxResults);
+    this.results = this.loaded ? search(this.items, this.input.value, this.settings.search) : [];
+    this.shown = Math.min(this.results.length, this.settings.search.maxResults);
     this.selected = this.results.length > 0 ? 0 : -1;
     this.render();
   }
@@ -91,7 +104,7 @@ export class SearchView {
   private renderOptions(): RenderOptions {
     return {
       now: this.options.now?.() ?? Date.now(),
-      timeFormat: this.options.settings.ui.timeFormat,
+      timeFormat: this.settings.ui.timeFormat,
       locale: undefined, // the browser's language
     };
   }
@@ -106,7 +119,7 @@ export class SearchView {
       const more = document.createElement("button");
       more.type = "button";
       more.className = "kz-more";
-      more.textContent = `Show ${Math.min(rest, this.options.settings.search.maxResults)} more`;
+      more.textContent = `Show ${Math.min(rest, this.settings.search.maxResults)} more`;
       more.addEventListener("click", () => this.showMore());
       rows.push(more);
     }
@@ -136,10 +149,7 @@ export class SearchView {
   }
 
   private showMore(): void {
-    this.shown = Math.min(
-      this.results.length,
-      this.shown + this.options.settings.search.maxResults,
-    );
+    this.shown = Math.min(this.results.length, this.shown + this.settings.search.maxResults);
     this.render();
     this.input.focus();
   }
@@ -162,6 +172,10 @@ export class SearchView {
   private onKeyDown(event: KeyboardEvent): void {
     if (event.isComposing) return; // typing with an IME
     const combo = comboFromEvent(event);
+    // Enter or Space on a focused button (Settings, Show more) presses that button.
+    if (event.target instanceof HTMLButtonElement && (combo === "Enter" || combo === "Space")) {
+      return;
+    }
     const actions = combo ? this.keymap.get(combo) : undefined;
     if (!actions) return;
     for (const action of actions) {

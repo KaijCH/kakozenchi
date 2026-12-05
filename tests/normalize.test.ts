@@ -1,10 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  isWordCharAt,
-  isWordCharBefore,
-  normalize,
-  normalizeWithMap,
-} from "../src/core/normalize";
+import { isWordCharAt, isWordCharBefore, normalize, normalizeWithMap } from "../src/core/normalize";
 
 const IGNORE = { caseSensitive: false, ignoreSeparators: true };
 const KEEP = { caseSensitive: false, ignoreSeparators: false };

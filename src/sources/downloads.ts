@@ -33,7 +33,10 @@ export async function loadDownloads(): Promise<DownloadItem[]> {
       key: `download:${d.id}`,
       kind: "download",
       title: (d.filename && baseName(d.filename)) || nameFromUrl(url),
-      time: state === "complete" ? (parseTime(d.endTime) ?? parseTime(d.startTime)) : parseTime(d.startTime),
+      time:
+        state === "complete"
+          ? (parseTime(d.endTime) ?? parseTime(d.startTime))
+          : parseTime(d.startTime),
       downloadId: d.id,
       path: d.filename,
       url,

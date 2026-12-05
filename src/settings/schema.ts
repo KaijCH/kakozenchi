@@ -1,5 +1,5 @@
-// Settings schema (docs/design.md §7). Phase 1 uses the defaults only; phase 2 adds the store
-// and the options page.
+// Settings schema (docs/design.md §7). Saved and loaded by store.ts, edited on the
+// settings page (src/options/).
 
 export type MatchMode = "substring" | "word" | "exact";
 

@@ -1,0 +1,241 @@
+/* The settings page. Same colors and font as the popup (theme.css). */
+
+.opt {
+  max-width: 680px;
+  margin: 0 auto;
+  padding: 24px 24px 48px;
+  font-size: 14px;
+}
+
+.opt-header {
+  display: flex;
+  gap: 16px;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+h1 {
+  margin: 0 0 4px;
+  font-size: 22px;
+  font-weight: 600;
+}
+
+h2 {
+  margin: 0 0 10px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+section {
+  padding: 18px 0;
+  border-top: 1px solid var(--kz-border);
+}
+
+section > label,
+fieldset > label {
+  display: block;
+  margin: 6px 0;
+}
+
+fieldset {
+  margin: 0 0 8px;
+  padding: 0;
+  border: 0;
+}
+
+legend {
+  margin-bottom: 4px;
+  padding: 0;
+}
+
+input[type="checkbox"],
+input[type="radio"] {
+  accent-color: var(--kz-accent);
+  margin: 0 6px 0 0;
+  vertical-align: -2px;
+}
+
+.opt-row {
+  display: flex !important;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  max-width: 520px;
+}
+
+select,
+input[type="number"] {
+  font: inherit;
+  color: var(--kz-fg);
+  background: var(--kz-fill-input);
+  border: 1px solid var(--kz-border);
+  border-radius: var(--kz-radius);
+  padding: 4px 8px;
+}
+
+input[type="number"] {
+  width: 80px;
+}
+
+p {
+  margin: 6px 0;
+}
+
+code,
+kbd {
+  font-family: inherit;
+  font-size: 0.92em;
+  padding: 0 5px;
+  border-radius: 4px;
+}
+
+code {
+  background: var(--kz-fill-input);
+}
+
+kbd {
+  border: 1px solid var(--kz-border);
+  background: var(--kz-fill-input);
+  white-space: nowrap;
+}
+
+kbd.is-unset {
+  color: var(--kz-fg-dim);
+  font-style: italic;
+}
+
+.opt-dim {
+  color: var(--kz-fg-dim);
+}
+
+.opt-error {
+  color: var(--kz-danger);
+}
+
+.opt-saved {
+  margin: 0;
+  color: var(--kz-accent);
+}
+
+/* ---- buttons ---- */
+
+.opt-button,
+.opt-key-add {
+  font: inherit;
+  color: var(--kz-fg);
+  background: var(--kz-fill-input);
+  border: 1px solid var(--kz-border);
+  border-radius: var(--kz-radius);
+  padding: 4px 12px;
+  cursor: pointer;
+}
+
+.opt-button:hover,
+.opt-key-add:hover {
+  background: var(--kz-fill-selected);
+}
+
+.opt-button {
+  margin-top: 8px;
+}
+
+.opt-danger {
+  color: var(--kz-danger);
+}
+
+.opt-link {
+  font: inherit;
+  color: var(--kz-accent);
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+
+.opt-link:hover {
+  text-decoration: underline;
+}
+
+button:focus-visible {
+  outline: 2px solid var(--kz-accent);
+  outline-offset: 1px;
+}
+
+/* ---- key editor ---- */
+
+.opt-keys {
+  display: grid;
+  grid-template-columns: minmax(160px, 220px) 1fr auto;
+  column-gap: 16px;
+  margin: 12px 0 4px;
+}
+
+.opt-key-row {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: center;
+  padding: 6px 0;
+}
+
+.opt-key-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.opt-chip {
+  display: inline-flex;
+  align-items: center;
+}
+
+.opt-chip kbd {
+  padding: 1px 6px;
+  border-radius: 4px 0 0 4px;
+}
+
+.opt-chip-remove {
+  font: inherit;
+  line-height: 1;
+  color: var(--kz-fg-dim);
+  background: var(--kz-fill-input);
+  border: 1px solid var(--kz-border);
+  border-left: 0;
+  border-radius: 0 4px 4px 0;
+  padding: 2px 6px;
+  cursor: pointer;
+}
+
+.opt-chip-remove:hover {
+  color: var(--kz-danger);
+}
+
+.opt-key-add {
+  padding: 1px 8px;
+  font-size: 0.92em;
+}
+
+.opt-key-add.is-recording {
+  color: var(--kz-on-accent);
+  background: var(--kz-accent);
+  border-color: var(--kz-accent);
+}
+
+.opt-key-notes {
+  grid-column: 2 / -1;
+}
+
+.opt-key-notes:empty {
+  display: none;
+}
+
+.opt-key-notes p {
+  margin: 4px 0 0;
+  font-size: 0.92em;
+}
+
+footer {
+  margin-top: 8px;
+  font-size: 0.92em;
+}

@@ -17,6 +17,20 @@ export const ACTIONS = [
 
 export type ActionName = (typeof ACTIONS)[number];
 
+/** What each action does, for the settings page. `when` says when it applies. */
+export const ACTION_INFO: Record<ActionName, { label: string; when?: string }> = {
+  "selection.next": { label: "Next result" },
+  "selection.prev": { label: "Previous result" },
+  "selection.first": { label: "First result" },
+  "selection.last": { label: "Last result" },
+  "result.activate": { label: "Open the selected result" },
+  "result.secondary": { label: "Open in the current tab", when: "on a favourite" },
+  "tab.close": { label: "Close the selected tab", when: "on an open tab" },
+  "query.focus": { label: "Go back to the search box", when: "when the cursor is elsewhere" },
+  "query.clear": { label: "Clear the search", when: "when there is text" },
+  "ui.close": { label: "Close the popup" },
+};
+
 /**
  * Default bindings. When one combo is bound to several actions (Escape), they are tried
  * in ACTIONS order and the first one that applies handles the key.
@@ -161,6 +175,60 @@ export function comboFromEvent(event: KeyEventLike): string | null {
   }
   key ??= normalizeKey(event.key);
   return key ? build(modifiers, key) : null;
+}
+
+/** Each action's bindings after the user's changes, normalized, invalid ones dropped. */
+export function effectiveBindings(
+  overrides: Partial<Record<string, string[]>> = {},
+): Record<ActionName, string[]> {
+  const result = {} as Record<ActionName, string[]>;
+  for (const action of ACTIONS) {
+    const combos = (overrides[action] ?? DEFAULT_KEYMAP[action])
+      .map(normalizeCombo)
+      .filter((c): c is string => c !== null);
+    result[action] = [...new Set(combos)];
+  }
+  return result;
+}
+
+/**
+ * Whether pressing the combo in the search box would type a character (a letter, digit,
+ * symbol or space, with no Ctrl, Alt or Meta). Binding such a key would stop it being
+ * typed, so the settings page refuses it, except for `query.focus`, which only runs when
+ * the cursor is not in the search box.
+ */
+export function typesText(combo: string): boolean {
+  const normalized = normalizeCombo(combo);
+  if (!normalized) return false;
+  const parts =
+    normalized === "+" || normalized.endsWith("++")
+      ? [...normalized.slice(0, -2).split("+").filter(Boolean), "+"]
+      : normalized.split("+");
+  const key = parts.pop() ?? "";
+  if (parts.some((m) => m === "Ctrl" || m === "Alt" || m === "Meta")) return false;
+  return key === "Space" || Array.from(key).length === 1;
+}
+
+/** Why a combo can't be bound to an action, or null when it can. */
+export function bindingProblem(action: ActionName, combo: string): string | null {
+  if (!normalizeCombo(combo)) return "That isn't a key the extension can use.";
+  if (action !== "query.focus" && typesText(combo)) {
+    return "That key types text in the search box. Add Ctrl or Alt to it.";
+  }
+  return null;
+}
+
+/** The other actions that share one of this action's combos, in ACTIONS order. */
+export function sharedWith(
+  bindings: Record<ActionName, string[]>,
+  action: ActionName,
+): Array<{ combo: string; others: ActionName[] }> {
+  return bindings[action]
+    .map((combo) => ({
+      combo,
+      others: ACTIONS.filter((other) => other !== action && bindings[other].includes(combo)),
+    }))
+    .filter((entry) => entry.others.length > 0);
 }
 
 /**

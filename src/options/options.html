@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Kakozenchi settings</title>
+    <link rel="stylesheet" href="../ui/theme.css" />
+    <link rel="stylesheet" href="./options.css" />
+  </head>
+  <body>
+    <main class="opt" id="app">
+      <header class="opt-header">
+        <h1>Kakozenchi settings</h1>
+        <p class="opt-saved" role="status" hidden></p>
+      </header>
+      <p class="opt-dim">Changes are saved straight away.</p>
+
+      <section>
+        <h2>Search in</h2>
+        <label><input type="checkbox" data-setting="sources.tabs" /> Open tabs</label>
+        <label
+          ><input type="checkbox" data-setting="sources.closedTabs" /> Recently closed tabs</label
+        >
+        <label><input type="checkbox" data-setting="sources.downloads" /> Downloads</label>
+        <label><input type="checkbox" data-setting="sources.favorites" /> Favourites</label>
+      </section>
+
+      <section>
+        <h2>Matching</h2>
+        <fieldset>
+          <legend>Each word you type must match</legend>
+          <label>
+            <input
+              type="radio"
+              name="matchMode"
+              value="substring"
+              data-setting="search.matchMode"
+            />
+            Anywhere <span class="opt-dim">(<code>abc</code> finds <code>xabcx</code>)</span>
+          </label>
+          <label>
+            <input type="radio" name="matchMode" value="word" data-setting="search.matchMode" />
+            Whole words
+            <span class="opt-dim"
+              >(<code>abc-123</code> finds <code>abc.123.pdf</code>, not
+              <code>abc-1234</code>)</span
+            >
+          </label>
+          <label>
+            <input type="radio" name="matchMode" value="exact" data-setting="search.matchMode" />
+            The whole title
+            <span class="opt-dim">(the title or file name must equal the search)</span>
+          </label>
+        </fieldset>
+        <label>
+          <input type="checkbox" data-setting="search.ignoreSeparators" />
+          Ignore separators
+          <span class="opt-dim"
+            >(<code>abc-123</code> also finds <code>abc123</code>, <code>abc.123</code>,
+            <code>abc_123</code>)</span
+          >
+        </label>
+        <label>
+          <input type="checkbox" data-setting="search.caseSensitive" />
+          Match upper and lower case exactly
+        </label>
+      </section>
+
+      <section>
+        <h2>Also search in</h2>
+        <p class="opt-dim">
+          Titles and file names are always searched. Matches found only here are not highlighted.
+        </p>
+        <label
+          ><input type="checkbox" value="url" data-setting="search.tabFields" /> Web addresses of
+          open and closed tabs</label
+        >
+        <label
+          ><input type="checkbox" value="url" data-setting="search.favoriteFields" /> Web addresses
+          of favourites</label
+        >
+        <label
+          ><input type="checkbox" value="path" data-setting="search.downloadFields" /> Folders of
+          downloaded files</label
+        >
+        <label
+          ><input type="checkbox" value="url" data-setting="search.downloadFields" /> Web addresses
+          downloads came from</label
+        >
+      </section>
+
+      <section>
+        <h2>Results</h2>
+        <label class="opt-row">
+          Downloads whose file was deleted
+          <select data-setting="search.showMissingDownloads">
+            <option value="dim">Show greyed out</option>
+            <option value="hide">Hide</option>
+          </select>
+        </label>
+        <label class="opt-row">
+          Results shown before “Show more”
+          <input type="number" min="10" max="1000" step="10" data-setting="search.maxResults" />
+        </label>
+      </section>
+
+      <section>
+        <h2>Appearance</h2>
+        <label class="opt-row">
+          Theme
+          <select data-setting="ui.theme">
+            <option value="browser">Same as Edge</option>
+            <option value="light">Light</option>
+            <option value="dark">Dark</option>
+          </select>
+        </label>
+        <label class="opt-row">
+          Times
+          <select data-setting="ui.timeFormat">
+            <option value="smart">Short (5 min ago, Yesterday 14:02)</option>
+            <option value="absolute">Full date and time (2026-11-28 14:02)</option>
+          </select>
+        </label>
+      </section>
+
+      <section>
+        <h2>Keys in the popup</h2>
+        <p class="opt-dim">
+          Click <strong>Add key</strong>, then press the key combination. A key can do two things:
+          the first one that applies runs.
+        </p>
+        <div class="opt-keys"></div>
+        <button type="button" class="opt-button opt-reset-keys">Reset all keys</button>
+      </section>
+
+      <section>
+        <h2>Shortcut to open Kakozenchi</h2>
+        <p>Works anywhere in Edge: <kbd class="opt-global"></kbd></p>
+        <p class="opt-dim opt-global-unset" hidden>
+          No shortcut is set. This happens when another extension already had the key when
+          Kakozenchi was installed.
+        </p>
+        <p class="opt-dim">Only Edge can change this shortcut, on its own shortcuts page.</p>
+        <button type="button" class="opt-button opt-change-shortcut">Change in Edge…</button>
+        <p class="opt-dim opt-shortcut-fallback" hidden>
+          Edge didn't let the extension open that page. Type
+          <code>edge://extensions/shortcuts</code> in the address bar instead.
+        </p>
+      </section>
+
+      <section>
+        <h2>Reset</h2>
+        <button type="button" class="opt-button opt-danger opt-reset-all">
+          Reset all settings
+        </button>
+      </section>
+
+      <footer class="opt-dim">Kakozenchi <span class="opt-version"></span></footer>
+    </main>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

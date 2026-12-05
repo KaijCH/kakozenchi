@@ -7,3 +7,35 @@
 .popup .kz-list {
   max-height: 520px; /* The popup stops growing at 600 px; the results scroll. */
 }
+
+.popup-bar {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.popup-settings {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  color: var(--kz-fg-dim);
+  background: none;
+  border: 0;
+  border-radius: var(--kz-radius);
+  cursor: pointer;
+}
+
+.popup-settings:hover,
+.popup-settings:focus-visible {
+  color: var(--kz-fg);
+  background: var(--kz-fill-selected);
+}
+
+.popup-settings:focus-visible {
+  outline: 2px solid var(--kz-accent);
+  outline-offset: -2px;
+}

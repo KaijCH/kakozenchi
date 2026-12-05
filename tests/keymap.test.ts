@@ -1,10 +1,15 @@
 import { describe, expect, it } from "vitest";
 import {
+  ACTION_INFO,
   ACTIONS,
+  bindingProblem,
   comboFromEvent,
   DEFAULT_KEYMAP,
+  effectiveBindings,
   normalizeCombo,
   resolveKeymap,
+  sharedWith,
+  typesText,
   type KeyEventLike,
 } from "../src/core/keymap";
 
@@ -98,5 +103,42 @@ describe("resolveKeymap", () => {
 
   it("has a default for every action", () => {
     for (const action of ACTIONS) expect(DEFAULT_KEYMAP[action].length).toBeGreaterThan(0);
+  });
+});
+
+describe("settings page helpers", () => {
+  it("has a label for every action", () => {
+    for (const action of ACTIONS) expect(ACTION_INFO[action].label).not.toBe("");
+  });
+
+  it("effectiveBindings applies overrides and cleans them", () => {
+    const b = effectiveBindings({
+      "selection.next": ["ctrl+n", "Ctrl+N", "Hyper+X"],
+      "tab.close": [],
+    });
+    expect(b["selection.next"]).toEqual(["Ctrl+N"]);
+    expect(b["tab.close"]).toEqual([]);
+    expect(b["selection.prev"]).toEqual(DEFAULT_KEYMAP["selection.prev"]);
+  });
+
+  it("typesText spots keys that would type into the search box", () => {
+    for (const combo of ["A", "Shift+A", "/", "?", "1", "Space", "+"])
+      expect(typesText(combo)).toBe(true);
+    for (const combo of ["Ctrl+A", "Alt+1", "Ctrl++", "Enter", "ArrowDown", "F2", "Escape"]) {
+      expect(typesText(combo)).toBe(false);
+    }
+  });
+
+  it("bindingProblem refuses typing keys, except for going back to the search box", () => {
+    expect(bindingProblem("selection.next", "J")).toMatch(/types text/);
+    expect(bindingProblem("selection.next", "Ctrl+J")).toBeNull();
+    expect(bindingProblem("query.focus", "/")).toBeNull();
+    expect(bindingProblem("selection.next", "Hyper+X")).toMatch(/isn't a key/);
+  });
+
+  it("sharedWith finds the default Escape pair", () => {
+    const b = effectiveBindings({});
+    expect(sharedWith(b, "query.clear")).toEqual([{ combo: "Escape", others: ["ui.close"] }]);
+    expect(sharedWith(b, "selection.next")).toEqual([]);
   });
 });

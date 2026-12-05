@@ -10,6 +10,27 @@ features are added, the last one for fixes. The version is kept in both
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-05
+
+A settings page.
+
+### Added
+
+- A settings page, opened from a new gear button in the popup: which sources to
+  search, match mode, separators and case, also searching web addresses and download
+  folders, hiding deleted downloads, how many results to show, theme (same as Edge,
+  light or dark) and time format. Changes are saved at once and sync with your Edge
+  account.
+- A key editor for every key inside the popup: add, remove and reset keys. Keys that
+  would type text are refused, and keys shared by two actions are explained.
+- The settings page shows the `Alt+Shift+F` shortcut, says when none is set, and
+  opens Edge's shortcuts page to change it.
+
+### Fixed
+
+- Pressing `Enter` on the focused "Show more" button opened the selected result
+  instead of showing more.
+
 ## [0.1.0] - 2026-12-04
 
 The first version: a toolbar popup.
@@ -43,3 +64,7 @@ The first version: a toolbar popup.
 - Recently closed tabs: Edge keeps only the last 25 closed tabs or windows.
 - The keys inside the popup can't be changed yet (a settings page is planned).
 - The toolbar icon is Edge's default letter icon.
+
+[Unreleased]: https://github.com/KaijCH/kakozenchi/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/KaijCH/kakozenchi/compare/v0.1.0...v0.2.0
+[0.1.0]: https://github.com/KaijCH/kakozenchi/releases/tag/v0.1.0

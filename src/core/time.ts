@@ -35,12 +35,7 @@ function monthDay(ms: number, locale: string | undefined): string {
  * "Nov 28 14:02" (this year), "2025-11-28" (earlier years).
  * Absolute format: "2025-11-28 14:02".
  */
-export function formatTime(
-  ms: number,
-  now: number,
-  format: TimeFormat,
-  locale?: string,
-): string {
+export function formatTime(ms: number, now: number, format: TimeFormat, locale?: string): string {
   if (format === "absolute") return `${isoDate(ms)} ${clockTime(ms)}`;
 
   const ago = now - ms;

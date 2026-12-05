@@ -14,7 +14,12 @@ describe("search", () => {
   });
 
   it("matches all four sources", () => {
-    const items = [tab("abc tab"), closedTab("abc closed"), download("abc.pdf"), favorite("abc fav")];
+    const items = [
+      tab("abc tab"),
+      closedTab("abc closed"),
+      download("abc.pdf"),
+      favorite("abc fav"),
+    ];
     expect(search(items, "abc", S)).toHaveLength(4);
   });
 

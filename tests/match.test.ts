@@ -9,7 +9,11 @@ import {
   type MatchOptions,
 } from "../src/core/match";
 
-const SUBSTRING: MatchOptions = { matchMode: "substring", caseSensitive: false, ignoreSeparators: true };
+const SUBSTRING: MatchOptions = {
+  matchMode: "substring",
+  caseSensitive: false,
+  ignoreSeparators: true,
+};
 const WORD: MatchOptions = { ...SUBSTRING, matchMode: "word" };
 const EXACT: MatchOptions = { ...SUBSTRING, matchMode: "exact" };
 
@@ -34,7 +38,15 @@ describe("parseQuery", () => {
 });
 
 describe("docs/design.md §3.2 table: separators are ignored", () => {
-  const texts = ["abc-123", "abc123", "abc.123.pdf", "ABC_123 notes", "abc-12-3", "abc-1234", "ab-c-x-123"];
+  const texts = [
+    "abc-123",
+    "abc123",
+    "abc.123.pdf",
+    "ABC_123 notes",
+    "abc-12-3",
+    "abc-1234",
+    "ab-c-x-123",
+  ];
   const expected = [true, true, true, true, true, true, false];
   for (const query of ["abc-123", "abc123"]) {
     texts.forEach((text, i) => {
@@ -106,7 +118,10 @@ describe("highlight ranges", () => {
   });
 
   it("include every occurrence and merge overlaps", () => {
-    expect(ranges("ab ab", "ab")).toEqual([[0, 2], [3, 5]]);
+    expect(ranges("ab ab", "ab")).toEqual([
+      [0, 2],
+      [3, 5],
+    ]);
     expect(ranges("abcdef", "abc bcd")).toEqual([[0, 4]]);
   });
 
@@ -127,6 +142,16 @@ describe("isExactAsTyped", () => {
 
 describe("mergeRanges", () => {
   it("sorts and merges touching ranges", () => {
-    expect(mergeRanges([[5, 7], [0, 2], [2, 3], [6, 9]])).toEqual([[0, 3], [5, 9]]);
+    expect(
+      mergeRanges([
+        [5, 7],
+        [0, 2],
+        [2, 3],
+        [6, 9],
+      ]),
+    ).toEqual([
+      [0, 3],
+      [5, 9],
+    ]);
   });
 });

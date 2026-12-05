@@ -1,36 +1,36 @@
 /*
- * Theme tokens (docs/design.md §5.2). Follows Edge's Light/Dark appearance through
- * prefers-color-scheme; Edge's colored themes cannot be read by extensions.
- * Colors approximate Edge's own Fluent menus.
+ * Theme tokens (docs/design.md §5.2). Each color is light-dark(light, dark): the browser
+ * picks one from the page's color-scheme. By default that follows Edge's Light/Dark
+ * appearance; the `theme` setting forces one through <html data-theme> (ui/theme.ts).
+ * Edge's colored themes cannot be read by extensions. Colors approximate Edge's own
+ * Fluent menus.
  */
 :root {
   color-scheme: light dark;
 
-  --kz-bg: #ffffff;
-  --kz-fg: #1b1b1b;
-  --kz-fg-dim: #616161;
-  --kz-fill-input: #f5f5f5;
-  --kz-fill-selected: #ebebeb;
-  --kz-fill-close-hover: #d6d6d6; /* Stands out on a selected row. */
-  --kz-accent: #0f6cbd;
-  --kz-mark: rgb(15 108 189 / 0.18);
+  --kz-bg: light-dark(#ffffff, #292929);
+  --kz-fg: light-dark(#1b1b1b, #f5f5f5);
+  --kz-fg-dim: light-dark(#616161, #adadad);
+  --kz-fill-input: light-dark(#f5f5f5, #1f1f1f);
+  --kz-fill-selected: light-dark(#ebebeb, #3d3d3d);
+  --kz-fill-close-hover: light-dark(#d6d6d6, #575757); /* Stands out on a selected row. */
+  --kz-border: light-dark(#e0e0e0, #404040); /* Settings page only: the popup has no lines. */
+  --kz-accent: light-dark(#0f6cbd, #479ef5);
+  --kz-on-accent: light-dark(#ffffff, #0a0a0a);
+  --kz-danger: light-dark(#c50f1f, #f1707b);
+  --kz-mark: light-dark(rgb(15 108 189 / 0.18), rgb(71 158 245 / 0.3));
 
   --kz-font: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
   --kz-font-size: 13px;
   --kz-radius: 6px;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --kz-bg: #292929;
-    --kz-fg: #f5f5f5;
-    --kz-fg-dim: #adadad;
-    --kz-fill-input: #1f1f1f;
-    --kz-fill-selected: #3d3d3d;
-    --kz-fill-close-hover: #575757;
-    --kz-accent: #479ef5;
-    --kz-mark: rgb(71 158 245 / 0.3);
-  }
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
 }
 
 html,

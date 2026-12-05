@@ -113,7 +113,11 @@ describe("SearchView", () => {
   });
 
   it("moves the selection with the arrow keys and Ctrl+J/K", async () => {
-    const { input } = await mount([tab("abc 1", { time: 3 }), tab("abc 2", { time: 2 }), tab("abc 3", { time: 1 })]);
+    const { input } = await mount([
+      tab("abc 1", { time: 3 }),
+      tab("abc 2", { time: 2 }),
+      tab("abc 3", { time: 1 }),
+    ]);
     type(input, "abc");
     const selected = () => rows().findIndex((r) => r.getAttribute("aria-selected") === "true");
     expect(selected()).toBe(0);
@@ -141,7 +145,9 @@ describe("SearchView", () => {
   });
 
   it("reopens a closed tab, falling back to its URL if restoring fails", async () => {
-    const { input } = await mount([closedTab("abc", { sessionId: "s1", url: "https://a.example/" })]);
+    const { input } = await mount([
+      closedTab("abc", { sessionId: "s1", url: "https://a.example/" }),
+    ]);
     type(input, "abc");
     press(input, "Enter");
     await flush();
@@ -182,7 +188,10 @@ describe("SearchView", () => {
     });
 
     it("doesn't look clickable, and missing files are dimmed", async () => {
-      const { input } = await mount([download("abc.zip"), download("abc-gone.zip", { exists: false })]);
+      const { input } = await mount([
+        download("abc.zip"),
+        download("abc-gone.zip", { exists: false }),
+      ]);
       type(input, "abc");
       expect(rows().some((r) => r.classList.contains("is-actionable"))).toBe(false);
       expect(rows().filter((r) => r.classList.contains("is-missing"))).toHaveLength(1);
@@ -214,7 +223,10 @@ describe("SearchView", () => {
   });
 
   it("closes the selected tab with Ctrl+Shift+Backspace and keeps the popup open", async () => {
-    const { input, afterAction } = await mount([tab("abc 1", { tabId: 5, time: 2 }), tab("abc 2", { time: 1 })]);
+    const { input, afterAction } = await mount([
+      tab("abc 1", { tabId: 5, time: 2 }),
+      tab("abc 2", { time: 1 }),
+    ]);
     type(input, "abc");
     press(input, "Backspace", { ctrlKey: true, shiftKey: true });
     await flush();
@@ -247,6 +259,36 @@ describe("SearchView", () => {
     press(input, "Backspace", { ctrlKey: true });
     await flush();
     expect(api.tabs.remove).not.toHaveBeenCalled();
+  });
+
+  it("uses new settings straight away, keeping the query", async () => {
+    const { view, input, close } = await mount([
+      tab("abc 1", { time: 2 }),
+      tab("abc 2", { time: 1 }),
+    ]);
+    type(input, "abc");
+    const keymap = { "selection.next": ["Ctrl+N"], "ui.close": ["Ctrl+W"] };
+    view.setSettings({ ...DEFAULT_SETTINGS, keymap });
+    expect(rows()).toHaveLength(2);
+    press(input, "ArrowDown"); // no longer bound
+    expect(rows()[0]?.getAttribute("aria-selected")).toBe("true");
+    press(input, "n", { ctrlKey: true, code: "KeyN" } as KeyboardEventInit);
+    expect(rows()[1]?.getAttribute("aria-selected")).toBe("true");
+    press(input, "w", { ctrlKey: true, code: "KeyW" } as KeyboardEventInit);
+    expect(close).toHaveBeenCalledOnce();
+  });
+
+  it("lets Enter press a focused button instead of opening the selected result", async () => {
+    const many = Array.from({ length: 130 }, (_, i) => tab(`abc ${i}`, { time: 1000 - i }));
+    const { input, afterAction } = await mount(many);
+    type(input, "abc");
+    const more = document.querySelector<HTMLButtonElement>(".kz-more");
+    more?.focus();
+    const event = press(more as HTMLButtonElement, "Enter");
+    await flush();
+    expect(event.defaultPrevented).toBe(false); // the browser then clicks the button
+    expect(api.tabs.update).not.toHaveBeenCalled();
+    expect(afterAction).not.toHaveBeenCalled();
   });
 
   it("says when nothing matches", async () => {

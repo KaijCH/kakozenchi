@@ -7,8 +7,11 @@ Type part of a name and every match shows up in one list: switch to the tab, reo
 the closed tab, or open the favorite. Everything runs on your computer; nothing is
 sent anywhere.
 
-**Status:** version 0.1.0, a toolbar popup. A side panel that stays open is next. See
-the [changelog](CHANGELOG.md) for what each version added.
+**Status:** version 0.2.0: a toolbar popup and a settings page. **Next (0.3.0):**
+the popup is replaced by a **side panel** that stays open beside the page. The
+toolbar icon and `Alt+Shift+F` will open it, and `Esc` will never close it (see the
+[design](docs/design.md#53-the-side-panel-and-the-shortcut-that-focuses-its-search-box)).
+See the [changelog](CHANGELOG.md) for what each version added.
 
 ## Features
 
@@ -19,7 +22,10 @@ the [changelog](CHANGELOG.md) for what each version added.
   `abc123`, `abc.123` and `ABC_123`. Several words must all match; quotes keep words
   together.
 - **Exact matches first,** then newest first.
-- **Keyboard first.** `Alt+Shift+F` opens the search from anywhere in Edge.
+- **Keyboard first.** `Alt+Shift+F` opens the search from anywhere in Edge, and every
+  key inside the popup can be changed.
+- **Settings** for sources, matching, theme, time format and keys, saved with your
+  Edge account.
 - **Follows Edge's light or dark appearance.**
 - **Downloads are display-only.** Download rows never open the file or its folder.
 
@@ -54,10 +60,13 @@ Press `Alt+Shift+F`, or click the Kakozenchi icon in the toolbar, and start typi
 | `Ctrl+Shift+Backspace` | Close the selected open tab |
 | `Esc` | Clear the search; press again to close |
 
-**Changing `Alt+Shift+F`:** open `edge://extensions/shortcuts`. If the shortcut shows
-*Not set*, another extension already had the key when Kakozenchi was installed: clear
-it there and assign it to Kakozenchi. The keys inside the popup will be changeable in
-a settings page (planned).
+**Settings:** click the gear next to the search box. Everything above can be changed
+there, including every key, and changes are saved at once.
+
+**Changing `Alt+Shift+F`:** only Edge can change it. The settings page shows the
+current shortcut and has a button to Edge's shortcuts page
+(`edge://extensions/shortcuts`). If it shows *Not set*, another extension already had
+the key when Kakozenchi was installed: clear it there and assign it to Kakozenchi.
 
 ## Permissions and privacy
 
@@ -68,8 +77,9 @@ a settings page (planned).
 | `downloads` | Read the download list and file icons. The extension can't open files: it doesn't request the permission for that |
 | `bookmarks` | Read favorites. It never changes them |
 | `favicon` | Show site icons from Edge's own cache, without contacting any website |
+| `storage` | Save your settings. They sync with your Edge account if you've turned on sync |
 
-No network requests, no analytics, no data stored outside your browser.
+No network requests, no analytics. The only data stored is your settings, in Edge.
 
 ## Development
 
@@ -111,8 +121,9 @@ src/
   sources/     reads tabs, closed tabs, downloads and favorites from Edge
   ui/          the search view shared by the popup and (later) the side panel
   popup/       the toolbar popup
+  options/     the settings page
   background/  the service worker: global shortcuts
-  settings/    settings types and defaults
+  settings/    settings types, defaults, saving and loading
 public/        copied into dist/ as is (manifest.json, notices)
 tests/         Vitest tests
 docs/          design and testing documents

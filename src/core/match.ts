@@ -113,8 +113,7 @@ export function findTerm(
     const start = starts[at];
     const end = ends[at + term.needle.length - 1];
     if (start !== undefined && end !== undefined) {
-      const onWordBoundaries =
-        !isWordCharBefore(hay.text, start) && !isWordCharAt(hay.text, end);
+      const onWordBoundaries = !isWordCharBefore(hay.text, start) && !isWordCharAt(hay.text, end);
       if (options.matchMode !== "word" || onWordBoundaries) ranges.push([start, end]);
     }
     from = at + Math.max(1, term.needle.length);

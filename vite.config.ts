@@ -20,6 +20,7 @@ export default defineConfig(({ mode }) => ({
     rolldownOptions: {
       input: {
         popup: here("src/popup/popup.html"),
+        options: here("src/options/options.html"),
         "service-worker": here("src/background/service-worker.ts"),
       },
       output: {

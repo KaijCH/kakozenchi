@@ -24,10 +24,10 @@ the [README](../README.md); for what changed in each version, see the
 - Work entirely on the local machine: no network calls, no telemetry.
 - **Every keybinding can be changed at runtime** by the user: none are fixed in code
   (§6).
-- Phase 1 UI is a toolbar **popup**, shown under the toolbar icon the way Google
-  Translate's popup is. The end goal is a **side panel** that stays open, with a
-  shortcut that puts the cursor in its search box (§5.3). The UI is built to be
-  mounted in either place from the start.
+- The UI is a **side panel** that stays open beside the page, with a shortcut that
+  puts the cursor in its search box (§5.3). There is no popup: earlier versions had
+  a toolbar popup, which phase 3 replaces with the side panel (decided
+  2026-12-04, §12).
 
 ### Non-goals (for now)
 
@@ -59,7 +59,7 @@ APIs. Everything this extension needs is a public, documented API. Edge calls th
 | Live updates (side panel) | `tabs.on*`, `sessions.onChanged`, `downloads.on*`, `bookmarks.on*` | (same as above) |
 | Persist settings | `chrome.storage.sync` | `storage` |
 | Global shortcuts | `commands` manifest key + `chrome.commands` | none |
-| Side panel (phase 3) | `chrome.sidePanel` | `sidePanel` |
+| Side panel | `side_panel` manifest key + `chrome.sidePanel` | `sidePanel` |
 
 At install time, Edge warns that the extension can *"Read your browsing history"*
 (because of `tabs` and `sessions`), *"Manage your downloads"*, and *"Read and change
@@ -190,7 +190,8 @@ Steps:
   folder) is never called. The `downloads` permission is used only to read the
   download list.
 
-Every action has a keybinding that can be changed (§6.2).
+The side panel stays open after every action, so you can keep searching. Every
+action has a keybinding that can be changed (§6.2).
 
 **Reopening a tab from a closed window (to verify):** Edge may not be able to restore
 a single tab from inside a closed window with its `sessionId`. If it can't, that
@@ -201,28 +202,19 @@ result opens the tab's URL in a new tab instead.
 ## 4. Architecture
 
 ```
-            ┌─────────────────────────────────────────────┐
-            │                 UI surfaces                 │
-            │  popup.html   sidepanel.html   options.html │
-            └──────┬──────────────┬───────────────┬───────┘
-                   │ mounts       │ mounts        │
-                   ▼              ▼               │
-            ┌──────────────────────────┐          │
-            │  ui/  (shared search UI) │          │
-            │  SearchView, ResultList, │          │
-            │  KeymapController        │          │
-            └──────┬───────────────────┘          │
-                   │                              │
-   ┌───────────────┼───────────────┬──────────────┘
-   ▼               ▼               ▼
-┌──────────────┐ ┌───────────┐ ┌────────────┐      ┌──────────────────────┐
-│ sources/     │ │  core/    │ │ settings/  │      │ background/          │
-│ tabs.ts      │ │ search.ts │ │ schema.ts  │      │ service-worker.ts    │
-│ closedTabs.ts│ │ match.ts  │ │ store.ts   │      │ global commands →    │
-│ downloads.ts │ │ keymap.ts │ └─────┬──────┘      │ open popup/side panel│
-│ favorites.ts │ │ time.ts   │       │             │ focus-search message │
-└──────┬───────┘ └───────────┘       │             └──────────────────────┘
-       ▼ chrome.* APIs               ▼ chrome.storage.sync
+sidepanel.html ──mounts──▶ ui/        search view: SearchView, ResultList, actions,
+                           │          icons, theme
+                           │ uses
+                           ▼
+              sources/     reads tabs, closed tabs, downloads, favorites (chrome.* APIs)
+              core/        pure logic: matching, ranking, times, keys (no chrome.*)
+              settings/    schema, defaults, store (chrome.storage.sync)
+
+options.html  ──mounts──▶ options/   settings page: OptionsPage, KeyEditor ──▶ settings/
+
+background/service-worker.ts
+              Alt+Shift+F ──▶ sidePanel.open() ──▶ "focus-search" message ──▶ panel
+              toolbar icon ──▶ opens the panel (setPanelBehavior)
 ```
 
 - **`core/`**: plain TypeScript with no `chrome.*` calls: matching, sorting,
@@ -233,8 +225,8 @@ result opens the tab's URL in a new tab instead.
   means adding one file.
 - **`settings/`**: a typed settings schema with defaults. It loads and saves settings
   and notifies the UI when they change (`chrome.storage.onChanged`).
-- **`ui/`**: the search UI, which can be mounted in either the popup or the side
-  panel. The surface it is mounted in only decides the layout.
+- **`ui/`**: the search UI, mounted in the side panel. It knows nothing about where
+  it is mounted, so the surface only supplies the layout.
 - **`background/`**: the service worker. It handles global shortcuts, opens the side
   panel, and sends the "focus the search box" message (§5.3).
 
@@ -271,24 +263,30 @@ interface MatchResult {
 The real definitions are in `src/core/types.ts`. Site and file icons are not part of
 the item: the result list looks them up when it draws a row (§5.1).
 
-### 4.2 Popup vs side panel lifecycle
+### 4.2 Side panel lifecycle
 
-- **Popup:** opens empty with the search box focused, loads every source, and is
-  discarded when closed. It needs no live updates.
-- **Side panel:** stays open, so it subscribes to every source's change events and
-  searches again as things change. It also listens for the "focus the search box"
-  message (§5.3).
+- The panel stays open across tabs: one panel per Edge window, shared by the tabs in
+  it. It is closed only by the user, with Edge's own close button on the panel
+  (never by `Escape`, §5.3).
+- Because it stays open, it subscribes to every source's change events and searches
+  again as tabs, closed tabs, downloads and favorites change, keeping the query and,
+  where possible, the selected row.
+- It listens for the `focus-search` message sent by `Alt+Shift+F` (§5.3).
+- When it is opened, it loads every source and puts the cursor in the search box.
 
 ---
 
 ## 5. UI surfaces
 
-### Phase 1: toolbar popup
+### Side panel layout
 
-- A search input, focused as soon as the popup opens, with the result list below it.
-- About 600 px wide, so long titles have room. Edge allows popups up to 800 × 600 px.
-  The popup grows with its content up to 600 px high, then the results scroll.
-- Opened by clicking the toolbar icon or by a global shortcut (§6.1).
+- The search box with a settings (gear) button at the top, and the result list below
+  it, filling the panel's height and scrolling.
+- The panel's width is set by the user in Edge. The layout works from about 320 px:
+  the title column shrinks and wraps, while the icons and the time stay on one line.
+- Opened by clicking the toolbar icon or by `Alt+Shift+F` (§6.1).
+- History: earlier versions showed the same search view in a 600 px toolbar
+  popup instead.
 
 ### 5.1 Result layout: columns with no lines
 
@@ -311,7 +309,7 @@ row stripes or dividers**. Spacing and alignment alone keep the columns readable
   └────────────────────────────────────────────────────────────────────────┘
 ```
 
-(The frame in this sketch is the edge of the popup, not a drawn border. Type icons in
+(The frame in this sketch is the edge of the panel, not a drawn border. Type icons in
 the sketch: `⧉` open tab, `↺` closed tab, `⤓` download, `☆` favorite. The real icons
 are described below. `◉` stands for a site's favicon and `▤` for a file-type icon.
 The query is `abc-123`, so the three rows that contain `abc-123` as typed come first,
@@ -359,7 +357,7 @@ If Edge reports no time for a row, the column shows `—`.
   line.
 - **Close button:** open-tab rows end with a small `×` (Fluent `Dismiss`). It
   appears on the hovered or selected row; clicking it closes that tab without
-  switching to it, and the popup or side panel stays open, like `tab.close`
+  switching to it, and the side panel stays open, like `tab.close`
   (§6.2). It is skipped by the Tab key, so the cursor stays in the search box. Its
   column is kept on every row, so the times stay aligned.
 - **Implementation:** a single CSS grid
@@ -369,28 +367,35 @@ If Edge reports no time for a row, the column shows `—`.
 
 ### 5.2 Theme: follow Edge
 
-- The popup follows Edge's **Settings → Appearance → Overall appearance** (Light,
+- The side panel and the settings page follow Edge's **Settings → Appearance →
+  Overall appearance** (Light,
   Dark or System). It does so with CSS `color-scheme: light dark` and
   `@media (prefers-color-scheme: dark)`. Chromium reports the browser's own
   appearance setting to these, so there is no extra code (to verify in Edge).
 - Colors are CSS custom properties with a light set and a dark set. They use neutral
   colors close to Edge's own Fluent design (the colors of Edge's menus and settings
-  pages), so the popup looks like part of the browser.
+  pages), so the panel looks like part of the browser.
 - The font is Edge's interface font, `"Segoe UI Variable", "Segoe UI", system-ui`, at
   about 13–14 px.
 - **Limitation:** extensions in Edge can read light or dark, but **not** Edge's
   colored themes or accent color. Chromium has no API for it; `theme.getCurrent` is
-  Firefox-only. With a colored Edge theme, the popup still uses neutral light or dark
+  Firefox-only. With a colored Edge theme, the panel still uses neutral light or dark
   colors. A future setting could let the user pick an accent color.
 - Setting `ui.theme`: `"browser"` (default, follow Edge) | `"light"` | `"dark"`.
+  Each color is written once as `light-dark(<light>, <dark>)`; the browser picks one
+  from the page's `color-scheme`. `"light"` and `"dark"` set `data-theme` on `<html>`,
+  which forces `color-scheme` (`ui/theme.ts`, `ui/theme.css`).
 
-### 5.3 Phase 3: side panel, and the shortcut that focuses its search box
+### 5.3 The side panel, and the shortcut that focuses its search box
 
-- The side panel uses the same `ui/` module as the popup, mounted in `sidepanel.html`
-  and registered with `chrome.sidePanel`. In Edge it appears in Edge's sidebar.
+- The search UI (`ui/`) is mounted in `sidepanel.html`, declared with the manifest's
+  `side_panel.default_path`. In Edge it appears in Edge's sidebar area.
+- **Toolbar icon:** clicking it opens the panel. The service worker calls
+  `chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true })`; there is no
+  `default_popup` in the manifest. (To verify: whether a second click closes the
+  panel again.)
 - **Focus-search shortcut:** the global command `focus-search` (`Alt+Shift+F` by
-  default, §6.1). When the side panel is the chosen surface, pressing it anywhere in
-  the browser does this:
+  default, §6.1). Pressing it anywhere in the browser does this:
   1. The service worker receives it through `chrome.commands.onCommand` and calls
      `chrome.sidePanel.open({ windowId })`. This opens the panel if it is closed and
      keeps it open if it is already open. The call is allowed because the shortcut
@@ -400,9 +405,6 @@ If Edge reports no time for a row, the column shows `—`.
      focuses the search input, so you start a new search straight away. The setting
      `ui.onRefocus` (§7) can change this to `"select"`, which keeps the old query and
      selects it, or `"keep"`, which leaves it as it was. The default is `"clear"`.
-- **Popup:** Edge discards the popup when it closes and builds a new one each time it
-  opens, so the popup's search box is always empty when `Alt+Shift+F` opens it. It
-  needs no extra code.
 - **Only the shortcut clears the text.** Clearing happens only in the handler for the
   `focus-search` message, which only the `Alt+Shift+F` command sends. Every other way
   of getting back to the search box keeps the text exactly as it was:
@@ -422,21 +424,39 @@ If Edge reports no time for a row, the column shows `—`.
   (`sidePanel.open()` followed by the `focus-search` message) works in Edge, so the
   fallbacks are not needed.
 - **Call `sidePanel.open()` straight away.** In the `onCommand` handler, nothing may
-  be awaited before `chrome.sidePanel.open()` (or `chrome.action.openPopup()`). Edge
-  only allows them while the shortcut still counts as a user action, and an `await`
+  be awaited before `chrome.sidePanel.open()`. Edge only allows it while the
+  shortcut still counts as a user action, and an `await`
   first loses that. Send the `focus-search` message afterwards. If the panel was
   closed, nobody receives the message yet; that's fine, because the panel focuses its
   search box when it loads.
 - **Inside the side panel:** once it has focus, the in-UI action `query.focus`
   (default `/`, can be changed, §6.2) moves the cursor back to the search box from
   anywhere in the panel.
-- The setting `ui.actionOpens` chooses whether the toolbar icon opens the popup or
-  the side panel.
+- **`Escape` never closes the panel.** It clears the search when there is text
+  (`query.clear`, §6.2); with an empty search it does nothing. No action closes the
+  panel, so no key can be bound to do it. The panel is closed with Edge's own close
+  button. (To verify: that Edge itself doesn't close the panel on `Escape`.)
+- **After an action** (switching tabs, reopening a closed tab, opening a favorite)
+  the panel stays open and keeps the query, so the next search can start right away.
 
-### Options page
+### Options page (settings)
 
-- Search settings (§3), which sources to search, result limits, and the keybinding
-  editor (§6).
+Opened from the gear button in the side panel, or **Extension options** in Edge. It opens
+in a normal tab (`options_ui.open_in_tab`).
+
+- Sections: **Search in** (sources), **Matching** (match mode, separators, case),
+  **Also search in** (URLs and paths, §3.1), **Results** (missing downloads, how many
+  results before "Show more"), **Appearance** (theme, time format), **Keys in the
+  side panel** (the key editor, §6.2), **Shortcut to open Kakozenchi** (§6.1) and
+  **Reset all settings** (asks first).
+- Every change is saved at once; a short "Saved" message confirms it. There is no
+  Save button.
+- Phase 3 adds `ui.onRefocus` (what `Alt+Shift+F` does to the old query) to the
+  **Shortcut** section.
+- Code: `src/options/OptionsPage.ts` ties each form field to a setting through a
+  `data-setting="section.key"` attribute; `src/options/KeyEditor.ts` is the key
+  editor. Both take what touches Edge as parameters, so tests run them in a simulated
+  page with the real `options.html`.
 
 ---
 
@@ -450,21 +470,18 @@ These are declared under `commands` in `manifest.json`:
 
 | Command | Default | Purpose |
 |---|---|---|
-| `focus-search` | `Alt+Shift+F` | **Put the cursor in the search box, wherever it is.** It does the same job in every phase |
-| `_execute_action` | none (user can assign) | The same as clicking the toolbar icon |
+| `focus-search` | `Alt+Shift+F` | **Open the side panel if needed and put the cursor in its search box, wherever the cursor is** |
+| `_execute_action` | none (user can assign) | The same as clicking the toolbar icon: opens the panel |
 
 `focus-search` is the **only** shortcut with a default key, so there is one key to
-remember. What it does depends on the setting `ui.actionOpens`:
-- **`"popup"`** (phase 1, the default): it opens the popup with
-  `chrome.action.openPopup()`, and the popup's search box gets focus as it opens.
-  Confirmed in Edge on 2026-12-04.
-- **`"sidePanel"`** (phase 3): it opens the side panel if needed and puts the cursor
-  in the panel's search box (§5.3). If the panel is already open, it clears the old
-  query and returns the cursor to the empty search box (setting `ui.onRefocus`).
+remember. It opens the side panel if needed and puts the cursor in the panel's search
+box (§5.3). If the panel is already open, it clears the old query and returns the
+cursor to the empty search box (setting `ui.onRefocus`). (In earlier versions it
+opened the popup with `chrome.action.openPopup()`.)
 
 `_execute_action` is the browser's built-in "click the toolbar icon" command.
-Chromium handles it itself and doesn't notify the extension, so it can't focus the
-side panel. That's why `focus-search` is a separate command.
+Chromium handles it itself and doesn't notify the extension, so it can't clear the
+search or move the cursor into it. That's why `focus-search` is a separate command.
 
 **Browser limitation:** Chromium/Edge lets **only the user** change global shortcuts,
 at `edge://extensions/shortcuts`. An extension cannot change them through code
@@ -474,13 +491,14 @@ no reinstall, and the extension makes that easy:
 - The options page lists each command's current shortcut, read with
   `chrome.commands.getAll()`.
 - A **"Change global shortcuts…"** button opens `edge://extensions/shortcuts`
-  (to verify: whether an extension may open that page with `chrome.tabs.create`).
+  (to verify: whether an extension may open that page with `chrome.tabs.create`; if
+  Edge refuses, the page tells the user to type the address instead).
 - Defaults are suggestions only. Commands can also be declared with no default key,
   for the user to assign.
 - The browser requires every global shortcut to include `Ctrl` or `Alt`, and allows
   at most 4 commands with suggested defaults.
 
-### 6.2 In-UI shortcuts (inside the popup or side panel)
+### 6.2 In-UI shortcuts (inside the side panel)
 
 The extension handles these itself, so they are **fully customizable**:
 
@@ -488,10 +506,22 @@ The extension handles these itself, so they are **fully customizable**:
   for a specific key; it only dispatches action names.
 - A **keymap** in `chrome.storage.sync` maps key combinations to actions. It starts
   from the defaults below, and the user's changes are stored on top of the defaults.
-- The options page has a **key recorder**: click a field, press the key combination,
-  and it is saved. It warns about conflicts and has a "reset to default" button for
-  each action and one for all.
-- Changes take effect immediately in any open popup or side panel, through
+- The options page has a **key editor**. Each action's keys are shown as chips with
+  a `×` to remove them. **Add key** records the next key combination and saves it.
+  Each action has a **Reset** link (shown once it differs from the defaults), and
+  **Reset all keys** resets them all. Rules:
+  - A key that would type text in the search box (a letter, digit, symbol or space
+    without `Ctrl`, `Alt` or `Meta`) is refused with an explanation, except for
+    `query.focus`, which only runs when the cursor is not in the search box.
+  - `Tab` is never recorded: it leaves the button, so keyboard users can't get stuck.
+    `Escape` can be recorded.
+  - Two actions may share a key. They are tried in a fixed order, and the first one
+    that applies handles the key. The editor notes the shared key under both actions
+    and says which one runs first.
+  - An action may have no key at all.
+  - Only actions that differ from the defaults are stored; a list equal to the
+    defaults is removed again.
+- Changes take effect immediately in the open side panel, through
   `storage.onChanged`.
 - An action can have several bindings (for example both `ArrowDown` and `Ctrl+J`).
 
@@ -504,8 +534,11 @@ The extension handles these itself, so they are **fully customizable**:
 | `result.secondary` | `Ctrl+Enter`: open a favorite in the current tab (does nothing for other types) |
 | `tab.close` | `Ctrl+Shift+Backspace` (not `Ctrl+Backspace`, which deletes a word while typing). The mouse way is the row's `×` button (§5.1) |
 | `query.focus` | `/` (when the search box does not have focus) |
-| `query.clear` | `Escape` (when the query is not empty) |
-| `ui.close` | `Escape` (when the query is empty) |
+| `query.clear` | `Escape` (when the query is not empty). With an empty query, `Escape` does nothing: it never closes the side panel (§5.3) |
+
+There is no "close" action: the panel is closed only with Edge's own close button.
+(Earlier versions had `ui.close`, `Escape` on an empty query, to close the popup.
+Stored bindings for it are ignored.)
 
 Key combinations are stored as normalized strings: modifiers in the fixed order
 `Ctrl+Alt+Shift+Meta`, followed by the key. They come from `KeyboardEvent.key`, with
@@ -536,7 +569,6 @@ interface Settings {
     maxResults: number;                            // default 100
   };
   ui: {
-    actionOpens: "popup" | "sidePanel";            // default "popup" (phase 3)
     onRefocus: "clear" | "select" | "keep";        // default "clear": what Alt+Shift+F does to the old query (§5.3)
     theme: "browser" | "light" | "dark";           // default "browser" (§5.2)
     timeFormat: "smart" | "absolute";              // default "smart" (§5.1)
@@ -545,6 +577,15 @@ interface Settings {
   version: number;                                 // for migrating stored settings
 }
 ```
+
+Settings are stored under one key, `settings`, in `chrome.storage.sync`, so they
+follow the user's Edge account (permission `storage`, which shows no warning).
+`settings/store.ts` reads them through `sanitizeSettings()`, which never trusts
+stored data: each value is checked, and anything missing, unknown or invalid falls
+back to its default. So an old, partial or damaged stored object can't break the
+side panel. It also keeps the title (or file name) among the searched fields, keeps
+`maxResults` a whole number from 10 to 1000, and normalizes stored key combinations.
+The open side panel and settings page pick up changes at once through `chrome.storage.onChanged`.
 
 ---
 
@@ -561,7 +602,7 @@ interface Settings {
 **Why Vite?** A browser can't run `.ts` files, so the TypeScript has to be compiled
 and the files laid out in a folder Edge can load (`dist/`). Vite does this:
 
-- It compiles TypeScript and bundles each entry point (popup, side panel, options,
+- It compiles TypeScript and bundles each entry point (side panel, options,
   background) together with the modules it imports.
 - It copies `manifest.json`, icons and HTML into `dist/`.
 - `vite build --watch` rebuilds on every save, so you only click "Reload" in
@@ -599,11 +640,11 @@ kakozenchi/
 ├── src/
 │   ├── core/               ✓  pure logic: types, normalize, match, search, time, keymap
 │   ├── sources/            ✓  tabs, closedTabs, downloads, favorites, index (loadAll)
-│   ├── settings/           ✓  schema, defaults; later store.ts (phase 2)
-│   ├── ui/                 ✓  SearchView, ResultList, actions, icons, theme.css, search.css
-│   ├── popup/              ✓  popup.html, popup.css, main.ts
-│   ├── sidepanel/          # sidepanel.html, main.ts   (phase 3)
-│   ├── options/            # options.html, main.ts, KeyRecorder.ts   (phase 2)
+│   ├── settings/           ✓  schema, defaults, store (load, save, sanitize, watch)
+│   ├── ui/                 ✓  SearchView, ResultList, actions, icons, theme.ts, theme.css, search.css
+│   ├── popup/              ✓  popup.html, popup.css, main.ts   (removed in phase 3)
+│   ├── sidepanel/          # sidepanel.html, sidepanel.css, main.ts   (phase 3, replaces popup/)
+│   ├── options/            ✓  options.html, options.css, main.ts, OptionsPage.ts, KeyEditor.ts
 │   └── background/         ✓  service-worker.ts
 └── tests/                  ✓  core logic tests + SearchView tests in a simulated DOM (happy-dom)
 ```
@@ -614,7 +655,8 @@ Build output in `dist/`, which is the folder loaded into Edge:
 dist/
 ├── manifest.json
 ├── service-worker.js       fixed name, because manifest.json refers to it
-├── popup/popup.html
+├── sidepanel/sidepanel.html   (popup/popup.html until phase 3)
+├── options/options.html
 └── assets/                 bundled JS and CSS with hashed names
 ```
 
@@ -633,8 +675,8 @@ Edge, and debugging. Before a release, run the [manual test checklist](manual-te
 |---|---|
 | **0: Spike + scaffold** (done) | A small throwaway extension that tests each **(to verify)** item in Edge: (1) the side panel takes focus from the `focus-search` shortcut, and `action.openPopup()` works from a shortcut; (2) `prefers-color-scheme` follows Edge's appearance setting; (3) `lastAccessed` and `dateLastUsed` are present; (4) a single tab from a closed window can be restored; (5) the extension can open `edge://extensions/shortcuts`. Then the Vite + TypeScript project and an empty popup that loads in Edge |
 | **1: Popup MVP** (done: version 0.1.0) | All four sources, matching, the mixed result list with the Type column, click and keyboard actions, built-in default keymap, theme. What shipped is listed in the [changelog](../CHANGELOG.md) |
-| **2: Settings** | Options page, settings store, keybinding editor and recorder, global shortcut info and link, match-mode and source settings |
-| **3: Side panel** | `sidepanel.html` using the shared `ui/`, live updates, the `focus-search` shortcut, setting for what the toolbar icon opens |
+| **2: Settings** (done) | Options page, settings store, keybinding editor and recorder, global shortcut info and link, match-mode and source settings |
+| **3: Side panel only** | `sidepanel.html` using the shared `ui/`, replacing the popup (removed). The toolbar icon and `Alt+Shift+F` open the panel; `Alt+Shift+F` also clears the old query and puts the cursor in the search box (`ui.onRefocus`). `Escape` never closes the panel. Live updates as tabs, closed tabs, downloads and favorites change. The `ui.close` action and the popup-or-panel choice are removed |
 | **4: Extras** | Address-bar keyword, accent color, store packaging (Microsoft Edge Add-ons, through Partner Center) |
 
 The spike comes first because the side panel and its focus shortcut are the end goal,
@@ -686,14 +728,16 @@ they will also show up while building and testing phase 1.
 - **Sorting:** exact matches (as typed, ignoring case) first, then other matches;
   newest first within each group (§3.3).
 - **Type column:** small Fluent icons, with text labels as a fallback (§5.1).
-- **Global shortcut:** `Alt+Shift+F` = `focus-search`, which puts the cursor in the
-  search box in the popup now and in the side panel later (§6.1). The search box is
-  always **empty** after `Alt+Shift+F`: the popup starts empty by nature, and the side
-  panel clears its old query (setting `ui.onRefocus`, §5.3).
+- **Global shortcut:** `Alt+Shift+F` = `focus-search`, which opens the side panel if
+  needed and puts the cursor in its search box (§6.1). The search box is always
+  **empty** after `Alt+Shift+F`: the panel clears its old query (setting
+  `ui.onRefocus`, §5.3).
 - **Theme:** follows Edge's light or dark appearance. Edge's colored themes can't be
   read by extensions (§5.2).
-- **UI:** popup first; the side panel, with a shortcut that focuses its search box,
-  is the end goal (§5.3).
+- **UI: side panel only** (decided 2026-12-04). The popup of earlier versions is
+  removed; the toolbar icon and `Alt+Shift+F` open the side panel (§5.3).
+- **`Escape` never closes the side panel** (decided 2026-12-04). It clears the search;
+  with an empty search it does nothing. There is no close action or key (§5.3, §6.2).
 - **Keybindings:** every one can be changed at runtime (§6).
 
 ### Open

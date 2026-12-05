@@ -9,18 +9,26 @@
   </head>
   <body>
     <main class="popup" id="app">
-      <input
-        class="kz-search"
-        type="search"
-        role="combobox"
-        aria-label="Search open tabs, closed tabs, downloads and favourites"
-        aria-controls="kz-results"
-        aria-expanded="false"
-        aria-autocomplete="list"
-        placeholder="Search tabs, downloads and favourites"
-        autocomplete="off"
-        spellcheck="false"
-      />
+      <div class="popup-bar">
+        <input
+          class="kz-search"
+          type="search"
+          role="combobox"
+          aria-label="Search open tabs, closed tabs, downloads and favourites"
+          aria-controls="kz-results"
+          aria-expanded="false"
+          aria-autocomplete="list"
+          placeholder="Search tabs, downloads and favourites"
+          autocomplete="off"
+          spellcheck="false"
+        />
+        <button
+          class="popup-settings"
+          type="button"
+          title="Settings"
+          aria-label="Settings"
+        ></button>
+      </div>
       <div class="kz-list" id="kz-results" role="listbox" aria-label="Results" hidden></div>
       <p class="kz-status" role="status" hidden></p>
     </main>
