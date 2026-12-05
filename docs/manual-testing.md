@@ -1,16 +1,17 @@
 # Manual testing in Edge
 
-The automated tests (`npm test`) check matching, ranking and the popup's behaviour in
-a simulated page with Edge's APIs faked. They can't check Edge itself: shortcuts,
-permissions, icons, themes, or what the real APIs return. Run this checklist in Edge
-before each release, and after changes to the manifest, the background script or
-anything that calls `chrome.*`.
+The automated tests (`npm test`) check matching, ranking, the side panel and the
+settings page in a simulated page with Edge's APIs faked. They can't check Edge
+itself: shortcuts, permissions, icons, themes, the side panel's behaviour, or what the
+real APIs return. Run this checklist in Edge before each release, and after changes
+to the manifest, the background script or anything that calls `chrome.*`.
 
 ## Setup
 
 1. Run `npm run build`.
 2. In `edge://extensions`, load `dist/` with **Load unpacked**, or click **Reload** on
-   the Kakozenchi card if it's already loaded.
+   the Kakozenchi card if it's already loaded. Close and reopen the side panel after
+   a reload.
 3. In `edge://extensions/shortcuts`, check that Kakozenchi's command is set to
    `Alt+Shift+F`.
 4. Have some test data ready: a few open tabs in two windows, a recently closed tab,
@@ -19,62 +20,81 @@ anything that calls `chrome.*`.
 
 ## Checklist
 
-### Opening
+### Opening the side panel
 
 | # | Do this | Expected |
 |---|---|---|
-| 1 | Click into a web page and press `Alt+Shift+F` | The popup opens with the cursor in the search box |
-| 2 | Click the toolbar icon | Same |
-| 3 | Open the popup before typing | Hint text: "Type to search …" |
+| 1 | Panel closed: click into a web page and press `Alt+Shift+F` | The side panel opens with the cursor in the search box; typing goes there without a click |
+| 2 | Panel closed: click the toolbar icon | The side panel opens |
+| 3 | Panel open: click the toolbar icon again | Note what happens (closes the panel, or nothing) |
+| 4 | Open the panel before typing | Hint text: "Type to search …" |
+| 5 | Type something, click into the page, press `Alt+Shift+F` | The old search is cleared; the cursor is back in the box |
+| 6 | Type something, click into the page, then click into the search box | The text is kept |
+| 7 | Press `Esc` with text, then `Esc` again on the empty box | First clears the text; the second does nothing, and the panel stays open |
+| 8 | Open the panel in a second window, press `Alt+Shift+F` there | Only that window's panel is cleared and focused |
+| 9 | Drag the panel's edge to a new width, close the panel, open it again | Note whether Edge kept the width |
+| 10 | Make the panel as narrow as Edge allows | Titles wrap; icons and times stay on one line; nothing overlaps |
+| 11 | Look at the icons left of each title | The type icon and the site icon look the same height, about 70% of a text line, and sharp |
 
 ### Searching
 
 | # | Do this | Expected |
 |---|---|---|
-| 4 | Type a word that appears in a tab title, a download name and a favorite | All three types appear in one list, each with its type icon |
-| 5 | Search `abc-123` with items named `abc.123` or `abc_123` | They match; titles containing `abc-123` exactly come first |
-| 6 | Look at the second column | Sites' own icons, and file-type icons for downloads (not only plain globes) |
-| 7 | Look at the time column | Open tab: "Active" or a time; closed tab: when it was closed; download: when downloaded; favorite: last opened, or "Added …" |
-| 8 | Search for a deleted download | The row is greyed out |
-| 9 | Search for something with more than 100 results | A "Show … more" button appears and works |
+| 12 | Type a word that appears in a tab title, a download name and a favorite | All three types appear in one list, each with its type icon |
+| 13 | Search `abc-123` with items named `abc.123` or `abc_123` | They match; titles containing `abc-123` exactly come first |
+| 14 | Look at the second column | Sites' own icons, and file-type icons for downloads (not only plain globes) |
+| 15 | Look at the time column | Open tab: "Active" or a time; closed tab: when it was closed; download: when downloaded; favorite: last opened, or "Added …" |
+| 16 | Search for a deleted download | The row is greyed out |
+| 17 | Search for something with more than 100 results | A "Show … more" button appears and works |
+
+### Live updates
+
+| # | Do this | Expected |
+|---|---|---|
+| 18 | With results showing, close one of the listed tabs from Edge's tab strip | Its row disappears; the search text stays |
+| 19 | Open a new tab whose title matches the search | It appears in the list |
+| 20 | Select a row with the arrow keys, then open a tab elsewhere | The same row stays selected |
+| 21 | Start a download that matches the search | It appears, and its time updates when it finishes |
 
 ### Actions
 
 | # | Do this | Expected |
 |---|---|---|
-| 10 | `Enter` on an open tab in the other window | Edge switches to that tab and window; the popup closes |
-| 11 | `Enter` on a recently closed tab | It reopens |
-| 12 | `Enter` on a tab from a closed window | That tab reopens (or opens by its address) |
-| 13 | `Enter` on a favorite | It opens in a new tab |
-| 14 | `Ctrl+Enter` on a favorite | It opens in the current tab |
-| 15 | `Enter` or click on a download, existing and deleted | Nothing happens: no file, no folder |
-| 16 | Hover an open tab and click its `×` | The tab closes; the popup stays open; the row disappears |
-| 17 | Select an open tab and press `Ctrl+Shift+Backspace` | Same as #16 |
+| 22 | `Enter` on an open tab in the other window | Edge switches to that tab and window; the panel stays open |
+| 23 | `Enter` on a recently closed tab | It reopens |
+| 24 | `Enter` on a tab from a closed window | That tab reopens (or opens by its address) |
+| 25 | `Enter` on a favorite | It opens in a new tab |
+| 26 | `Ctrl+Enter` on a favorite | It opens in the current tab |
+| 27 | `Enter` or click on a download, existing and deleted | Nothing happens: no file, no folder |
+| 28 | Hover an open tab and click its `×` | The tab closes; the row disappears |
+| 29 | Select an open tab and press `Ctrl+Shift+Backspace` | Same as #28 |
 
 ### Keys and appearance
 
 | # | Do this | Expected |
 |---|---|---|
-| 18 | `↑` `↓`, `Ctrl+J` `Ctrl+K`, `Ctrl+Home` `Ctrl+End` | The selection moves |
-| 19 | `Esc` with text in the box, then `Esc` again | First clears the text, then closes the popup |
-| 20 | Switch Edge between Light and Dark (Settings → Appearance) | The popup follows |
+| 30 | `↑` `↓`, `Ctrl+J` `Ctrl+K`, `Ctrl+Home` `Ctrl+End` | The selection moves |
+| 31 | Select a result with the arrow keys, click the panel's empty area below the list, then press `/` | The cursor goes back to the search box; the text is kept |
+| 32 | Switch Edge between Light and Dark (Settings → Appearance) | The panel follows |
 
 ### Settings
 
 | # | Do this | Expected |
 |---|---|---|
-| 21 | Click the gear in the popup | The settings page opens in a tab; the popup closes |
-| 22 | Turn off **Downloads**, then search in the popup | No download rows |
-| 23 | Set the theme to the opposite of Edge's | The settings page and the popup both switch |
-| 24 | Add `Ctrl+N` to **Next result**, then try it in the popup | It moves the selection |
-| 25 | Try to add plain `J` to **Next result** | Refused, with a message saying why |
-| 26 | Click **Change in Edge…** | Edge's shortcuts page opens (or the page says how to get there) |
-| 27 | Change the shortcut there, then come back to the settings tab | The new shortcut shows without reloading |
-| 28 | **Reset all settings**, then confirm | Everything is back to the defaults |
+| 33 | Right-click the toolbar icon, choose **Extension options** | The settings page opens in a tab; the panel stays open |
+| 34 | Turn off **Downloads** | Download rows leave the open panel's results at once |
+| 35 | Set the theme to the opposite of Edge's | The settings page and the panel both switch |
+| 36 | Add `Ctrl+N` to **Next result**, then try it in the panel | It moves the selection |
+| 37 | Try to add plain `J` to **Next result** | Refused, with a message saying why |
+| 38 | Set "When the side panel is already open, the shortcut" to **keeps the old search**, then repeat #5 | The text is kept |
+| 39 | Click **Change in Edge…** | Edge's shortcuts page opens (or the page says how to get there) |
+| 40 | Change the shortcut there, then come back to the settings tab | The new shortcut shows without reloading |
+| 41 | **Reset all settings**, then confirm | Everything is back to the defaults |
 
 ## Recording results
 
 Note the Edge version (`edge://version`) and any failures in the release commit's
 message. A failure that doesn't block the release goes under **Known limitations** in
-the [changelog](../CHANGELOG.md). Add a check here whenever a feature is added that
-only Edge can show.
+the [changelog](../CHANGELOG.md). For checks that say "note what happens", write the
+answer into [docs/design.md](design.md) where it is marked **(to verify)**. Add a
+check here whenever a feature is added that only Edge can show.

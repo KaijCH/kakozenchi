@@ -1,7 +1,7 @@
 // Loads and saves settings in chrome.storage.sync, so they follow the user's Edge
 // account (docs/design.md §7). Stored data is never trusted as is: sanitizeSettings()
 // keeps only valid values and fills the rest from the defaults, so an old, partial or
-// broken stored object can't break the popup.
+// broken stored object can't break the side panel.
 import { ACTIONS, normalizeCombo } from "../core/keymap";
 import { DEFAULT_SETTINGS } from "./defaults";
 import type { Settings } from "./schema";
@@ -94,7 +94,6 @@ export function sanitizeSettings(raw: unknown): Settings {
       maxResults: maxResults(search),
     },
     ui: {
-      actionOpens: oneOf(ui, "actionOpens", ["popup", "sidePanel"], d.ui.actionOpens),
       onRefocus: oneOf(ui, "onRefocus", ["clear", "select", "keep"], d.ui.onRefocus),
       theme: oneOf(ui, "theme", ["browser", "light", "dark"], d.ui.theme),
       timeFormat: oneOf(ui, "timeFormat", ["smart", "absolute"], d.ui.timeFormat),

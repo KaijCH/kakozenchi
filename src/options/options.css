@@ -1,4 +1,4 @@
-/* The settings page. Same colors and font as the popup (theme.css). */
+/* The settings page. Same colors and font as the side panel (theme.css). */
 
 .opt {
   max-width: 680px;
@@ -75,6 +75,11 @@ input[type="number"] {
 
 input[type="number"] {
   width: 80px;
+}
+
+.opt-row-wide {
+  max-width: none;
+  margin-top: 14px !important;
 }
 
 p {

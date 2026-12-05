@@ -86,7 +86,7 @@ describe("resolveKeymap", () => {
   it("maps each default combo to its actions, in ACTIONS order", () => {
     const map = resolveKeymap();
     expect(map.get("ArrowDown")).toEqual(["selection.next"]);
-    expect(map.get("Escape")).toEqual(["query.clear", "ui.close"]);
+    expect(map.get("Escape")).toEqual(["query.clear"]);
   });
 
   it("lets an override replace an action's defaults", () => {
@@ -136,9 +136,20 @@ describe("settings page helpers", () => {
     expect(bindingProblem("selection.next", "Hyper+X")).toMatch(/isn't a key/);
   });
 
-  it("sharedWith finds the default Escape pair", () => {
+  it("has no action that closes the side panel, and no shared keys by default", () => {
+    expect(ACTIONS).not.toContain("ui.close");
     const b = effectiveBindings({});
-    expect(sharedWith(b, "query.clear")).toEqual([{ combo: "Escape", others: ["ui.close"] }]);
-    expect(sharedWith(b, "selection.next")).toEqual([]);
+    for (const action of ACTIONS) expect(sharedWith(b, action)).toEqual([]);
+  });
+
+  it("sharedWith finds a key used by two actions", () => {
+    const b = effectiveBindings({ "selection.last": ["Ctrl+J"] });
+    expect(sharedWith(b, "selection.last")).toEqual([
+      { combo: "Ctrl+J", others: ["selection.next"] },
+    ]);
+    expect(sharedWith(b, "selection.next")).toEqual([
+      { combo: "Ctrl+J", others: ["selection.last"] },
+    ]);
+    expect(sharedWith(b, "selection.prev")).toEqual([]);
   });
 });

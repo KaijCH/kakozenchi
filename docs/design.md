@@ -270,8 +270,14 @@ the item: the result list looks them up when it draws a row (§5.1).
   (never by `Escape`, §5.3).
 - Because it stays open, it subscribes to every source's change events and searches
   again as tabs, closed tabs, downloads and favorites change, keeping the query and,
-  where possible, the selected row.
-- It listens for the `focus-search` message sent by `Alt+Shift+F` (§5.3).
+  where possible, the selected row and the rows opened with "Show more". Events
+  arriving together (a window of tabs closing) cause one reload, 250 ms after the
+  last. A tab's loading progress is ignored; only its title or address counts
+  (`sources/index.ts`, `watchSources`). A download's progress percentage updates
+  when the download changes state, not continuously.
+- It listens for the `focus-search` message sent by `Alt+Shift+F` (§5.3). The
+  message carries the window's id, and each window's panel reacts only to its own
+  (`background/messages.ts`, `sidepanel/SidePanel.ts`).
 - When it is opened, it loads every source and puts the cursor in the search box.
 
 ---
@@ -280,10 +286,13 @@ the item: the result list looks them up when it draws a row (§5.1).
 
 ### Side panel layout
 
-- The search box with a settings (gear) button at the top, and the result list below
-  it, filling the panel's height and scrolling.
-- The panel's width is set by the user in Edge. The layout works from about 320 px:
-  the title column shrinks and wraps, while the icons and the time stay on one line.
+- The search box at the top, and the result list below it, filling the panel's
+  height and scrolling. There is no settings button: Edge's own **Extension options**
+  opens the settings page (see "Options page" below).
+- The panel's width is set by the user in Edge; extensions can neither read nor set
+  it. The layout works from about 320 px: the title column shrinks and wraps, while
+  the icons and the time stay on one line. (To verify: whether Edge remembers the
+  width after the panel is closed and opened again.)
 - Opened by clicking the toolbar icon or by `Alt+Shift+F` (§6.1).
 - History: earlier versions showed the same search view in a 600 px toolbar
   popup instead.
@@ -317,8 +326,8 @@ The query is `abc-123`, so the three rows that contain `abc-123` as typed come f
 
 | Column | Content | Behaviour |
 |---|---|---|
-| Type | A small icon for **Open tab**, **Closed tab**, **Download** or **Favorite** | 16 px, one color, dim. Hovering shows the name, and screen readers read it as `aria-label` |
-| Icon | Tab, closed tab and favorite: the site's favicon. Download: a file-type icon | 16 px, fixed width |
+| Type | A small icon for **Open tab**, **Closed tab**, **Download** or **Favorite** | About 70% of a text line high (see below), one color, dim. Hovering shows the name, and screen readers read it as `aria-label` |
+| Icon | Tab, closed tab and favorite: the site's favicon. Download: a file-type icon | About 70% of a text line high, the same as the type icon, fixed width |
 | Title | The **full** tab title, file name (with extension) or favorite title | Never cut off with "…": long titles wrap onto more lines. Matched text is highlighted |
 | Time | See below | Right-aligned, never wraps, dim |
 
@@ -360,8 +369,21 @@ If Edge reports no time for a row, the column shows `—`.
   switching to it, and the side panel stays open, like `tab.close`
   (§6.2). It is skipped by the Tab key, so the cursor stays in the search box. Its
   column is kept on every row, so the times stay aligned.
+- **Icon size:** the type icon and the site or file icon are the **same height: 70%
+  of one text line** (13 px text on a 1.45 line is 18.9 px, so about 13 px). The size
+  is a CSS variable computed from the font size, so it follows it if it changes.
+  - Site and file icons fill their square. Edge is asked for 32 px icons, which stay
+    sharp when scaled down and on high-DPI screens. Some sites' icons have empty space
+    of their own, which the extension can't see or remove.
+  - Fluent icons draw their symbol in only part of their 16 px box, and the part
+    differs per icon (12 px for the tab and globe, 14 px for the document). So each
+    icon's `viewBox` is cropped to a square exactly as tall as its symbol
+    (`VIEW_BOXES` in `ui/icons.ts`, measured from the path data). Every symbol then
+    fills the full 70%, the same height as a site icon.
+  - History: first 80%, then 60%, then 70% with matching heights, all on 2026-12-05
+    after trying them in Edge.
 - **Implementation:** a single CSS grid
-  (`grid-template-columns: 16px 16px 1fr max-content 20px`), so the columns stay
+  (`grid-template-columns: <icon> <icon> 1fr max-content 20px`), so the columns stay
   aligned across all rows. The rows are ARIA `listbox` and `option` elements, so
   screen readers can use them.
 
@@ -441,8 +463,11 @@ If Edge reports no time for a row, the column shows `—`.
 
 ### Options page (settings)
 
-Opened from the gear button in the side panel, or **Extension options** in Edge. It opens
-in a normal tab (`options_ui.open_in_tab`).
+Opened from Edge itself: right-click the Kakozenchi toolbar icon (or its entry in
+the Extensions menu) and choose **Extension options**, or use **Details → Extension
+options** in `edge://extensions`. The panel has no settings button of its own (removed
+2026-12-05, to keep the panel to the search alone). The page opens in a normal tab
+(`options_ui.open_in_tab`).
 
 - Sections: **Search in** (sources), **Matching** (match mode, separators, case),
   **Also search in** (URLs and paths, §3.1), **Results** (missing downloads, how many
@@ -642,10 +667,9 @@ kakozenchi/
 │   ├── sources/            ✓  tabs, closedTabs, downloads, favorites, index (loadAll)
 │   ├── settings/           ✓  schema, defaults, store (load, save, sanitize, watch)
 │   ├── ui/                 ✓  SearchView, ResultList, actions, icons, theme.ts, theme.css, search.css
-│   ├── popup/              ✓  popup.html, popup.css, main.ts   (removed in phase 3)
-│   ├── sidepanel/          # sidepanel.html, sidepanel.css, main.ts   (phase 3, replaces popup/)
+│   ├── sidepanel/          ✓  sidepanel.html, sidepanel.css, SidePanel.ts, main.ts (replaced popup/)
 │   ├── options/            ✓  options.html, options.css, main.ts, OptionsPage.ts, KeyEditor.ts
-│   └── background/         ✓  service-worker.ts
+│   └── background/         ✓  service-worker.ts, messages.ts
 └── tests/                  ✓  core logic tests + SearchView tests in a simulated DOM (happy-dom)
 ```
 
@@ -655,7 +679,7 @@ Build output in `dist/`, which is the folder loaded into Edge:
 dist/
 ├── manifest.json
 ├── service-worker.js       fixed name, because manifest.json refers to it
-├── sidepanel/sidepanel.html   (popup/popup.html until phase 3)
+├── sidepanel/sidepanel.html
 ├── options/options.html
 └── assets/                 bundled JS and CSS with hashed names
 ```
@@ -675,8 +699,8 @@ Edge, and debugging. Before a release, run the [manual test checklist](manual-te
 |---|---|
 | **0: Spike + scaffold** (done) | A small throwaway extension that tests each **(to verify)** item in Edge: (1) the side panel takes focus from the `focus-search` shortcut, and `action.openPopup()` works from a shortcut; (2) `prefers-color-scheme` follows Edge's appearance setting; (3) `lastAccessed` and `dateLastUsed` are present; (4) a single tab from a closed window can be restored; (5) the extension can open `edge://extensions/shortcuts`. Then the Vite + TypeScript project and an empty popup that loads in Edge |
 | **1: Popup MVP** (done: version 0.1.0) | All four sources, matching, the mixed result list with the Type column, click and keyboard actions, built-in default keymap, theme. What shipped is listed in the [changelog](../CHANGELOG.md) |
-| **2: Settings** (done) | Options page, settings store, keybinding editor and recorder, global shortcut info and link, match-mode and source settings |
-| **3: Side panel only** | `sidepanel.html` using the shared `ui/`, replacing the popup (removed). The toolbar icon and `Alt+Shift+F` open the panel; `Alt+Shift+F` also clears the old query and puts the cursor in the search box (`ui.onRefocus`). `Escape` never closes the panel. Live updates as tabs, closed tabs, downloads and favorites change. The `ui.close` action and the popup-or-panel choice are removed |
+| **2: Settings** (done: version 0.2.0) | Options page, settings store, keybinding editor and recorder, global shortcut info and link, match-mode and source settings |
+| **3: Side panel only** (done: version 0.3.0) | `sidepanel.html` using the shared `ui/`, replacing the popup (removed). The toolbar icon and `Alt+Shift+F` open the panel; `Alt+Shift+F` also clears the old query and puts the cursor in the search box (`ui.onRefocus`). `Escape` never closes the panel. Live updates as tabs, closed tabs, downloads and favorites change. The `ui.close` action and the popup-or-panel choice are removed |
 | **4: Extras** | Address-bar keyword, accent color, store packaging (Microsoft Edge Add-ons, through Partner Center) |
 
 The spike comes first because the side panel and its focus shortcut are the end goal,

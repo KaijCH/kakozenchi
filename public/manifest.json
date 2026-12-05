@@ -1,19 +1,19 @@
 {
   "manifest_version": 3,
   "name": "Kakozenchi",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Search open tabs, recently closed tabs, downloads and favorites by keyword.",
-  "permissions": ["tabs", "sessions", "downloads", "bookmarks", "favicon", "storage"],
+  "permissions": ["tabs", "sessions", "downloads", "bookmarks", "favicon", "storage", "sidePanel"],
   "background": { "service_worker": "service-worker.js", "type": "module" },
   "action": {
-    "default_title": "Kakozenchi: search tabs, downloads and favorites",
-    "default_popup": "popup/popup.html"
+    "default_title": "Kakozenchi: search tabs, downloads and favorites"
   },
+  "side_panel": { "default_path": "sidepanel/sidepanel.html" },
   "options_ui": { "page": "options/options.html", "open_in_tab": true },
   "commands": {
     "focus-search": {
       "suggested_key": { "default": "Alt+Shift+F" },
-      "description": "Put the cursor in the Kakozenchi search box"
+      "description": "Open Kakozenchi and put the cursor in its search box"
     }
   }
 }

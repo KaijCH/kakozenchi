@@ -15,7 +15,7 @@ export interface RenderOptions {
 function faviconUrl(pageUrl: string): string {
   const url = new URL(chrome.runtime.getURL("/_favicon/"));
   url.searchParams.set("pageUrl", pageUrl);
-  url.searchParams.set("size", "16");
+  url.searchParams.set("size", "32"); // sharp when scaled to the row, and on high-DPI screens
   return url.toString();
 }
 
@@ -25,7 +25,7 @@ const fileIconCache = new Map<number, Promise<string | undefined>>();
 function fileIcon(downloadId: number): Promise<string | undefined> {
   let icon = fileIconCache.get(downloadId);
   if (!icon) {
-    icon = chrome.downloads.getFileIcon(downloadId, { size: 16 }).catch(() => undefined);
+    icon = chrome.downloads.getFileIcon(downloadId, { size: 32 }).catch(() => undefined);
     fileIconCache.set(downloadId, icon);
   }
   return icon;
@@ -39,8 +39,6 @@ function itemIcon(item: SearchItem): HTMLElement {
 
   const img = document.createElement("img");
   img.alt = "";
-  img.width = 16;
-  img.height = 16;
   img.addEventListener("load", () => box.replaceChildren(img), { once: true });
 
   if (item.kind === "download") {

@@ -66,10 +66,19 @@ describe("sanitizeSettings", () => {
         "selection.next": ["ctrl+n", "Ctrl+N", "Hyper+X", 7],
         "tab.close": [],
         "no.such.action": ["F1"],
-        "ui.close": "Escape",
+        "query.clear": "Escape",
       },
     });
     expect(s.keymap).toEqual({ "selection.next": ["Ctrl+N"], "tab.close": [] });
+  });
+
+  it("drops keys saved for the removed close action and the removed popup setting", () => {
+    const s = sanitizeSettings({
+      keymap: { "ui.close": ["Escape"] },
+      ui: { actionOpens: "popup" },
+    });
+    expect(s.keymap).toEqual({});
+    expect("actionOpens" in s.ui).toBe(false);
   });
 });
 

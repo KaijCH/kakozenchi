@@ -40,7 +40,7 @@ async function openFavorite(item: FavoriteItem, inCurrentTab: boolean): Promise<
 
 /**
  * The main action (Enter or click). Resolves to true when something happened, so the
- * caller can close the popup; false for items with no action (downloads).
+ * caller can react; false for items with no action (downloads).
  */
 export async function activate(item: SearchItem): Promise<boolean> {
   switch (item.kind) {

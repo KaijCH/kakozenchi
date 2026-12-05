@@ -21,9 +21,6 @@ const PATHS = {
   // document_16_regular: fallback when Edge has no icon for a downloaded file
   document:
     "M5 1a2 2 0 0 0-2 2v10c0 1.1.9 2 2 2h6a2 2 0 0 0 2-2V5.41c0-.4-.16-.78-.44-1.06L9.65 1.44A1.5 1.5 0 0 0 8.59 1zM4 3a1 1 0 0 1 1-1h3v2.5C8 5.33 8.67 6 9.5 6H12v7a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1zm7.8 2H9.5a.5.5 0 0 1-.5-.5V2.2z",
-  // settings_16_regular: the popup's button that opens the settings page
-  settings:
-    "M8 6a2 2 0 1 0 0 4 2 2 0 0 0 0-4M7 8a1 1 0 1 1 2 0 1 1 0 0 1-2 0m3.62-3.6a.7.7 0 0 1-.83-.57l-.26-1.42a.4.4 0 0 0-.27-.28 6 6 0 0 0-2.52 0 .4.4 0 0 0-.27.29L6.2 3.83l-.03.11a.7.7 0 0 1-.9.43L3.9 3.88a.4.4 0 0 0-.38.1q-.86.96-1.26 2.17-.06.23.1.38l1.1.93a.7.7 0 0 1 0 1.08l-1.1.93q-.16.16-.1.38.4 1.21 1.26 2.17.17.16.38.1l1.36-.49.11-.03a.7.7 0 0 1 .83.57l.26 1.41q.05.23.27.29a6 6 0 0 0 2.52 0 .4.4 0 0 0 .27-.29l.26-1.41.03-.11a.7.7 0 0 1 .9-.43l1.37.49q.21.06.38-.1.86-.96 1.26-2.17a.4.4 0 0 0-.1-.38l-1.1-.93-.09-.08a.7.7 0 0 1 .08-1l1.1-.93q.18-.16.11-.38-.4-1.21-1.26-2.17a.4.4 0 0 0-.38-.1l-1.36.49zM4 4.98l.94.33a1.7 1.7 0 0 0 2.25-1.3l.18-.97a5 5 0 0 1 1.26 0l.18.97a1.7 1.7 0 0 0 2.25 1.3l.94-.33q.39.5.63 1.08l-.75.64a1.7 1.7 0 0 0 0 2.6l.75.64q-.24.59-.63 1.08l-.94-.33a1.7 1.7 0 0 0-2.25 1.3l-.18.97a5 5 0 0 1-1.26 0l-.18-.97a1.7 1.7 0 0 0-2.25-1.3l-.94.33q-.39-.5-.63-1.08l.75-.64a1.7 1.7 0 0 0 0-2.6l-.75-.64q.24-.58.63-1.08",
   // dismiss_16_regular: the close button on open-tab rows
   dismiss:
     "m2.59 2.72.06-.07a.5.5 0 0 1 .63-.06l.07.06L8 7.29l4.65-4.64a.5.5 0 0 1 .7.7L8.71 8l4.64 4.65c.18.17.2.44.06.63l-.06.07a.5.5 0 0 1-.63.06l-.07-.06L8 8.71l-4.65 4.64a.5.5 0 0 1-.7-.7L7.29 8 2.65 3.35a.5.5 0 0 1-.06-.63l.06-.07z",
@@ -31,11 +28,29 @@ const PATHS = {
 
 export type IconName = keyof typeof PATHS;
 
+/**
+ * Each row icon's viewBox, cropped to a square exactly as tall as its symbol, so every
+ * symbol fills the height of its box and all icons in a row look the same size
+ * (docs/design.md §5.1). Fluent symbols use 12 to 14 of their 16 px, so the standard
+ * "0 0 16 16" box would make them look different sizes. Measured from the path data
+ * above by tracing each path's outline (lines, curves and arcs); recompute them if a
+ * path changes. A symbol wider than it is tall (the star) slightly overflows its box
+ * sideways, which is allowed. Icons not listed keep the standard box.
+ */
+const VIEW_BOXES: Partial<Record<IconName, string>> = {
+  tab: "2 2 12 12",
+  closedTab: "0.997 2 13.007 13.007",
+  download: "1.499 1 13.002 13.002",
+  favorite: "1.781 1.612 12.438 12.438",
+  globe: "2 2 12 12",
+  document: "1 1 14 14",
+};
+
 const SVG_NS = "http://www.w3.org/2000/svg";
 
 export function createIcon(name: IconName, label?: string): SVGSVGElement {
   const svg = document.createElementNS(SVG_NS, "svg");
-  svg.setAttribute("viewBox", "0 0 16 16");
+  svg.setAttribute("viewBox", VIEW_BOXES[name] ?? "0 0 16 16");
   svg.setAttribute("width", "16");
   svg.setAttribute("height", "16");
   svg.setAttribute("fill", "currentColor");

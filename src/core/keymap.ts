@@ -12,7 +12,6 @@ export const ACTIONS = [
   "tab.close",
   "query.focus",
   "query.clear",
-  "ui.close",
 ] as const;
 
 export type ActionName = (typeof ACTIONS)[number];
@@ -28,12 +27,12 @@ export const ACTION_INFO: Record<ActionName, { label: string; when?: string }> =
   "tab.close": { label: "Close the selected tab", when: "on an open tab" },
   "query.focus": { label: "Go back to the search box", when: "when the cursor is elsewhere" },
   "query.clear": { label: "Clear the search", when: "when there is text" },
-  "ui.close": { label: "Close the popup" },
 };
 
 /**
- * Default bindings. When one combo is bound to several actions (Escape), they are tried
- * in ACTIONS order and the first one that applies handles the key.
+ * Default bindings. When the user binds one combo to several actions, they are tried
+ * in ACTIONS order and the first one that applies handles the key. There is no action
+ * that closes the side panel, so no key can do it (docs/design.md §5.3).
  */
 export const DEFAULT_KEYMAP: Record<ActionName, string[]> = {
   "selection.next": ["ArrowDown", "Ctrl+J"],
@@ -46,7 +45,6 @@ export const DEFAULT_KEYMAP: Record<ActionName, string[]> = {
   "tab.close": ["Ctrl+Shift+Backspace"],
   "query.focus": ["/"],
   "query.clear": ["Escape"],
-  "ui.close": ["Escape"],
 };
 
 const MODIFIER_ORDER = ["Ctrl", "Alt", "Shift", "Meta"] as const;

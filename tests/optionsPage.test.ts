@@ -115,6 +115,14 @@ describe("settings page", () => {
     expect(setting("search.maxResults").value).toBe("10");
   });
 
+  it("saves what Alt+Shift+F does to an open panel's search", async () => {
+    const { saved } = await mount();
+    expect(setting<HTMLSelectElement>("ui.onRefocus").value).toBe("clear");
+    change(setting<HTMLSelectElement>("ui.onRefocus"), "select");
+    await flush();
+    expect(saved().ui.onRefocus).toBe("select");
+  });
+
   it("applies a theme change to the page itself", async () => {
     await mount();
     change(setting<HTMLSelectElement>("ui.theme"), "light");
@@ -140,14 +148,23 @@ describe("settings page", () => {
 });
 
 describe("key editor", () => {
-  it("lists every action with its keys, and notes the shared Escape", async () => {
+  it("lists every action with its keys, with no way to close the panel", async () => {
     await mount();
     expect(chips("selection.next")).toEqual(["ArrowDown", "Ctrl+J"]);
     expect(chips("tab.close")).toEqual(["Ctrl+Shift+Backspace"]);
-    expect(keyRow("query.clear").textContent).toMatch(/Escape is also used by “Close the popup”/);
+    expect(chips("query.clear")).toEqual(["Escape"]);
+    expect(document.querySelector('[data-action="ui.close"]')).toBeNull();
     expect(keyRow("selection.next").querySelector<HTMLElement>(".opt-key-reset")?.hidden).toBe(
       true,
     );
+  });
+
+  it("notes a key shared by two actions, and which runs first", async () => {
+    await mount({ keymap: { "selection.last": ["Ctrl+J"] } });
+    expect(keyRow("selection.last").textContent).toMatch(
+      /Ctrl\+J is also used by “Next result”. “Next result” runs first/,
+    );
+    expect(keyRow("selection.next").textContent).toMatch(/This one runs first/);
   });
 
   it("records a new key", async () => {
@@ -214,11 +231,11 @@ describe("key editor", () => {
 
   it("resets one action, or all keys", async () => {
     const { saved } = await mount({
-      keymap: { "selection.next": ["Ctrl+N"], "ui.close": ["Ctrl+W"] },
+      keymap: { "selection.next": ["Ctrl+N"], "query.clear": ["Ctrl+L"] },
     });
     (keyRow("selection.next").querySelector(".opt-key-reset") as HTMLButtonElement).click();
     await flush();
-    expect(saved().keymap).toEqual({ "ui.close": ["Ctrl+W"] });
+    expect(saved().keymap).toEqual({ "query.clear": ["Ctrl+L"] });
     $(".opt-reset-keys").click();
     await flush();
     expect(saved().keymap).toEqual({});

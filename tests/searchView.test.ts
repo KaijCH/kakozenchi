@@ -47,17 +47,15 @@ async function mount(items: SearchItem[], load?: () => Promise<LoadResult>) {
     </main>`;
   const root = document.getElementById("app") as HTMLElement;
   const input = root.querySelector("input") as HTMLInputElement;
-  const close = vi.fn();
   const afterAction = vi.fn();
   const view = new SearchView(root, {
     settings: DEFAULT_SETTINGS,
     load: load ?? (async () => ({ items, errors: [] })),
-    close,
     afterAction,
     now: () => NOW,
   });
   await view.start();
-  return { view, root, input, close, afterAction };
+  return { view, root, input, afterAction };
 }
 
 function type(input: HTMLInputElement, text: string) {
@@ -206,15 +204,82 @@ describe("SearchView", () => {
     });
   });
 
-  it("Escape clears the query first, then closes", async () => {
-    const { input, close } = await mount([tab("abc")]);
+  it("Escape clears the query, and does nothing when it is empty (never closes)", async () => {
+    const { input } = await mount([tab("abc")]);
     type(input, "abc");
-    press(input, "Escape");
+    expect(press(input, "Escape").defaultPrevented).toBe(true);
     expect(input.value).toBe("");
     expect(rows()).toHaveLength(0);
-    expect(close).not.toHaveBeenCalled();
-    press(input, "Escape");
-    expect(close).toHaveBeenCalledOnce();
+    // Empty: nothing handles Escape, and no action exists that could close the panel.
+    expect(press(input, "Escape").defaultPrevented).toBe(false);
+    expect(document.activeElement).toBe(input);
+  });
+
+  describe("Alt+Shift+F refocus (docs/design.md §5.3)", () => {
+    it("'clear' empties the search and puts the cursor in it", async () => {
+      const { view, input } = await mount([tab("abc")]);
+      type(input, "abc");
+      input.blur();
+      view.refocus("clear");
+      expect(input.value).toBe("");
+      expect(rows()).toHaveLength(0);
+      expect(document.activeElement).toBe(input);
+    });
+
+    it("'select' keeps the search, selected; 'keep' leaves it as it was", async () => {
+      const { view, input } = await mount([tab("abc")]);
+      type(input, "abc");
+      view.refocus("select");
+      expect(input.value).toBe("abc");
+      expect([input.selectionStart, input.selectionEnd]).toEqual([0, 3]);
+      input.setSelectionRange(3, 3);
+      view.refocus("keep");
+      expect(input.value).toBe("abc");
+      expect(rows()).toHaveLength(1);
+    });
+
+    it("is the only path that clears: '/', clicks and keys keep the text", async () => {
+      const { input } = await mount([tab("abc")]);
+      type(input, "abc");
+      rows()[0]?.click(); // a click on a row puts the cursor back in the box
+      press(document.body, "/");
+      press(input, "ArrowDown");
+      input.focus();
+      expect(input.value).toBe("abc");
+    });
+  });
+
+  describe("live updates", () => {
+    it("keep the query, the selected row and the rows shown", async () => {
+      let items = [tab("abc 1", { time: 3 }), tab("abc 2", { time: 2 }), tab("abc 3", { time: 1 })];
+      const { view, input } = await mount([], async () => ({ items, errors: [] }));
+      type(input, "abc");
+      press(input, "ArrowDown");
+      const selected = () => rows().find((r) => r.getAttribute("aria-selected") === "true");
+      expect(text(selected(), "title")).toBe("abc 2");
+
+      // A new tab appears at the top: the same row stays selected.
+      items = [tab("abc new", { time: 9 }), ...items];
+      await view.reload();
+      expect(input.value).toBe("abc");
+      expect(rows()).toHaveLength(4);
+      expect(text(selected(), "title")).toBe("abc 2");
+
+      // The selected tab goes away: the selection falls back to the first row.
+      items = items.filter((i) => i.title !== "abc 2");
+      await view.reload();
+      expect(text(selected(), "title")).toBe("abc new");
+    });
+
+    it("keep rows opened with 'Show more'", async () => {
+      const many = Array.from({ length: 130 }, (_, i) => tab(`abc ${i}`, { time: 1000 - i }));
+      const { view, input } = await mount([], async () => ({ items: many, errors: [] }));
+      type(input, "abc");
+      document.querySelector<HTMLButtonElement>(".kz-more")?.click();
+      expect(rows()).toHaveLength(130);
+      await view.reload();
+      expect(rows()).toHaveLength(130);
+    });
   });
 
   it("lets '/' be typed when the search box has focus", async () => {
@@ -262,20 +327,17 @@ describe("SearchView", () => {
   });
 
   it("uses new settings straight away, keeping the query", async () => {
-    const { view, input, close } = await mount([
-      tab("abc 1", { time: 2 }),
-      tab("abc 2", { time: 1 }),
-    ]);
+    const { view, input } = await mount([tab("abc 1", { time: 2 }), tab("abc 2", { time: 1 })]);
     type(input, "abc");
-    const keymap = { "selection.next": ["Ctrl+N"], "ui.close": ["Ctrl+W"] };
+    const keymap = { "selection.next": ["Ctrl+N"], "query.clear": ["Ctrl+L"] };
     view.setSettings({ ...DEFAULT_SETTINGS, keymap });
     expect(rows()).toHaveLength(2);
     press(input, "ArrowDown"); // no longer bound
     expect(rows()[0]?.getAttribute("aria-selected")).toBe("true");
     press(input, "n", { ctrlKey: true, code: "KeyN" } as KeyboardEventInit);
     expect(rows()[1]?.getAttribute("aria-selected")).toBe("true");
-    press(input, "w", { ctrlKey: true, code: "KeyW" } as KeyboardEventInit);
-    expect(close).toHaveBeenCalledOnce();
+    press(input, "l", { ctrlKey: true, code: "KeyL" } as KeyboardEventInit);
+    expect(input.value).toBe("");
   });
 
   it("lets Enter press a focused button instead of opening the selected result", async () => {

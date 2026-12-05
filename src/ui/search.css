@@ -21,13 +21,27 @@
 }
 
 .kz-list {
+  /*
+   * Icon size follows the text (docs/design.md §5.1): every icon, type and site alike,
+   * is 70% of the height of one line of text. Fluent icons are cropped to their symbol
+   * (icons.ts, VIEW_BOXES), so their symbol fills that height just as a site icon does.
+   */
+  --kz-line: calc(var(--kz-font-size) * 1.45);
+  --kz-icon: calc(var(--kz-line) * 0.7);
+
   display: grid;
   /* Type icon | site/file icon | title | time | close (tabs only). One grid, so columns line up. */
-  grid-template-columns: 16px 16px minmax(0, 1fr) max-content 20px;
+  grid-template-columns:
+    var(--kz-icon) var(--kz-icon) minmax(0, 1fr)
+    max-content 20px;
   column-gap: 10px;
   margin-top: 8px;
   overflow-y: auto;
   overscroll-behavior: contain;
+}
+
+.kz-list[hidden] {
+  display: none; /* display: grid above would otherwise override the hidden attribute */
 }
 
 .kz-row {
@@ -59,15 +73,23 @@
 .kz-type,
 .kz-icon {
   display: flex;
-  height: calc(var(--kz-font-size) * 1.45); /* One text line, so icons sit on the first line. */
+  height: var(--kz-line); /* One text line, so icons sit on the first line. */
   align-items: center;
+  justify-content: center;
 }
 
-.kz-icon img,
-.kz-icon svg {
+.kz-type svg,
+.kz-icon svg,
+.kz-icon img {
   display: block;
-  width: 16px;
-  height: 16px;
+  flex: none;
+  width: var(--kz-icon);
+  height: var(--kz-icon);
+}
+
+.kz-type svg,
+.kz-icon svg {
+  overflow: visible; /* a symbol wider than tall (the star) may go slightly past its box */
 }
 
 .kz-icon svg {

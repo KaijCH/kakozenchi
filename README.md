@@ -3,15 +3,14 @@
 A Microsoft Edge extension that finds things by keyword, from one search box:
 **open tabs**, **recently closed tabs**, **downloads** and **favorites**.
 
-Type part of a name and every match shows up in one list: switch to the tab, reopen
-the closed tab, or open the favorite. Everything runs on your computer; nothing is
-sent anywhere.
+It lives in a **side panel** beside the page. Type part of a name and every match
+shows up in one list: switch to the tab, reopen the closed tab, or open the favorite,
+and the panel stays open for the next search. Everything runs on your computer;
+nothing is sent anywhere.
 
-**Status:** version 0.2.0: a toolbar popup and a settings page. **Next (0.3.0):**
-the popup is replaced by a **side panel** that stays open beside the page. The
-toolbar icon and `Alt+Shift+F` will open it, and `Esc` will never close it (see the
-[design](docs/design.md#53-the-side-panel-and-the-shortcut-that-focuses-its-search-box)).
-See the [changelog](CHANGELOG.md) for what each version added.
+**Status:** in development towards 0.3.0, which replaces the toolbar popup of 0.1 and
+0.2 with the side panel. See the [changelog](CHANGELOG.md) for what each version
+added.
 
 ## Features
 
@@ -22,8 +21,10 @@ See the [changelog](CHANGELOG.md) for what each version added.
   `abc123`, `abc.123` and `ABC_123`. Several words must all match; quotes keep words
   together.
 - **Exact matches first,** then newest first.
-- **Keyboard first.** `Alt+Shift+F` opens the search from anywhere in Edge, and every
-  key inside the popup can be changed.
+- **Stays open, stays current.** The side panel keeps your search while you work, and
+  the list updates as tabs open and close or downloads finish.
+- **Keyboard first.** `Alt+Shift+F` opens the panel with the cursor in an empty search
+  box from anywhere in Edge, and every key inside the panel can be changed.
 - **Settings** for sources, matching, theme, time format and keys, saved with your
   Edge account.
 - **Follows Edge's light or dark appearance.**
@@ -44,7 +45,13 @@ and read and change your favorites. It only reads them; see
 
 ## Use
 
-Press `Alt+Shift+F`, or click the Kakozenchi icon in the toolbar, and start typing.
+Press `Alt+Shift+F`, or click the Kakozenchi icon in the toolbar: the side panel
+opens with the cursor in the search box. Start typing.
+
+If the panel is already open, `Alt+Shift+F` clears the old search and puts the cursor
+back in the box (this can be changed in the settings). Clicking into the box, or
+pressing `/`, keeps the text. The panel stays open until you close it with Edge's
+close button on the panel; no key closes it, including `Esc`.
 
 | Result | `Enter` or click |
 |---|---|
@@ -58,9 +65,11 @@ Press `Alt+Shift+F`, or click the Kakozenchi icon in the toolbar, and start typi
 | `↑` `↓`, `Ctrl+J` `Ctrl+K` | Move through the results |
 | `Ctrl+Home` / `Ctrl+End` | First / last result |
 | `Ctrl+Shift+Backspace` | Close the selected open tab |
-| `Esc` | Clear the search; press again to close |
+| `/` | Back to the search box (when the cursor is elsewhere in the panel) |
+| `Esc` | Clear the search (it never closes the panel) |
 
-**Settings:** click the gear next to the search box. Everything above can be changed
+**Settings:** right-click the Kakozenchi icon in the toolbar (or its entry in the
+Extensions menu) and choose **Extension options**. Everything above can be changed
 there, including every key, and changes are saved at once.
 
 **Changing `Alt+Shift+F`:** only Edge can change it. The settings page shows the
@@ -78,6 +87,7 @@ the key when Kakozenchi was installed: clear it there and assign it to Kakozench
 | `bookmarks` | Read favorites. It never changes them |
 | `favicon` | Show site icons from Edge's own cache, without contacting any website |
 | `storage` | Save your settings. They sync with your Edge account if you've turned on sync |
+| `sidePanel` | Show the search in Edge's side panel |
 
 No network requests, no analytics. The only data stored is your settings, in Edge.
 
@@ -96,9 +106,9 @@ npm run format
 ```
 
 After a rebuild, click **Reload** on the extension's card in `edge://extensions`,
-then reopen the popup.
+then reopen the side panel.
 
-**Debugging:** right-click inside the popup and choose **Inspect**. For the
+**Debugging:** right-click inside the side panel and choose **Inspect**. For the
 background script, click the **service worker** link on the extension's card.
 
 **On Windows:**
@@ -119,8 +129,8 @@ the automated tests can't cover Edge itself.
 src/
   core/        matching, ranking, times, key handling: plain logic, fully unit tested
   sources/     reads tabs, closed tabs, downloads and favorites from Edge
-  ui/          the search view shared by the popup and (later) the side panel
-  popup/       the toolbar popup
+  ui/          the search view: results, actions, icons, theme
+  sidepanel/   the side panel page
   options/     the settings page
   background/  the service worker: global shortcuts
   settings/    settings types, defaults, saving and loading

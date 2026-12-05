@@ -10,6 +10,39 @@ features are added, the last one for fixes. The version is kept in both
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-05
+
+Side panel only.
+
+### Changed
+
+- Kakozenchi now lives in a **side panel** instead of a toolbar popup. Clicking the
+  toolbar icon or pressing `Alt+Shift+F` opens it, and it stays open after you
+  switch to a tab or open a favorite, so you can keep searching.
+- `Alt+Shift+F` with the panel already open clears the old search and puts the
+  cursor back in the box. A new setting can make it select or keep the old search
+  instead.
+- `Esc` only clears the search. With an empty search it does nothing: no key closes
+  the side panel.
+
+### Added
+
+- Live updates: the list refreshes while the panel is open, as tabs, closed tabs,
+  downloads and favorites change, keeping your search and the selected row.
+- Icons in the result list are sized from the text: the type icon and the site or
+  file icon are the same height, 70% of a text line, and sharp on high-DPI screens.
+
+### Removed
+
+- The toolbar popup, and the "Close the popup" key (`Esc` on an empty search).
+  Keys saved for it are ignored.
+- The settings (gear) button. Open the settings with Edge's own **Extension
+  options**: right-click the toolbar icon.
+
+### Fixed
+
+- The empty result list no longer takes up space below the search box.
+
 ## [0.2.0] - 2026-12-05
 
 A settings page.
@@ -65,6 +98,7 @@ The first version: a toolbar popup.
 - The keys inside the popup can't be changed yet (a settings page is planned).
 - The toolbar icon is Edge's default letter icon.
 
-[Unreleased]: https://github.com/KaijCH/kakozenchi/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/KaijCH/kakozenchi/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/KaijCH/kakozenchi/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/KaijCH/kakozenchi/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/KaijCH/kakozenchi/releases/tag/v0.1.0

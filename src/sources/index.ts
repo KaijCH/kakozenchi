@@ -35,3 +35,68 @@ export async function loadAll(enabled: SourceSettings): Promise<LoadResult> {
   });
   return result;
 }
+
+/** An Edge event that can be listened to (tabs.onCreated and the like). */
+interface ChromeEvent {
+  addListener(listener: (...args: never[]) => void): void;
+  removeListener(listener: (...args: never[]) => void): void;
+}
+
+/** The events that mean a source's items changed (docs/design.md §4.2). */
+function eventsFor(source: keyof SourceSettings): ChromeEvent[] {
+  switch (source) {
+    case "tabs":
+      // tabs.onUpdated is handled separately: it fires for every loading step.
+      return [
+        chrome.tabs.onCreated,
+        chrome.tabs.onRemoved,
+        chrome.tabs.onActivated,
+        chrome.tabs.onAttached,
+        chrome.tabs.onReplaced,
+      ];
+    case "closedTabs":
+      return [chrome.sessions.onChanged];
+    case "downloads":
+      return [chrome.downloads.onCreated, chrome.downloads.onChanged, chrome.downloads.onErased];
+    case "favorites":
+      return [
+        chrome.bookmarks.onCreated,
+        chrome.bookmarks.onRemoved,
+        chrome.bookmarks.onChanged,
+        chrome.bookmarks.onMoved,
+      ];
+  }
+}
+
+/**
+ * Calls `onChange` when the items of an enabled source change. A burst of events (a
+ * window with 20 tabs closing) gives one call, `delay` ms after the last event.
+ * Returns a function that stops listening.
+ */
+export function watchSources(
+  enabled: SourceSettings,
+  onChange: () => void,
+  delay = 250,
+): () => void {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const changed = () => {
+    clearTimeout(timer);
+    timer = setTimeout(onChange, delay);
+  };
+  // A tab's title or address changing matters; its loading progress doesn't.
+  const tabUpdated = (_id: number, info: chrome.tabs.OnUpdatedInfo) => {
+    if (info.title !== undefined || info.url !== undefined) changed();
+  };
+
+  const events = LOADERS.filter(([, setting]) => enabled[setting]).flatMap(([, setting]) =>
+    eventsFor(setting),
+  );
+  for (const event of events) event.addListener(changed);
+  if (enabled.tabs) chrome.tabs.onUpdated.addListener(tabUpdated);
+
+  return () => {
+    clearTimeout(timer);
+    for (const event of events) event.removeListener(changed);
+    if (enabled.tabs) chrome.tabs.onUpdated.removeListener(tabUpdated);
+  };
+}

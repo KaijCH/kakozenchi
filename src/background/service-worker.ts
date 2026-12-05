@@ -1,14 +1,32 @@
-// Global shortcuts (docs/design.md §6.1).
-//
-// `focus-search` (Alt+Shift+F by default) puts the cursor in the search box. In phase 1
-// that means opening the popup, whose search box focuses itself. Phase 3 adds the
-// side-panel branch.
-//
-// action.openPopup() must be called while the shortcut still counts as a user action,
-// so nothing may be awaited before it.
-chrome.commands.onCommand.addListener((command) => {
+// The background script (docs/design.md §5.3, §6.1): opens the side panel from the
+// toolbar icon and from Alt+Shift+F.
+import type { FocusSearchMessage } from "./messages";
+
+// Clicking the toolbar icon opens the side panel; there is no popup.
+chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true }).catch((error: unknown) => {
+  console.warn("Kakozenchi: couldn't make the toolbar icon open the side panel", error);
+});
+
+chrome.commands.onCommand.addListener((command, tab) => {
   if (command !== "focus-search") return;
-  chrome.action.openPopup().catch((error: unknown) => {
-    console.warn("focus-search: action.openPopup() failed", error);
-  });
+  const windowId = tab?.windowId;
+  if (windowId === undefined) {
+    console.warn("focus-search: Edge didn't say which window the shortcut was pressed in");
+    return;
+  }
+  // Edge allows sidePanel.open() only while the shortcut still counts as a user action,
+  // so nothing may be awaited before it.
+  chrome.sidePanel
+    .open({ windowId })
+    .then(() => {
+      const message: FocusSearchMessage = { type: "focus-search", windowId };
+      return chrome.runtime.sendMessage(message);
+    })
+    .catch((error: unknown) => {
+      // A panel that was closed is still loading, so nobody receives the message yet.
+      // That's fine: the panel puts the cursor in its search box when it loads.
+      if (!String(error).includes("Receiving end does not exist")) {
+        console.warn("focus-search failed", error);
+      }
+    });
 });

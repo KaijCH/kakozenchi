@@ -1,21 +1,19 @@
-// The search UI, shared by the popup now and the side panel later (docs/design.md §4).
-// The surface it is mounted in only supplies `close` and `afterAction`.
+// The search UI shown in the side panel (docs/design.md §4, §5.3). The page it is
+// mounted in supplies the sources (`load`) and settings; everything else lives here.
 import { comboFromEvent, resolveKeymap, type ActionName } from "../core/keymap";
 import { search } from "../core/search";
 import type { MatchResult, SearchItem } from "../core/types";
-import type { Settings } from "../settings/schema";
+import type { Settings, UiSettings } from "../settings/schema";
 import type { LoadResult, SourceError } from "../sources";
 import { activate, activateSecondary, closeTab } from "./actions";
 import { renderRow, rowId, type RenderOptions } from "./ResultList";
 
 export interface SearchViewOptions {
   settings: Settings;
-  /** Reads the sources. Called again by reload(), e.g. after the sources setting changes. */
+  /** Reads the sources. Called again by reload(), e.g. after something changed. */
   load(): Promise<LoadResult>;
-  /** Closes the surface (popup) — `ui.close`. */
-  close(): void;
-  /** Called after an action that leaves the surface (switching tabs, opening a page). */
-  afterAction(): void;
+  /** Called after an action succeeds (switching tabs, opening a page). */
+  afterAction?(): void;
   now?: () => number;
 }
 
@@ -63,13 +61,18 @@ export class SearchView {
     await this.reload();
   }
 
-  /** Reads the sources again and repeats the current search. */
+  /**
+   * Reads the sources again and repeats the current search, keeping the query, the
+   * selected row (if it is still there) and how many rows are shown. Used for live
+   * updates, so a change in the browser doesn't lose your place.
+   */
   async reload(): Promise<void> {
     const result = await this.options.load();
+    const first = !this.loaded;
     this.items = result.items;
     this.loadErrors = result.errors;
     this.loaded = true;
-    this.update();
+    this.update(!first);
   }
 
   /** Uses new settings straight away (keys, matching, time format), keeping the query. */
@@ -79,23 +82,35 @@ export class SearchView {
     if (this.loaded) this.update();
   }
 
-  /** Empties the search box and the results (used by Alt+Shift+F in the side panel). */
+  /** Empties the search box and the results. */
   clear(): void {
     this.input.value = "";
     this.update();
   }
 
-  focusSearch(): void {
+  /**
+   * What Alt+Shift+F does (docs/design.md §5.3), per the `onRefocus` setting. This is
+   * the only path that clears the query on refocus: clicking into the search box, `/`
+   * and other keys keep the text.
+   */
+  refocus(mode: UiSettings["onRefocus"]): void {
+    if (mode === "clear" && this.input.value !== "") this.clear();
     this.input.focus();
+    if (mode === "select") this.input.select();
   }
 
   // ---- searching ------------------------------------------------------------------
 
-  private update(): void {
-    this.message = "";
+  /** Searches again. With `keepPlace`, keeps the selected row and the rows shown. */
+  private update(keepPlace = false): void {
+    const selectedKey = keepPlace ? this.results[this.selected]?.item.key : undefined;
+    const maxResults = this.settings.search.maxResults;
+    const wanted = keepPlace ? Math.max(this.shown, maxResults) : maxResults;
+    if (!keepPlace) this.message = "";
     this.results = this.loaded ? search(this.items, this.input.value, this.settings.search) : [];
-    this.shown = Math.min(this.results.length, this.settings.search.maxResults);
-    this.selected = this.results.length > 0 ? 0 : -1;
+    this.shown = Math.min(this.results.length, wanted);
+    const kept = this.results.findIndex((r) => r.item.key === selectedKey);
+    this.selected = kept >= 0 && kept < this.shown ? kept : this.results.length > 0 ? 0 : -1;
     this.render();
   }
 
@@ -224,11 +239,9 @@ export class SearchView {
         this.input.focus();
         return true;
       case "query.clear":
+        // With an empty query, Escape does nothing: it never closes the side panel.
         if (this.input.value === "") return false;
         this.clear();
-        return true;
-      case "ui.close":
-        this.options.close();
         return true;
     }
   }
@@ -245,7 +258,7 @@ export class SearchView {
     this.select(index, false);
     this.input.focus();
     if (event.target instanceof Element && event.target.closest(".kz-close")) {
-      // The × closes the tab without switching to it, and the popup stays open.
+      // The × closes the tab without switching to it.
       if (item.kind === "tab") void this.closeSelectedTab(item);
       return;
     }
@@ -257,7 +270,7 @@ export class SearchView {
 
   private async perform(action: () => Promise<boolean>): Promise<void> {
     try {
-      if (await action()) this.options.afterAction();
+      if (await action()) this.options.afterAction?.();
     } catch (error) {
       this.showMessage(`That didn't work: ${errorMessage(error)}`);
     }
@@ -280,6 +293,11 @@ export class SearchView {
     this.message = message;
     this.status.textContent = message;
     this.status.hidden = false;
+  }
+
+  /** Whether the search box has text (for tests and the panel). */
+  get query(): string {
+    return this.input.value;
   }
 }
 

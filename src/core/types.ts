@@ -3,7 +3,10 @@
 export type SourceKind = "tab" | "closedTab" | "download" | "favorite";
 
 interface BaseItem {
-  /** Unique across all sources, stable for the life of the popup: used as the row id. */
+  /**
+   * Unique across all sources and stable across reloads (built from Edge's ids): used to
+   * keep the selected row when the list updates live.
+   */
   key: string;
   kind: SourceKind;
   /** What is matched and shown: tab title, file name, or favorite title. */

@@ -124,10 +124,10 @@
       </section>
 
       <section>
-        <h2>Keys in the popup</h2>
+        <h2>Keys in the side panel</h2>
         <p class="opt-dim">
           Click <strong>Add key</strong>, then press the key combination. A key can do two things:
-          the first one that applies runs.
+          the first one that applies runs. No key closes the side panel; use Edge's close button.
         </p>
         <div class="opt-keys"></div>
         <button type="button" class="opt-button opt-reset-keys">Reset all keys</button>
@@ -135,7 +135,10 @@
 
       <section>
         <h2>Shortcut to open Kakozenchi</h2>
-        <p>Works anywhere in Edge: <kbd class="opt-global"></kbd></p>
+        <p>
+          Opens the side panel and puts the cursor in its search box, anywhere in Edge:
+          <kbd class="opt-global"></kbd>
+        </p>
         <p class="opt-dim opt-global-unset" hidden>
           No shortcut is set. This happens when another extension already had the key when
           Kakozenchi was installed.
@@ -146,6 +149,14 @@
           Edge didn't let the extension open that page. Type
           <code>edge://extensions/shortcuts</code> in the address bar instead.
         </p>
+        <label class="opt-row opt-row-wide">
+          When the side panel is already open, the shortcut
+          <select data-setting="ui.onRefocus">
+            <option value="clear">clears the old search</option>
+            <option value="select">selects the old search (type to replace it)</option>
+            <option value="keep">keeps the old search</option>
+          </select>
+        </label>
       </section>
 
       <section>

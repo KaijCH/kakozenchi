@@ -14,7 +14,7 @@
   --kz-fill-input: light-dark(#f5f5f5, #1f1f1f);
   --kz-fill-selected: light-dark(#ebebeb, #3d3d3d);
   --kz-fill-close-hover: light-dark(#d6d6d6, #575757); /* Stands out on a selected row. */
-  --kz-border: light-dark(#e0e0e0, #404040); /* Settings page only: the popup has no lines. */
+  --kz-border: light-dark(#e0e0e0, #404040); /* Settings page only: the results have no lines. */
   --kz-accent: light-dark(#0f6cbd, #479ef5);
   --kz-on-accent: light-dark(#ffffff, #0a0a0a);
   --kz-danger: light-dark(#c50f1f, #f1707b);
