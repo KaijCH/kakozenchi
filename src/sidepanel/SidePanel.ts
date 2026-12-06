@@ -24,19 +24,24 @@ export async function startPanel(root: HTMLElement, deps: PanelDeps): Promise<Se
   // Focus first, so nothing typed while settings load (a few milliseconds) is lost.
   input?.focus();
 
-  let settings = await deps.loadSettings();
+  // The window is needed before the first results: it decides which showing tab is the
+  // "Current tab" (§5.1). Both lookups take a few milliseconds.
+  const [initialSettings, windowId] = await Promise.all([
+    deps.loadSettings(),
+    deps.windowId().catch(() => undefined),
+  ]);
+  let settings = initialSettings;
   applyTheme(settings.ui.theme);
 
   const view = new SearchView(root, {
     settings,
     load: () => deps.loadAll(settings.sources),
     ...(deps.now ? { now: deps.now } : {}),
+    ...(windowId !== undefined ? { windowId } : {}),
   });
 
   // Alt+Shift+F: the service worker opened this window's panel, now put the cursor in
   // the search box. Every window has its own panel; only this window's reacts.
-  let windowId: number | undefined;
-  void deps.windowId().then((id) => (windowId = id));
   deps.onMessage((message) => {
     if (!isFocusSearch(message)) return;
     if (windowId !== undefined && message.windowId !== windowId) return;

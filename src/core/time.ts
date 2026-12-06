@@ -62,14 +62,24 @@ function formatDate(ms: number, now: number, format: TimeFormat, locale?: string
   return isoDate(ms);
 }
 
-/** The text of an item's time line, including the special cases in docs/design.md §5.1. */
+/**
+ * The text of an item's time line, including the special cases in docs/design.md §5.1.
+ * `windowId` is the window the list is shown in: the tab showing there is the
+ * "Current tab", and a tab showing in any other window is "Showing in other window".
+ * If the window isn't known, every showing tab is called "Current tab".
+ */
 export function timeLabel(
   item: SearchItem,
   now: number,
   format: TimeFormat,
   locale?: string,
+  windowId?: number,
 ): string {
-  if (item.kind === "tab" && item.active) return "Active";
+  if (item.kind === "tab" && item.active) {
+    return windowId === undefined || item.windowId === windowId
+      ? "Current tab"
+      : "Showing in other window";
+  }
   if (item.kind === "download") {
     if (item.state === "in_progress") {
       return item.totalBytes > 0

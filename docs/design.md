@@ -311,7 +311,7 @@ line below it; open-tab rows end with a close button.
   │  abc-123                                                               │
   │                                                                        │
   │  ⧉  ◉  ABC-123 release notes – Contoso Wiki                         ×  │  ← selected: soft fill, × closes the tab
-  │        Active                                                          │
+  │        Current tab                                                     │
   │  ☆  ◉  ABC-123 onboarding checklist                                    │
   │        Added Mar 3                                                     │
   │  ⤓  ▤  abc-123-old.msi                                                 │  ← greyed out: file deleted
@@ -346,7 +346,7 @@ the title's first line (the time-under-title decision is below).
 
 | Type | Time | Special cases |
 |---|---|---|
-| Tab | When it was last active (`tabs.Tab.lastAccessed`) | Says **Active** for the tab currently showing in its window |
+| Tab | When it was last active (`tabs.Tab.lastAccessed`) | Instead of a time: **Current tab** for the tab showing in the panel's own window, and **Showing in other window** for the tab showing in any other window (every window shows one; `tabs.Tab.active`, compared by `windowId` with the panel's window). A minimized window's tab counts as showing too. Until version 0.3.2 both said **Active** |
 | Closed | When it was closed (`Session.lastModified`) | |
 | Download | When it finished (`endTime`), otherwise when it started (`startTime`) | **Downloading 45%** while in progress; **Failed** if it was interrupted |
 | Favorite | When it was last opened (`dateLastUsed`), otherwise when it was added, shown as **Added Nov 28** | (to verify: whether Edge provides `dateLastUsed`) |
@@ -385,6 +385,10 @@ shape.
   title gets the whole width up to the close button, and a row is two or three lines
   high: one or two of title, one of time. The time is set a step smaller than the
   title (85%), so the title stays the first thing the eye reads.
+- **Row height** depends only on the row's own title: two lines (a one-line title and
+  the time) or three (a two-line title and the time), whatever the number of results.
+  With a few results, the empty space stays below the list; rows are never stretched
+  to fill the panel (`align-content: start` on the list's grid; fixed in 0.3.3).
 - **Tooltips:** hovering a row shows the whole title, the full timestamp, plus the URL
   for tabs and favorites or the full path for downloads.
 - **Selected row:** the row selected with the keyboard or the mouse gets a soft,

@@ -40,8 +40,18 @@ describe("formatTime (absolute)", () => {
 });
 
 describe("timeLabel", () => {
-  it("says Active for the tab showing in its window", () => {
-    expect(timeLabel(tab("x", { active: true, time: NOW - 1 }), NOW, "smart")).toBe("Active");
+  it("says Current tab for the tab showing in this window, and names other windows' tabs", () => {
+    const here = tab("x", { active: true, windowId: 1, time: NOW - 1 });
+    const there = tab("y", { active: true, windowId: 2, time: NOW - 1 });
+    const hidden = tab("z", { active: false, windowId: 2, time: NOW - 5 * 60_000 });
+    expect(timeLabel(here, NOW, "smart", "en-US", 1)).toBe("Current tab");
+    expect(timeLabel(there, NOW, "smart", "en-US", 1)).toBe("Showing in other window");
+    expect(timeLabel(hidden, NOW, "smart", "en-US", 1)).toBe("5 min ago");
+  });
+
+  it("calls every showing tab Current tab when the window isn't known", () => {
+    const there = tab("y", { active: true, windowId: 2, time: NOW - 1 });
+    expect(timeLabel(there, NOW, "smart")).toBe("Current tab");
   });
 
   it("shows download progress and failures", () => {

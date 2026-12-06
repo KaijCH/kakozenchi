@@ -96,7 +96,7 @@ describe("SearchView", () => {
       "abc123-backup.zip",
       "ABC 123 design spec",
     ]);
-    expect(all.map((r) => text(r, "time"))).toEqual(["Active", "5 min ago", "Added Mar 3"]);
+    expect(all.map((r) => text(r, "time"))).toEqual(["Current tab", "5 min ago", "Added Mar 3"]);
     expect(all.map((r) => r.querySelector(".kz-type svg")?.getAttribute("aria-label"))).toEqual([
       "Opened tab",
       "Download",

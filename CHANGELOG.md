@@ -10,6 +10,20 @@ features are added, the last one for fixes. The version is kept in both
 
 ## [Unreleased]
 
+## [0.3.3] - 2026-12-05
+
+### Changed
+
+- Open tabs that are showing no longer all say **Active** in place of their time:
+  the one in the panel's window says **Current tab**, and one showing in another
+  window says **Showing in other window**.
+
+### Fixed
+
+- With only a few results, each row was stretched to fill the side panel (two
+  results were each about a quarter of the panel tall). Rows now keep their normal
+  height, and the empty space stays below the list.
+
 ## [0.3.2] - 2026-12-05
 
 ### Added
@@ -122,7 +136,8 @@ The first version: a toolbar popup.
 - The keys inside the popup can't be changed yet (a settings page is planned).
 - The toolbar icon is Edge's default letter icon.
 
-[Unreleased]: https://github.com/KaijCH/kakozenchi/compare/v0.3.2...HEAD
+[Unreleased]: https://github.com/KaijCH/kakozenchi/compare/v0.3.3...HEAD
+[0.3.3]: https://github.com/KaijCH/kakozenchi/compare/v0.3.2...v0.3.3
 [0.3.2]: https://github.com/KaijCH/kakozenchi/compare/v0.3.1...v0.3.2
 [0.3.1]: https://github.com/KaijCH/kakozenchi/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/KaijCH/kakozenchi/compare/v0.2.0...v0.3.0

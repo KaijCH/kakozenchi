@@ -35,6 +35,12 @@
    * only). One grid, so columns line up across rows.
    */
   grid-template-columns: var(--kz-icon) var(--kz-icon) minmax(0, 1fr) 20px;
+  /*
+   * Rows keep their own height. The side panel stretches the list to its full height,
+   * and a grid's default (align-content: normal) would share that spare height out
+   * among the rows: two results would each be a quarter of the panel tall.
+   */
+  align-content: start;
   column-gap: 10px;
   margin-top: 8px;
   overflow-y: auto;

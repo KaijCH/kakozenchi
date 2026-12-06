@@ -10,6 +10,8 @@ export interface RenderOptions {
   now: number;
   timeFormat: TimeFormat;
   locale: string | undefined;
+  /** The window the list is shown in; see timeLabel. */
+  windowId: number | undefined;
 }
 
 /** Favicons come from Edge's own favicon cache, so no website is contacted (docs/design.md §1). */
@@ -113,7 +115,13 @@ export function renderRow(
 
   const time = document.createElement("span");
   time.className = "kz-time";
-  time.textContent = timeLabel(item, options.now, options.timeFormat, options.locale);
+  time.textContent = timeLabel(
+    item,
+    options.now,
+    options.timeFormat,
+    options.locale,
+    options.windowId,
+  );
 
   row.append(type, itemIcon(item), title, time);
   if (item.kind === "tab") row.append(closeButton());

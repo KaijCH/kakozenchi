@@ -119,6 +119,24 @@ describe("side panel", () => {
     expect(watchers[1]?.sources.downloads).toBe(false);
   });
 
+  it("tells this window's current tab from a tab showing in another window", async () => {
+    const { type } = await mount([
+      tab("abc here", { active: true, windowId: 7 }),
+      tab("abc there", { active: true, windowId: 8 }),
+    ]);
+    type("abc");
+    const labels = Object.fromEntries(
+      [...rows()].map((r) => [
+        r.querySelector(".kz-title")?.textContent,
+        r.querySelector(".kz-time")?.textContent,
+      ]),
+    );
+    expect(labels).toEqual({
+      "abc here": "Current tab",
+      "abc there": "Showing in other window",
+    });
+  });
+
   it("applies a theme change at once", async () => {
     const { changeSettings } = await mount([tab("abc")]);
     changeSettings({ ...DEFAULT_SETTINGS, ui: { ...DEFAULT_SETTINGS.ui, theme: "dark" } });

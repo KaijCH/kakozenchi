@@ -15,6 +15,8 @@ export interface SearchViewOptions {
   /** Called after an action succeeds (switching tabs, opening a page). */
   afterAction?(): void;
   now?: () => number;
+  /** The Edge window this view is in, to tell its own current tab from other windows'. */
+  windowId?: number;
 }
 
 const SOURCE_NAMES: Record<SourceError["source"], string> = {
@@ -121,6 +123,7 @@ export class SearchView {
       now: this.options.now?.() ?? Date.now(),
       timeFormat: this.settings.ui.timeFormat,
       locale: undefined, // the browser's language
+      windowId: this.options.windowId,
     };
   }
 
