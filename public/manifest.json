@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Kakozenchi",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "description": "Search open tabs, recently closed tabs, downloads and favorites by keyword.",
   "permissions": ["tabs", "sessions", "downloads", "bookmarks", "favicon", "storage", "sidePanel"],
   "background": { "service_worker": "service-worker.js", "type": "module" },

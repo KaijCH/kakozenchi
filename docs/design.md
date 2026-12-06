@@ -179,6 +179,7 @@ Steps:
 | Favorite | Open it in a new tab | Open it in the current tab |
 
 **Download results are display-only**, whether the file still exists or was deleted:
+
 - A click, `Enter` or any other keybinding does nothing on a download row. It never
   opens the file and never opens its folder.
 - The row can still be selected with the arrow keys or the mouse, so the selection
@@ -201,7 +202,7 @@ result opens the tab's URL in a new tab instead.
 
 ## 4. Architecture
 
-```
+```text
 sidepanel.html ──mounts──▶ ui/        search view: SearchView, ResultList, actions,
                            │          icons, theme
                            │ uses
@@ -239,7 +240,7 @@ interface BaseItem {
   key: string;               // unique across all sources; used as the row id
   kind: SourceKind;
   title: string;             // what is matched and shown: tab title, file name or favorite title
-  time: number | undefined;  // ms since the Unix epoch, used for sorting and the Time column
+  time: number | undefined;  // ms since the Unix epoch, used for sorting and the time line
 }
 
 type SearchItem =
@@ -291,30 +292,37 @@ the item: the result list looks them up when it draws a row (§5.1).
   opens the settings page (see "Options page" below).
 - The panel's width is set by the user in Edge; extensions can neither read nor set
   it. The layout works from about 320 px: the title column shrinks and wraps (at
-  most two lines, §5.1), while the icons and the time stay on one line. (To verify: whether Edge remembers the
-  width after the panel is closed and opened again.)
+  most two lines, §5.1), the icons keep their size, and the time has its own line
+  under the title. (To verify: whether Edge remembers the width after the panel is
+  closed and opened again.)
 - Opened by clicking the toolbar icon or by `Alt+Shift+F` (§6.1).
 - History: earlier versions showed the same search view in a 600 px toolbar
   popup instead.
 
 ### 5.1 Result layout: columns with no lines
 
-Results are aligned in four columns like a table, but with **no grid lines, borders,
-row stripes or dividers**. Spacing and alignment alone keep the columns readable.
+Results are aligned in columns like a table, but with **no grid lines, borders, row
+stripes or dividers**. Spacing and alignment alone keep the columns readable. The
+columns are the type icon, the site or file icon, and the title with its time on a
+line below it; open-tab rows end with a close button.
 
-```
+```text
   ┌────────────────────────────────────────────────────────────────────────┐
   │  abc-123                                                               │
   │                                                                        │
-  │  ⧉  ◉  ABC-123 release notes – Contoso Wiki                    Active  │
-  │  ☆  ◉  ABC-123 onboarding checklist                       Added Mar 3  │
-  │  ⤓  ▤  abc-123-old.msi                                     2025-11-28  │  ← greyed out: file deleted
-  │  ⧉  ◉  Planning the abc.123 rollout: owners, dates          5 min ago  │
-  │        and the open risks for Q1                                       │
-  │  ⤓  ▤  abc123-backup.zip                              Downloading 45%  │
-  │  ⤓  ▤  abc_123_report_final.pdf                           Today 09:41  │
-  │  ↺  ◉  abc.123 build #42 – CI pipeline                Yesterday 18:20  │
-  │  ☆  ◉  ABC 123 design spec                               Nov 28 14:02  │
+  │  ⧉  ◉  ABC-123 release notes – Contoso Wiki                         ×  │  ← selected: soft fill, × closes the tab
+  │        Active                                                          │
+  │  ☆  ◉  ABC-123 onboarding checklist                                    │
+  │        Added Mar 3                                                     │
+  │  ⤓  ▤  abc-123-old.msi                                                 │  ← greyed out: file deleted
+  │        2025-11-28                                                      │
+  │  ⧉  ◉  Planning the abc.123 rollout: owners, dates, the open risks     │
+  │        for Q1 and the notes from the review meeting with the te…       │  ← two lines at most, then …
+  │        5 min ago                                                       │
+  │  ⤓  ▤  abc123-backup.zip                                               │
+  │        Downloading 45%                                                 │
+  │  ↺  ◉  abc.123 build #42 – CI pipeline                                 │
+  │        Yesterday 18:20                                                 │
   └────────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -324,14 +332,17 @@ are described below. `◉` stands for a site's favicon and `▤` for a file-type
 The query is `abc-123`, so the three rows that contain `abc-123` as typed come first,
 §3.3.)
 
+History: until version 0.3.1 the time had its own right-aligned column, level with
+the title's first line (the time-under-title decision is below).
+
 | Column | Content | Behaviour |
 |---|---|---|
 | Type | A small icon for **Open tab**, **Closed tab**, **Download** or **Favorite** | About 70% of a text line high (see below), one color, dim. Hovering shows the name, and screen readers read it as `aria-label` |
 | Icon | Tab, closed tab and favorite: the site's favicon. Download: a file-type icon | About 70% of a text line high, the same as the type icon, fixed width |
 | Title | The tab title, file name (with extension) or favorite title | At most **two lines**: a long title wraps onto a second line, and anything longer ends with "…". The whole title is in the row's tooltip. Matched text is highlighted |
-| Time | See below | Right-aligned, never wraps, dim |
+| Time | See below | On its own line under the title, lined up with the title's start. Dim, slightly smaller than the title (85% of its size, about 11 px), never wraps |
 
-**What the Time column shows:**
+**What the time line shows:**
 
 | Type | Time | Special cases |
 |---|---|---|
@@ -340,7 +351,8 @@ The query is `abc-123`, so the three rows that contain `abc-123` as typed come f
 | Download | When it finished (`endTime`), otherwise when it started (`startTime`) | **Downloading 45%** while in progress; **Failed** if it was interrupted |
 | Favorite | When it was last opened (`dateLastUsed`), otherwise when it was added, shown as **Added Nov 28** | (to verify: whether Edge provides `dateLastUsed`) |
 
-If Edge reports no time for a row, the column shows `—`.
+If Edge reports no time for a row, the line shows `—`, so every row has the same
+shape.
 
 - **Type icons:** inline SVGs from Microsoft's
   [Fluent UI System Icons](https://github.com/microsoft/fluentui-system-icons)
@@ -366,6 +378,13 @@ If Edge reports no time for a row, the column shows `—`.
   The cut is drawn by CSS (`-webkit-line-clamp`); the full text stays in the row, so
   screen readers read all of it. A match that falls past the second line is hidden,
   but the row still counts as a match; the tooltip shows where.
+- **Time under the title** (decided 2026-12-05): the time sits on its own line below
+  the title instead of in a column on the right. A right-hand column took the width
+  of its longest entry (`Downloading 45%`, `Yesterday 18:20`) from every title, so
+  less of each title fit in its two lines, most of all in a narrow panel. Now the
+  title gets the whole width up to the close button, and a row is two or three lines
+  high: one or two of title, one of time. The time is set a step smaller than the
+  title (85%), so the title stays the first thing the eye reads.
 - **Tooltips:** hovering a row shows the whole title, the full timestamp, plus the URL
   for tabs and favorites or the full path for downloads.
 - **Selected row:** the row selected with the keyboard or the mouse gets a soft,
@@ -375,7 +394,7 @@ If Edge reports no time for a row, the column shows `—`.
   appears on the hovered or selected row; clicking it closes that tab without
   switching to it, and the side panel stays open, like `tab.close`
   (§6.2). It is skipped by the Tab key, so the cursor stays in the search box. Its
-  column is kept on every row, so the times stay aligned.
+  column is kept on every row, so all titles wrap at the same width.
 - **Icon size:** the type icon and the site or file icon are the **same height: 70%
   of one text line** (13 px text on a 1.45 line is 18.9 px, so about 13 px). The size
   is a CSS variable computed from the font size, so it follows it if it changes.
@@ -651,7 +670,7 @@ the extension itself ships as plain JavaScript files.
 
 Items marked ✓ exist; the rest is planned.
 
-```
+```text
 kakozenchi/
 ├── README.md               ✓  what it is, install, use, build
 ├── CHANGELOG.md            ✓  what changed in each version
@@ -682,7 +701,7 @@ kakozenchi/
 
 Build output in `dist/`, which is the folder loaded into Edge:
 
-```
+```text
 dist/
 ├── manifest.json
 ├── service-worker.js       fixed name, because manifest.json refers to it
@@ -708,7 +727,9 @@ Edge, and debugging. Before a release, run the [manual test checklist](manual-te
 | **1: Popup MVP** (done: version 0.1.0) | All four sources, matching, the mixed result list with the Type column, click and keyboard actions, built-in default keymap, theme. What shipped is listed in the [changelog](../CHANGELOG.md) |
 | **2: Settings** (done: version 0.2.0) | Options page, settings store, keybinding editor and recorder, global shortcut info and link, match-mode and source settings |
 | **3: Side panel only** (done: version 0.3.0) | `sidepanel.html` using the shared `ui/`, replacing the popup (removed). The toolbar icon and `Alt+Shift+F` open the panel; `Alt+Shift+F` also clears the old query and puts the cursor in the search box (`ui.onRefocus`). `Escape` never closes the panel. Live updates as tabs, closed tabs, downloads and favorites change. The `ui.close` action and the popup-or-panel choice are removed |
-| **4: Extras** | Address-bar keyword, accent color, store packaging (Microsoft Edge Add-ons, through Partner Center) |
+| **4a: Open source** (done; the repository goes public when the owner is ready) | MIT licence (decided 2026-12-05), privacy policy, contributing and security guides, CI on GitHub Actions, `npm run package` for the store zip |
+| **4b: Store launch** | Extension icon (16, 32, 48, 128 px, and a 300 × 300 store logo; left for later, 2026-12-05), store description, category and search terms, screenshots, permission justifications, then submission to Microsoft Edge Add-ons through Partner Center (free; review takes up to 7 business days) |
+| **4c: Extras** | Address-bar keyword, accent color |
 
 The spike comes first because the side panel and its focus shortcut are the end goal,
 and they are the one part of the design that Edge may not allow. Finding out early
@@ -755,7 +776,8 @@ they will also show up while building and testing phase 1.
 - **Click actions kept:** open tab → switch to it; closed tab → reopen it;
   favorite → open in a new tab (§3.4).
 - **Result list:** one mixed list. Each row is Type icon | Icon | Title (at most two
-  lines, the whole title in the tooltip) | Time, with no grid lines (§5.1).
+  lines, the whole title in the tooltip) with the time on a line below it, and no
+  grid lines (§5.1).
 - **Sorting:** exact matches (as typed, ignoring case) first, then other matches;
   newest first within each group (§3.3).
 - **Type column:** small Fluent icons, with text labels as a fallback (§5.1).

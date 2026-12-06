@@ -1,10 +1,10 @@
 {
-  // Code that runs in Node: build config and unit tests. Tests also load UI code in a
+  // Code that runs in Node: build config, scripts and unit tests. Tests also load UI code in a
   // simulated DOM (happy-dom), so DOM and chrome.* types are available here too.
   "extends": "./tsconfig.base.json",
   "compilerOptions": {
     "lib": ["ES2023", "DOM", "DOM.Iterable"],
     "types": ["node", "chrome"]
   },
-  "include": ["vite.config.ts", "tests"]
+  "include": ["vite.config.ts", "scripts", "tests"]
 }

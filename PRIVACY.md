@@ -1,0 +1,50 @@
+# Privacy policy
+
+Last updated: 2026-12-05.
+
+Kakozenchi is a Microsoft Edge extension that searches your open tabs, recently
+closed tabs, downloads and favorites. This policy explains what it reads and what
+happens to it.
+
+## In short
+
+Everything stays in your browser. Kakozenchi sends nothing to anyone: it makes no
+network requests, has no server, no account, no analytics and no ads.
+
+## What it reads, and why
+
+Kakozenchi reads the following from Edge, only while you search, and only to show
+the matching results in its side panel:
+
+| Data | Used for |
+|---|---|
+| Open tabs: titles, addresses, when each was last active | Finding them, switching to them, closing them when you click `×` |
+| Recently closed tabs: titles, addresses, when they were closed | Finding and reopening them |
+| Download history: file names, paths, source addresses, times, file icons | Finding and showing them. Kakozenchi never opens a downloaded file or its folder |
+| Favorites: titles, addresses, when they were added or last opened | Finding and opening them. Kakozenchi never changes your favorites |
+| Site icons, from Edge's own icon cache | Showing a site's icon next to its result, without contacting the site |
+
+This data is read when needed and kept only in the side panel's memory. It isn't
+written anywhere, and it's gone when the panel closes.
+
+## What it stores
+
+Only your Kakozenchi settings (which sources to search, matching options, theme,
+time format and keys). They are saved with Edge's extension storage
+(`chrome.storage.sync`). If you've turned on sync in Edge, Edge syncs them across
+your devices with your Microsoft account, as it does for other extension settings;
+that is handled by Edge under Microsoft's privacy terms, not by Kakozenchi.
+
+## Sharing
+
+Kakozenchi doesn't sell, share or transfer any data, because it doesn't collect any.
+
+## Changes
+
+Changes to this policy are listed in the [changelog](CHANGELOG.md) and in this file's
+history.
+
+## Contact
+
+Questions about this policy: open an issue at
+<https://github.com/KaijCH/kakozenchi/issues>.

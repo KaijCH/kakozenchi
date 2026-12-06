@@ -1,6 +1,6 @@
 // Renders results as rows of aligned columns with no lines (docs/design.md §5.1):
-// Type icon | site or file icon | title (highlighted, at most two lines) | time | close
-// (open tabs only).
+// Type icon | site or file icon | title (highlighted, at most two lines), with the time
+// on a line below it | close (open tabs only). search.css places the cells.
 import { fullTimestamp, timeLabel, type TimeFormat } from "../core/time";
 import type { MatchResult, Range, SearchItem } from "../core/types";
 import { isActionable } from "./actions";

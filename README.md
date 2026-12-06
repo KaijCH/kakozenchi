@@ -15,7 +15,7 @@ added.
 ## Features
 
 - **One list for four sources.** Each row shows the type, the site or file icon, the
-  title (up to two lines; hover for the whole title) and a time (when the tab was last active, when it was closed, when the
+  title (up to two lines; hover for the whole title) with a time under it (when the tab was last active, when it was closed, when the
   file was downloaded, when the favorite was last opened).
 - **Forgiving matching.** Case and separators are ignored, so `abc-123` also finds
   `abc123`, `abc.123` and `ABC_123`. Several words must all match; quotes keep words
@@ -90,10 +90,11 @@ the key when Kakozenchi was installed: clear it there and assign it to Kakozench
 | `sidePanel` | Show the search in Edge's side panel |
 
 No network requests, no analytics. The only data stored is your settings, in Edge.
+The full [privacy policy](PRIVACY.md) says what is read and why.
 
 ## Development
 
-Requires [Node.js](https://nodejs.org) 20.19+ or 22.12+.
+Requires [Node.js](https://nodejs.org) 22.18 or newer.
 
 ```bash
 npm install
@@ -102,8 +103,12 @@ npm run dev        # build to dist/ and rebuild on every save (with source maps)
 npm test           # run the tests once (npm run test:watch to re-run on save)
 npm run typecheck
 npm run lint
-npm run format
+npm run format     # format every file (npm run format:check only reports)
+npm run package    # build, then zip dist/ into release/kakozenchi-<version>.zip
 ```
+
+The same checks run on GitHub for every push and pull request
+(`.github/workflows/ci.yml`); each run keeps the zip as a downloadable artifact.
 
 After a rebuild, click **Reload** on the extension's card in `edge://extensions`,
 then reopen the side panel.
@@ -125,7 +130,7 @@ the automated tests can't cover Edge itself.
 
 ### Project layout
 
-```
+```text
 src/
   core/        matching, ranking, times, key handling: plain logic, fully unit tested
   sources/     reads tabs, closed tabs, downloads and favorites from Edge
@@ -135,6 +140,7 @@ src/
   background/  the service worker: global shortcuts
   settings/    settings types, defaults, saving and loading
 public/        copied into dist/ as is (manifest.json, notices)
+scripts/       release helpers (package.ts builds the store zip)
 tests/         Vitest tests
 docs/          design and testing documents
 ```
@@ -145,9 +151,16 @@ docs/          design and testing documents
   architecture, roadmap.
 - [Manual testing](docs/manual-testing.md): what to check in Edge before a release.
 - [Changelog](CHANGELOG.md): what changed in each version.
+- [Contributing](CONTRIBUTING.md): how to report a bug or send a change.
+- [Security](SECURITY.md): how to report a vulnerability privately.
+- [Privacy policy](PRIVACY.md).
 
 ## Credits
 
 Icons are from Microsoft's
 [Fluent UI System Icons](https://github.com/microsoft/fluentui-system-icons) (MIT
 licence); see [THIRD_PARTY_NOTICES.md](public/THIRD_PARTY_NOTICES.md).
+
+## License
+
+[MIT](LICENSE).

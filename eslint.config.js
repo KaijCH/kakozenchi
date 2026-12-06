@@ -3,7 +3,7 @@ import globals from "globals";
 import tseslint from "typescript-eslint";
 
 export default tseslint.config(
-  { ignores: ["dist/", "node_modules/"] },
+  { ignores: ["dist/", "release/", "node_modules/"] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
@@ -11,7 +11,7 @@ export default tseslint.config(
     languageOptions: { globals: { ...globals.browser, chrome: "readonly" } },
   },
   {
-    files: ["vite.config.ts", "tests/**/*.ts"],
+    files: ["vite.config.ts", "scripts/**/*.ts", "tests/**/*.ts"],
     languageOptions: { globals: globals.node },
   },
 );

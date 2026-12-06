@@ -11,7 +11,7 @@ interface BaseItem {
   kind: SourceKind;
   /** What is matched and shown: tab title, file name, or favorite title. */
   title: string;
-  /** Milliseconds since the Unix epoch, for sorting and the Time column. */
+  /** Milliseconds since the Unix epoch, for sorting and the time line. */
   time: number | undefined;
 }
 

@@ -10,6 +10,22 @@ features are added, the last one for fixes. The version is kept in both
 
 ## [Unreleased]
 
+## [0.3.2] - 2026-12-05
+
+### Added
+
+- The project is open source under the [MIT License](LICENSE).
+- A [privacy policy](PRIVACY.md), and guides for [contributing](CONTRIBUTING.md) and
+  [reporting security problems](SECURITY.md).
+- `npm run package` builds the zip for the Microsoft Edge Add-ons store, and every
+  push and pull request is checked on GitHub.
+
+### Changed
+
+- Each result's time is now on its own line under the title, in slightly smaller
+  text, instead of in a column on the right, so titles get the panel's full width.
+- Building now needs Node.js 22.18 or newer.
+
 ## [0.3.1] - 2026-12-05
 
 ### Changed
@@ -106,7 +122,8 @@ The first version: a toolbar popup.
 - The keys inside the popup can't be changed yet (a settings page is planned).
 - The toolbar icon is Edge's default letter icon.
 
-[Unreleased]: https://github.com/KaijCH/kakozenchi/compare/v0.3.1...HEAD
+[Unreleased]: https://github.com/KaijCH/kakozenchi/compare/v0.3.2...HEAD
+[0.3.2]: https://github.com/KaijCH/kakozenchi/compare/v0.3.1...v0.3.2
 [0.3.1]: https://github.com/KaijCH/kakozenchi/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/KaijCH/kakozenchi/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/KaijCH/kakozenchi/compare/v0.1.0...v0.2.0
