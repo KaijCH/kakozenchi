@@ -110,6 +110,15 @@ describe("SearchView", () => {
     expect(rows()[0]?.querySelector("mark")?.textContent).toBe("abc.123");
   });
 
+  it("keeps the whole title in the row and starts its tooltip with it (two-line limit, §5.1)", async () => {
+    const long = `abc ${"a very long title that goes on and on ".repeat(10)}end`;
+    const { input } = await mount([tab(long, { url: "https://example.com/long" })]);
+    type(input, "abc");
+    const row = rows()[0];
+    expect(text(row, "title")).toBe(long);
+    expect(row?.title.split("\n")).toEqual([long, "https://example.com/long"]);
+  });
+
   it("moves the selection with the arrow keys and Ctrl+J/K", async () => {
     const { input } = await mount([
       tab("abc 1", { time: 3 }),

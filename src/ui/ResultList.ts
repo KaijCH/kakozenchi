@@ -1,5 +1,6 @@
 // Renders results as rows of aligned columns with no lines (docs/design.md §5.1):
-// Type icon | site or file icon | full title (highlighted) | time | close (open tabs only).
+// Type icon | site or file icon | title (highlighted, at most two lines) | time | close
+// (open tabs only).
 import { fullTimestamp, timeLabel, type TimeFormat } from "../core/time";
 import type { MatchResult, Range, SearchItem } from "../core/types";
 import { isActionable } from "./actions";
@@ -65,8 +66,9 @@ function highlighted(text: string, ranges: Range[]): DocumentFragment {
   return fragment;
 }
 
+/** The whole title comes first: rows show at most two lines of it (search.css). */
 function tooltip(item: SearchItem, options: RenderOptions): string {
-  const lines: string[] = [];
+  const lines: string[] = [item.title];
   if (item.time !== undefined) lines.push(fullTimestamp(item.time, options.locale));
   if (item.kind === "download") {
     if (item.path) lines.push(item.path);

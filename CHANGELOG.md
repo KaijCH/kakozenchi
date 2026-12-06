@@ -10,6 +10,14 @@ features are added, the last one for fixes. The version is kept in both
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-05
+
+### Changed
+
+- Result titles take at most two lines; longer ones end with "…". Rows now keep a
+  steady height at any panel width. Hover a row to see the whole title, which is
+  now the first line of its tooltip.
+
 ## [0.3.0] - 2026-12-05
 
 Side panel only.
@@ -98,7 +106,8 @@ The first version: a toolbar popup.
 - The keys inside the popup can't be changed yet (a settings page is planned).
 - The toolbar icon is Edge's default letter icon.
 
-[Unreleased]: https://github.com/KaijCH/kakozenchi/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/KaijCH/kakozenchi/compare/v0.3.1...HEAD
+[0.3.1]: https://github.com/KaijCH/kakozenchi/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/KaijCH/kakozenchi/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/KaijCH/kakozenchi/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/KaijCH/kakozenchi/releases/tag/v0.1.0

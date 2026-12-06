@@ -15,7 +15,7 @@ added.
 ## Features
 
 - **One list for four sources.** Each row shows the type, the site or file icon, the
-  full title and a time (when the tab was last active, when it was closed, when the
+  title (up to two lines; hover for the whole title) and a time (when the tab was last active, when it was closed, when the
   file was downloaded, when the favorite was last opened).
 - **Forgiving matching.** Case and separators are ignored, so `abc-123` also finds
   `abc123`, `abc.123` and `ABC_123`. Several words must all match; quotes keep words

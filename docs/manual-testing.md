@@ -33,7 +33,7 @@ to the manifest, the background script or anything that calls `chrome.*`.
 | 7 | Press `Esc` with text, then `Esc` again on the empty box | First clears the text; the second does nothing, and the panel stays open |
 | 8 | Open the panel in a second window, press `Alt+Shift+F` there | Only that window's panel is cleared and focused |
 | 9 | Drag the panel's edge to a new width, close the panel, open it again | Note whether Edge kept the width |
-| 10 | Make the panel as narrow as Edge allows | Titles wrap; icons and times stay on one line; nothing overlaps |
+| 10 | Make the panel as narrow as Edge allows | Titles wrap to at most two lines, longer ones end with "…", and hovering a row shows the whole title; icons and times stay on one line; nothing overlaps |
 | 11 | Look at the icons left of each title | The type icon and the site icon look the same height, about 70% of a text line, and sharp |
 
 ### Searching

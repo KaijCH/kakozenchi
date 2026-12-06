@@ -290,8 +290,8 @@ the item: the result list looks them up when it draws a row (§5.1).
   height and scrolling. There is no settings button: Edge's own **Extension options**
   opens the settings page (see "Options page" below).
 - The panel's width is set by the user in Edge; extensions can neither read nor set
-  it. The layout works from about 320 px: the title column shrinks and wraps, while
-  the icons and the time stay on one line. (To verify: whether Edge remembers the
+  it. The layout works from about 320 px: the title column shrinks and wraps (at
+  most two lines, §5.1), while the icons and the time stay on one line. (To verify: whether Edge remembers the
   width after the panel is closed and opened again.)
 - Opened by clicking the toolbar icon or by `Alt+Shift+F` (§6.1).
 - History: earlier versions showed the same search view in a 600 px toolbar
@@ -328,7 +328,7 @@ The query is `abc-123`, so the three rows that contain `abc-123` as typed come f
 |---|---|---|
 | Type | A small icon for **Open tab**, **Closed tab**, **Download** or **Favorite** | About 70% of a text line high (see below), one color, dim. Hovering shows the name, and screen readers read it as `aria-label` |
 | Icon | Tab, closed tab and favorite: the site's favicon. Download: a file-type icon | About 70% of a text line high, the same as the type icon, fixed width |
-| Title | The **full** tab title, file name (with extension) or favorite title | Never cut off with "…": long titles wrap onto more lines. Matched text is highlighted |
+| Title | The tab title, file name (with extension) or favorite title | At most **two lines**: a long title wraps onto a second line, and anything longer ends with "…". The whole title is in the row's tooltip. Matched text is highlighted |
 | Time | See below | Right-aligned, never wraps, dim |
 
 **What the Time column shows:**
@@ -359,8 +359,15 @@ If Edge reports no time for a row, the column shows `—`.
 
   Dates use the browser's language and locale. `"absolute"` always shows the full
   date and time.
-- **Tooltips:** hovering a row shows the full timestamp, plus the URL for tabs and
-  favorites or the full path for downloads.
+- **Two-line titles** (decided 2026-12-05, version 0.3.1): a title takes at most two
+  lines at any panel width, so rows have a steady height and the list is easy to
+  scan. Earlier versions showed every title in full, wrapping onto as many lines as
+  needed, so one long title could make its row several times taller than the others.
+  The cut is drawn by CSS (`-webkit-line-clamp`); the full text stays in the row, so
+  screen readers read all of it. A match that falls past the second line is hidden,
+  but the row still counts as a match; the tooltip shows where.
+- **Tooltips:** hovering a row shows the whole title, the full timestamp, plus the URL
+  for tabs and favorites or the full path for downloads.
 - **Selected row:** the row selected with the keyboard or the mouse gets a soft,
   rounded background fill. This is the only visual marker, and it is a fill, not a
   line.
@@ -747,8 +754,8 @@ they will also show up while building and testing phase 1.
   `downloads.open` permission is not requested (§3.4).
 - **Click actions kept:** open tab → switch to it; closed tab → reopen it;
   favorite → open in a new tab (§3.4).
-- **Result list:** one mixed list. Each row is Type icon | Icon | full Title | Time,
-  with no grid lines (§5.1).
+- **Result list:** one mixed list. Each row is Type icon | Icon | Title (at most two
+  lines, the whole title in the tooltip) | Time, with no grid lines (§5.1).
 - **Sorting:** exact matches (as typed, ignoring case) first, then other matches;
   newest first within each group (§3.3).
 - **Type column:** small Fluent icons, with text labels as a fallback (§5.1).

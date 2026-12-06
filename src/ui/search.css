@@ -96,8 +96,18 @@
   color: var(--kz-fg-dim);
 }
 
+/*
+ * At most two lines per title (docs/design.md §5.1), so rows keep a steady height at
+ * any panel width. Longer titles end with "…"; the row's tooltip has the whole title.
+ * Only the drawing is cut: the full text stays in the page for screen readers.
+ */
 .kz-title {
-  overflow-wrap: anywhere; /* Full titles wrap instead of being cut off with "…". */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere; /* long words and URLs break instead of overflowing */
 }
 
 .kz-title mark {
