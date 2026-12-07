@@ -136,8 +136,13 @@
       <section>
         <h2>Shortcut to open Kakozenchi</h2>
         <p>
-          Opens the side panel and puts the cursor in its search box, anywhere in Edge:
-          <kbd class="opt-global"></kbd>
+          Opens the side panel with an empty search, anywhere in Edge. If the panel is already open,
+          it clears the search. <kbd class="opt-global"></kbd>
+        </p>
+        <p class="opt-dim">
+          It also asks Edge to put the cursor in the search box, but Edge often leaves it in the web
+          page. Click into the box, or press <kbd>Ctrl+F6</kbd> and then <kbd>Tab</kbd>. A future
+          version will fix this.
         </p>
         <p class="opt-dim opt-global-unset" hidden>
           No shortcut is set. This happens when another extension already had the key when
@@ -149,14 +154,6 @@
           Edge didn't let the extension open that page. Type
           <code>edge://extensions/shortcuts</code> in the address bar instead.
         </p>
-        <label class="opt-row opt-row-wide">
-          When the side panel is already open, the shortcut
-          <select data-setting="ui.onRefocus">
-            <option value="clear">clears the old search</option>
-            <option value="select">selects the old search (type to replace it)</option>
-            <option value="keep">keeps the old search</option>
-          </select>
-        </label>
       </section>
 
       <section>

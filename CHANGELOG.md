@@ -10,6 +10,32 @@ features are added, the last one for fixes. The version is kept in both
 
 ## [Unreleased]
 
+## [0.3.4] - 2026-12-06
+
+### Changed
+
+- The shortcut's default key is now `Ctrl+Shift+F` instead of `Alt+Shift+F`. A key
+  you set yourself in Edge stays as it is.
+- Results are grouped by source, always in this order: open tabs, downloads,
+  favorites, closed tabs. Within each source the order is as before: exact matches
+  first, then newest first.
+- Closed tabs have a new type icon, a clock with a circular arrow, so they no longer
+  look like open tabs.
+
+### Removed
+
+- The setting "When the side panel is already open, the shortcut clears / selects /
+  keeps the old search": the shortcut now always clears the current search and puts
+  the cursor back in the search box.
+
+### Known limitations
+
+- The shortcut asks for the cursor in the search box, both when it opens the panel
+  and when the panel is already open, but Edge often leaves the cursor in the web
+  page: Edge doesn't hand keyboard focus to the panel when it asks (a Chromium
+  limitation). A future version will resolve this. Until then, click into the search
+  box, or press `Ctrl+F6` and then `Tab`. The README and the design (§5.3) say more.
+
 ## [0.3.3] - 2026-12-05
 
 ### Changed
@@ -136,7 +162,8 @@ The first version: a toolbar popup.
 - The keys inside the popup can't be changed yet (a settings page is planned).
 - The toolbar icon is Edge's default letter icon.
 
-[Unreleased]: https://github.com/KaijCH/kakozenchi/compare/v0.3.3...HEAD
+[Unreleased]: https://github.com/KaijCH/kakozenchi/compare/v0.3.4...HEAD
+[0.3.4]: https://github.com/KaijCH/kakozenchi/compare/v0.3.3...v0.3.4
 [0.3.3]: https://github.com/KaijCH/kakozenchi/compare/v0.3.2...v0.3.3
 [0.3.2]: https://github.com/KaijCH/kakozenchi/compare/v0.3.1...v0.3.2
 [0.3.1]: https://github.com/KaijCH/kakozenchi/compare/v0.3.0...v0.3.1

@@ -114,7 +114,7 @@ describe("service worker", () => {
     expect(api.sidePanel.setPanelBehavior).toHaveBeenCalledWith({ openPanelOnActionClick: true });
   });
 
-  it("opens the panel at once on Alt+Shift+F, then sends focus-search to that window", async () => {
+  it("opens the panel at once on Ctrl+Shift+F, then sends focus-search to that window", async () => {
     const { api, press } = await load();
     press("focus-search", { windowId: 4 });
     // Called synchronously, while the shortcut still counts as a user action.

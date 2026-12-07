@@ -73,7 +73,7 @@ describe("side panel", () => {
     expect(document.activeElement).toBe(input);
   });
 
-  it("Alt+Shift+F in this window clears the old search and focuses it", async () => {
+  it("Ctrl+Shift+F in this window clears the old search and focuses it", async () => {
     const { input, type, send } = await mount([tab("abc")]);
     type("abc");
     input.blur();
@@ -82,21 +82,12 @@ describe("side panel", () => {
     expect(document.activeElement).toBe(input);
   });
 
-  it("ignores Alt+Shift+F meant for another window's panel, and other messages", async () => {
+  it("ignores Ctrl+Shift+F meant for another window's panel, and other messages", async () => {
     const { input, type, send } = await mount([tab("abc")]);
     type("abc");
     send({ type: "focus-search", windowId: 8 });
     send({ type: "something-else", windowId: 7 });
     send("focus-search");
-    expect(input.value).toBe("abc");
-  });
-
-  it("follows the onRefocus setting", async () => {
-    const { input, type, send } = await mount([tab("abc")], {
-      ui: { ...DEFAULT_SETTINGS.ui, onRefocus: "keep" },
-    });
-    type("abc");
-    send({ type: "focus-search", windowId: 7 });
     expect(input.value).toBe("abc");
   });
 

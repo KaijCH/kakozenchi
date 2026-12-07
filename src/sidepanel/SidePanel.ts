@@ -1,6 +1,6 @@
 // The side panel (docs/design.md §4.2, §5.3): the search view, kept up to date while
-// the panel is open, and refocused by Alt+Shift+F. What touches Edge is passed in
-// (PanelDeps), so tests can run the panel with fakes.
+// the panel is open, and cleared and refocused by Ctrl+Shift+F. What touches Edge is
+// passed in (PanelDeps), so tests can run the panel with fakes.
 import { isFocusSearch } from "../background/messages";
 import type { Settings, SourceSettings } from "../settings/schema";
 import type { LoadResult } from "../sources";
@@ -21,7 +21,9 @@ export interface PanelDeps {
 
 export async function startPanel(root: HTMLElement, deps: PanelDeps): Promise<SearchView> {
   const input = root.querySelector<HTMLInputElement>("input.kz-search");
-  // Focus first, so nothing typed while settings load (a few milliseconds) is lost.
+  // Ask for the cursor first, so nothing typed while settings load (a few
+  // milliseconds) is lost. Edge doesn't always grant it (§5.3).
+  window.focus();
   input?.focus();
 
   // The window is needed before the first results: it decides which showing tab is the
@@ -40,13 +42,14 @@ export async function startPanel(root: HTMLElement, deps: PanelDeps): Promise<Se
     ...(windowId !== undefined ? { windowId } : {}),
   });
 
-  // Alt+Shift+F: the service worker opened this window's panel, now put the cursor in
-  // the search box. Every window has its own panel; only this window's reacts.
+  // Ctrl+Shift+F with the panel already open: the service worker asks this window's
+  // panel to clear the search and take the cursor. Every window has its own panel; only
+  // this window's reacts. Edge often keeps the cursor in the page anyway (§5.3).
   deps.onMessage((message) => {
     if (!isFocusSearch(message)) return;
     if (windowId !== undefined && message.windowId !== windowId) return;
     window.focus();
-    view.refocus(settings.ui.onRefocus);
+    view.refocus();
   });
 
   // Live updates while the panel is open.

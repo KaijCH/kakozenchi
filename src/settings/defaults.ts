@@ -13,7 +13,6 @@ export const DEFAULT_SETTINGS: Settings = {
     maxResults: 100,
   },
   ui: {
-    onRefocus: "clear",
     theme: "browser",
     timeFormat: "smart",
   },

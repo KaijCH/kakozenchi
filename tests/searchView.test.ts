@@ -224,38 +224,24 @@ describe("SearchView", () => {
     expect(document.activeElement).toBe(input);
   });
 
-  describe("Alt+Shift+F refocus (docs/design.md §5.3)", () => {
-    it("'clear' empties the search and puts the cursor in it", async () => {
-      const { view, input } = await mount([tab("abc")]);
-      type(input, "abc");
-      input.blur();
-      view.refocus("clear");
-      expect(input.value).toBe("");
-      expect(rows()).toHaveLength(0);
-      expect(document.activeElement).toBe(input);
-    });
+  it("Ctrl+Shift+F refocus clears the search and puts the cursor in it (§5.3)", async () => {
+    const { view, input } = await mount([tab("abc")]);
+    type(input, "abc");
+    input.blur();
+    view.refocus();
+    expect(input.value).toBe("");
+    expect(rows()).toHaveLength(0);
+    expect(document.activeElement).toBe(input);
+  });
 
-    it("'select' keeps the search, selected; 'keep' leaves it as it was", async () => {
-      const { view, input } = await mount([tab("abc")]);
-      type(input, "abc");
-      view.refocus("select");
-      expect(input.value).toBe("abc");
-      expect([input.selectionStart, input.selectionEnd]).toEqual([0, 3]);
-      input.setSelectionRange(3, 3);
-      view.refocus("keep");
-      expect(input.value).toBe("abc");
-      expect(rows()).toHaveLength(1);
-    });
-
-    it("is the only path that clears: '/', clicks and keys keep the text", async () => {
-      const { input } = await mount([tab("abc")]);
-      type(input, "abc");
-      rows()[0]?.click(); // a click on a row puts the cursor back in the box
-      press(document.body, "/");
-      press(input, "ArrowDown");
-      input.focus();
-      expect(input.value).toBe("abc");
-    });
+  it("keeps the search text otherwise: '/', clicks and keys don't clear it (§5.3)", async () => {
+    const { input } = await mount([tab("abc")]);
+    type(input, "abc");
+    rows()[0]?.click(); // a click on a row puts the cursor back in the box
+    press(document.body, "/");
+    press(input, "ArrowDown");
+    input.focus();
+    expect(input.value).toBe("abc");
   });
 
   describe("live updates", () => {

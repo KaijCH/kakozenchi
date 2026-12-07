@@ -41,24 +41,34 @@ describe("search", () => {
     expect(search([favorite("Spec v2")], "work", S)).toEqual([]);
   });
 
-  it("docs/design.md §3.3 ranking: exact matches first, then newest first", () => {
+  it("docs/design.md §3.3 ranking: by source, then exact matches first, then newest first", () => {
     const items = [
+      closedTab("ABC-123 closed long ago", { time: 50 }),
       favorite("ABC 123 design spec", { time: 1_000 }),
       download("abc_123_report_final.pdf", { time: 5_000 }),
       tab("Planning the abc.123 rollout", { time: 9_000 }),
       download("abc-123-old.msi", { time: 100 }),
       tab("ABC-123 release notes", { time: 10_000, active: true }),
       favorite("ABC-123 onboarding checklist", { time: 2_000 }),
-      closedTab("abc.123 build #42", { time: 3_000 }),
+      closedTab("abc.123 build #42", { time: 30_000 }),
+      tab("abc.123 old tab", { time: 1 }),
+      favorite("abc.123 newest favorite", { time: 20_000 }),
     ];
     expect(titles(search(items, "abc-123", S))).toEqual([
+      // Open tabs
       "ABC-123 release notes",
-      "ABC-123 onboarding checklist",
-      "abc-123-old.msi",
       "Planning the abc.123 rollout",
+      "abc.123 old tab",
+      // Downloads: the exact match first, even though it is older
+      "abc-123-old.msi",
       "abc_123_report_final.pdf",
-      "abc.123 build #42",
+      // Favorites
+      "ABC-123 onboarding checklist",
+      "abc.123 newest favorite",
       "ABC 123 design spec",
+      // Closed tabs last, even the newest result of all
+      "ABC-123 closed long ago",
+      "abc.123 build #42",
     ]);
   });
 

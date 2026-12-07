@@ -23,7 +23,7 @@ async function mount(initial: Partial<Settings> = {}, extra: Partial<OptionsDeps
     save: vi.fn(async (s: Settings) => (stored = sanitizeSettings(s))),
     reset: vi.fn(async () => void (stored = sanitizeSettings(undefined))),
     watch: vi.fn(),
-    globalShortcut: vi.fn(async () => "Alt+Shift+F"),
+    globalShortcut: vi.fn(async () => "Ctrl+Shift+F"),
     openShortcutsPage: vi.fn(async () => {}),
     confirm: vi.fn(() => true),
     version: "9.9.9",
@@ -113,14 +113,6 @@ describe("settings page", () => {
     await flush();
     expect(saved().search.maxResults).toBe(10);
     expect(setting("search.maxResults").value).toBe("10");
-  });
-
-  it("saves what Alt+Shift+F does to an open panel's search", async () => {
-    const { saved } = await mount();
-    expect(setting<HTMLSelectElement>("ui.onRefocus").value).toBe("clear");
-    change(setting<HTMLSelectElement>("ui.onRefocus"), "select");
-    await flush();
-    expect(saved().ui.onRefocus).toBe("select");
   });
 
   it("applies a theme change to the page itself", async () => {
@@ -245,7 +237,7 @@ describe("key editor", () => {
 describe("global shortcut", () => {
   it("shows the current shortcut", async () => {
     await mount();
-    expect($(".opt-global").textContent).toBe("Alt+Shift+F");
+    expect($(".opt-global").textContent).toBe("Ctrl+Shift+F");
     expect($(".opt-global-unset").hidden).toBe(true);
   });
 

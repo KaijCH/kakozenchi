@@ -1,7 +1,7 @@
 // Search and ranking over all items (docs/design.md §3.1, §3.3).
 import type { SearchSettings } from "../settings/schema";
 import { compileTerms, findTerm, Haystack, isExactAsTyped, mergeRanges, type Term } from "./match";
-import type { MatchResult, Range, SearchItem } from "./types";
+import type { MatchResult, Range, SearchItem, SourceKind } from "./types";
 
 /** The texts of an item that a query is matched against, per the field settings. */
 interface Fields {
@@ -65,8 +65,16 @@ function matchItem(item: SearchItem, terms: Term[], s: SearchSettings): MatchRes
   return { item, exact, ranges: mergeRanges(ranges) };
 }
 
-/** Sort order (§3.3): exact matches first; then newest first; items with no time last. */
+/** The order the sources are listed in (§3.3). */
+export const SOURCE_ORDER: readonly SourceKind[] = ["tab", "download", "favorite", "closedTab"];
+
+/**
+ * Sort order (§3.3): by source; then exact matches first; then newest first, with
+ * items that have no time last.
+ */
 export function compareResults(a: MatchResult, b: MatchResult): number {
+  const bySource = SOURCE_ORDER.indexOf(a.item.kind) - SOURCE_ORDER.indexOf(b.item.kind);
+  if (bySource !== 0) return bySource;
   if (a.exact !== b.exact) return a.exact ? -1 : 1;
   const ta = a.item.time;
   const tb = b.item.time;

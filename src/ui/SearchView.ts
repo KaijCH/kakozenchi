@@ -3,7 +3,7 @@
 import { comboFromEvent, resolveKeymap, type ActionName } from "../core/keymap";
 import { search } from "../core/search";
 import type { MatchResult, SearchItem } from "../core/types";
-import type { Settings, UiSettings } from "../settings/schema";
+import type { Settings } from "../settings/schema";
 import type { LoadResult, SourceError } from "../sources";
 import { activate, activateSecondary, closeTab } from "./actions";
 import { renderRow, rowId, type RenderOptions } from "./ResultList";
@@ -91,14 +91,13 @@ export class SearchView {
   }
 
   /**
-   * What Alt+Shift+F does (docs/design.md §5.3), per the `onRefocus` setting. This is
-   * the only path that clears the query on refocus: clicking into the search box, `/`
-   * and other keys keep the text.
+   * What Ctrl+Shift+F does to an open panel (docs/design.md §5.3): clear the search and
+   * ask for the cursor. This is the only path that clears on refocus: clicking into the
+   * search box, `/` and other keys keep the text.
    */
-  refocus(mode: UiSettings["onRefocus"]): void {
-    if (mode === "clear" && this.input.value !== "") this.clear();
+  refocus(): void {
+    if (this.input.value !== "") this.clear();
     this.input.focus();
-    if (mode === "select") this.input.select();
   }
 
   // ---- searching ------------------------------------------------------------------

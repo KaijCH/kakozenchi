@@ -1,6 +1,6 @@
 // Messages from the service worker to the side panel (docs/design.md §5.3).
 
-/** Sent by Alt+Shift+F after opening the panel of window `windowId`. */
+/** Sent by Ctrl+Shift+F after opening the panel of window `windowId`. */
 export interface FocusSearchMessage {
   type: "focus-search";
   windowId: number;

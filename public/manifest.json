@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Kakozenchi",
-  "version": "0.3.3",
+  "version": "0.3.4",
   "description": "Search open tabs, recently closed tabs, downloads and favorites by keyword.",
   "permissions": ["tabs", "sessions", "downloads", "bookmarks", "favicon", "storage", "sidePanel"],
   "background": { "service_worker": "service-worker.js", "type": "module" },
@@ -12,8 +12,8 @@
   "options_ui": { "page": "options/options.html", "open_in_tab": true },
   "commands": {
     "focus-search": {
-      "suggested_key": { "default": "Alt+Shift+F" },
-      "description": "Open Kakozenchi and put the cursor in its search box"
+      "suggested_key": { "default": "Ctrl+Shift+F" },
+      "description": "Open Kakozenchi, or clear its search if it is open"
     }
   }
 }

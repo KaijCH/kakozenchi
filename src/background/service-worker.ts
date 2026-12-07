@@ -1,5 +1,6 @@
 // The background script (docs/design.md §5.3, §6.1): opens the side panel from the
-// toolbar icon and from Alt+Shift+F.
+// toolbar icon and from Ctrl+Shift+F, and tells an open panel to clear its search and
+// take the cursor.
 import type { FocusSearchMessage } from "./messages";
 
 // Clicking the toolbar icon opens the side panel; there is no popup.

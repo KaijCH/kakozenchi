@@ -22,7 +22,6 @@ export interface SourceSettings {
 }
 
 export interface UiSettings {
-  onRefocus: "clear" | "select" | "keep";
   theme: "browser" | "light" | "dark";
   timeFormat: "smart" | "absolute";
 }

@@ -72,13 +72,13 @@ describe("sanitizeSettings", () => {
     expect(s.keymap).toEqual({ "selection.next": ["Ctrl+N"], "tab.close": [] });
   });
 
-  it("drops keys saved for the removed close action and the removed popup setting", () => {
+  it("drops keys and settings saved by older versions for things that were removed", () => {
     const s = sanitizeSettings({
       keymap: { "ui.close": ["Escape"] },
-      ui: { actionOpens: "popup" },
+      ui: { actionOpens: "popup", onRefocus: "select", theme: "dark" },
     });
     expect(s.keymap).toEqual({});
-    expect("actionOpens" in s.ui).toBe(false);
+    expect(s.ui).toEqual({ theme: "dark", timeFormat: "smart" });
   });
 });
 

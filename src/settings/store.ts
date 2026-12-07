@@ -94,7 +94,6 @@ export function sanitizeSettings(raw: unknown): Settings {
       maxResults: maxResults(search),
     },
     ui: {
-      onRefocus: oneOf(ui, "onRefocus", ["clear", "select", "keep"], d.ui.onRefocus),
       theme: oneOf(ui, "theme", ["browser", "light", "dark"], d.ui.theme),
       timeFormat: oneOf(ui, "timeFormat", ["smart", "absolute"], d.ui.timeFormat),
     },

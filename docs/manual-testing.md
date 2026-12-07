@@ -13,7 +13,7 @@ to the manifest, the background script or anything that calls `chrome.*`.
    the Kakozenchi card if it's already loaded. Close and reopen the side panel after
    a reload.
 3. In `edge://extensions/shortcuts`, check that Kakozenchi's command is set to
-   `Alt+Shift+F`.
+   `Ctrl+Shift+F`.
 4. Have some test data ready: a few open tabs in two windows, a recently closed tab,
    a closed window, a few favorites, a finished download, and a download whose file
    you deleted.
@@ -24,14 +24,14 @@ to the manifest, the background script or anything that calls `chrome.*`.
 
 | # | Do this | Expected |
 |---|---|---|
-| 1 | Panel closed: click into a web page and press `Alt+Shift+F` | The side panel opens with the cursor in the search box; typing goes there without a click |
+| 1 | Panel closed: click into a web page and press `Ctrl+Shift+F` | The side panel opens with an empty search box. Known limitation (design §5.3): Edge often leaves the cursor in the page. Note how many of about 10 presses put it in the search box, and the Edge version; `Ctrl+F6` then `Tab` should reach the box |
 | 2 | Panel closed: click the toolbar icon | The side panel opens |
-| 3 | Panel open: click the toolbar icon again | Note what happens (closes the panel, or nothing) |
+| 3 | Panel open: type something, click into the page, press `Ctrl+Shift+F` | The panel stays open and the search is cleared. Known limitation (design §5.3): the cursor often stays in the page |
 | 4 | Open the panel before typing | Hint text: "Type to search …" |
-| 5 | Type something, click into the page, press `Alt+Shift+F` | The old search is cleared; the cursor is back in the box |
+| 5 | Open the panel and type something, leave Edge alone for 2 minutes (the extension's background script goes to sleep), then press `Ctrl+Shift+F` | The search is cleared, as in #3 |
 | 6 | Type something, click into the page, then click into the search box | The text is kept |
 | 7 | Press `Esc` with text, then `Esc` again on the empty box | First clears the text; the second does nothing, and the panel stays open |
-| 8 | Open the panel in a second window, press `Alt+Shift+F` there | Only that window's panel is cleared and focused |
+| 8 | Open the panel in two windows and type in both, press `Ctrl+Shift+F` in one | Only that window's search is cleared |
 | 9 | Drag the panel's edge to a new width, close the panel, open it again | Note whether Edge kept the width |
 | 10 | Make the panel as narrow as Edge allows | Titles wrap to at most two lines, longer ones end with "…", and hovering a row shows the whole title; each time is on one line under its title; nothing overlaps |
 | 11 | Look at the icons left of each title | The type icon and the site icon look the same height, about 70% of a text line, and sharp |
@@ -41,7 +41,7 @@ to the manifest, the background script or anything that calls `chrome.*`.
 | # | Do this | Expected |
 |---|---|---|
 | 12 | Type a word that appears in a tab title, a download name and a favorite | All three types appear in one list, each with its type icon |
-| 13 | Search `abc-123` with items named `abc.123` or `abc_123` | They match; titles containing `abc-123` exactly come first. With only a few results, rows keep their normal height and the empty space stays below them |
+| 13 | Search `abc-123` with items named `abc.123` or `abc_123` | They match. Open tabs come first, then downloads, favorites and closed tabs; within each, titles containing `abc-123` exactly come first, then newest first. With only a few results, rows keep their normal height and the empty space stays below them |
 | 14 | Look at the second column | Sites' own icons, and file-type icons for downloads (not only plain globes) |
 | 15 | Look at the dim line under each title | Open tab: "Current tab" (the tab showing next to this panel), "Showing in other window" (the tab showing in another window) or a time; closed tab: when it was closed; download: when downloaded; favorite: last opened, or "Added …" |
 | 16 | Search for a deleted download | The row is greyed out |
@@ -86,7 +86,7 @@ to the manifest, the background script or anything that calls `chrome.*`.
 | 35 | Set the theme to the opposite of Edge's | The settings page and the panel both switch |
 | 36 | Add `Ctrl+N` to **Next result**, then try it in the panel | It moves the selection |
 | 37 | Try to add plain `J` to **Next result** | Refused, with a message saying why |
-| 38 | Set "When the side panel is already open, the shortcut" to **keeps the old search**, then repeat #5 | The text is kept |
+| 38 | Look at the **Shortcut to open Kakozenchi** section | It says the shortcut opens the panel or clears an open panel's search, and notes the cursor limitation; there is no setting for what it does to an open panel |
 | 39 | Click **Change in Edge…** | Edge's shortcuts page opens (or the page says how to get there) |
 | 40 | Change the shortcut there, then come back to the settings tab | The new shortcut shows without reloading |
 | 41 | **Reset all settings**, then confirm | Everything is back to the defaults |

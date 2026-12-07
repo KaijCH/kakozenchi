@@ -1,6 +1,6 @@
 {
   "name": "kakozenchi",
-  "version": "0.3.3",
+  "version": "0.3.4",
   "private": true,
   "description": "Microsoft Edge extension: keyword search over open tabs, recently closed tabs, downloads and favorites.",
   "license": "MIT",
