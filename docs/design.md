@@ -173,8 +173,10 @@ Steps:
   `core/search.ts`, and it is unit tested.
 - History: until 2026-12-06 the four sources were mixed in one list, ranked only by
   exact match and then time, so an old favorite could sit between two open tabs.
-- Downloads whose file is missing (`exists: false`) are shown greyed out. The setting
-  `showMissingDownloads: "hide"` removes them from the results.
+- Downloads whose file is missing (`exists: false`) and downloads that failed
+  (`state: "interrupted"`, decided 2026-12-07) are shown greyed out, the same way.
+  The setting `showMissingDownloads: "hide"` removes missing files from the results;
+  failed downloads stay.
 - The matched text is highlighted.
 - At most `maxResults` results are shown (default 100), with a "show more" option.
 
@@ -360,7 +362,7 @@ the title's first line (the time-under-title decision is below).
 |---|---|---|
 | Tab | When it was last active (`tabs.Tab.lastAccessed`) | Instead of a time: **Current tab** for the tab showing in the panel's own window, and **Showing in other window** for the tab showing in any other window (every window shows one; `tabs.Tab.active`, compared by `windowId` with the panel's window). A minimized window's tab counts as showing too. Until version 0.3.2 both said **Active** |
 | Closed | When it was closed (`Session.lastModified`) | |
-| Download | When it finished (`endTime`), otherwise when it started (`startTime`) | **Downloading 45%** while in progress; **Failed** if it was interrupted |
+| Download | When it finished (`endTime`), otherwise when it started (`startTime`); a failed download keeps when it started | **Downloading 45%** while in progress. A failed download shows its time, then **Failed**: **Nov 28 · Failed** (just **Failed** if Edge gives no time). Until 2026-12-07 it showed only **Failed** |
 | Favorite | When it was last opened (`dateLastUsed`), otherwise when it was added, shown as **Added Nov 28** | (to verify: whether Edge provides `dateLastUsed`) |
 
 If Edge reports no time for a row, the line shows `—`, so every row has the same
@@ -801,7 +803,8 @@ they will also show up while building and testing phase 1.
   make one term (§3.2).
 - **Fields:** titles and download file names by default; URLs and full paths can be
   added in settings (§3.1).
-- **Missing files:** shown greyed out; they can be hidden in settings (§3.3).
+- **Missing files and failed downloads:** shown greyed out; missing files can be
+  hidden in settings (§3.3).
 - **Downloads are display-only:** whether the file exists or was deleted, clicking a
   download or pressing `Enter` does nothing: no file and no folder is opened. The
   `downloads.open` permission is not requested (§3.4).

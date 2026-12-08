@@ -86,7 +86,11 @@ export function timeLabel(
         ? `Downloading ${Math.floor((item.bytesReceived / item.totalBytes) * 100)}%`
         : "Downloading";
     }
-    if (item.state === "interrupted") return "Failed";
+    if (item.state === "interrupted") {
+      return item.time === undefined
+        ? "Failed"
+        : `${formatTime(item.time, now, format, locale)} · Failed`;
+    }
   }
   if (item.time === undefined) return "—";
   if (item.kind === "favorite" && item.timeSource === "added") {

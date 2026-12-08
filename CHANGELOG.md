@@ -10,6 +10,14 @@ features are added, the last one for fixes. The version is kept in both
 
 ## [Unreleased]
 
+## [0.3.5] - 2026-12-07
+
+### Changed
+
+- Failed downloads are greyed out like downloads whose file was deleted, and show
+  when they started before "Failed" (for example "5 min ago · Failed") instead of
+  only "Failed".
+
 ## [0.3.4] - 2026-12-06
 
 ### Changed
@@ -162,7 +170,8 @@ The first version: a toolbar popup.
 - The keys inside the popup can't be changed yet (a settings page is planned).
 - The toolbar icon is Edge's default letter icon.
 
-[Unreleased]: https://github.com/KaijCH/kakozenchi/compare/v0.3.4...HEAD
+[Unreleased]: https://github.com/KaijCH/kakozenchi/compare/v0.3.5...HEAD
+[0.3.5]: https://github.com/KaijCH/kakozenchi/compare/v0.3.4...v0.3.5
 [0.3.4]: https://github.com/KaijCH/kakozenchi/compare/v0.3.3...v0.3.4
 [0.3.3]: https://github.com/KaijCH/kakozenchi/compare/v0.3.2...v0.3.3
 [0.3.2]: https://github.com/KaijCH/kakozenchi/compare/v0.3.1...v0.3.2

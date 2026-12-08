@@ -59,6 +59,9 @@ describe("timeLabel", () => {
     expect(timeLabel(going, NOW, "smart")).toBe("Downloading 45%");
     const unknownSize = download("a.zip", { state: "in_progress", totalBytes: 0 });
     expect(timeLabel(unknownSize, NOW, "smart")).toBe("Downloading");
+    // A failed download shows when it started, then "Failed"; with no time, just "Failed".
+    const failed = download("a.zip", { state: "interrupted", time: NOW - 5 * 60_000 });
+    expect(timeLabel(failed, NOW, "smart")).toBe("5 min ago · Failed");
     expect(timeLabel(download("a.zip", { state: "interrupted" }), NOW, "smart")).toBe("Failed");
   });
 

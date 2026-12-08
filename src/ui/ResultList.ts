@@ -75,7 +75,8 @@ function tooltip(item: SearchItem, options: RenderOptions): string {
   if (item.kind === "download") {
     if (item.path) lines.push(item.path);
     if (item.url) lines.push(`From: ${item.url}`);
-    if (!item.exists) lines.push("The file has been deleted or moved.");
+    if (item.state === "interrupted") lines.push("The download failed.");
+    else if (!item.exists) lines.push("The file has been deleted or moved.");
   } else if (item.url) {
     lines.push(item.url);
   }
@@ -101,7 +102,10 @@ export function renderRow(
   row.setAttribute("aria-selected", String(selected));
   if (selected) row.classList.add("is-selected");
   if (isActionable(item)) row.classList.add("is-actionable");
-  if (item.kind === "download" && !item.exists) row.classList.add("is-missing");
+  // Missing files and failed downloads are greyed out alike (docs/design.md §3.3).
+  if (item.kind === "download" && (!item.exists || item.state === "interrupted")) {
+    row.classList.add("is-missing");
+  }
   row.title = tooltip(item, options);
 
   const type = document.createElement("span");

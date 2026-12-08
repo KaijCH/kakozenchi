@@ -194,14 +194,19 @@ describe("SearchView", () => {
       expect(afterAction).not.toHaveBeenCalled();
     });
 
-    it("doesn't look clickable, and missing files are dimmed", async () => {
+    it("doesn't look clickable; missing files and failed downloads are dimmed", async () => {
       const { input } = await mount([
         download("abc.zip"),
         download("abc-gone.zip", { exists: false }),
+        download("abc-failed.zip", { state: "interrupted" }),
       ]);
       type(input, "abc");
       expect(rows().some((r) => r.classList.contains("is-actionable"))).toBe(false);
-      expect(rows().filter((r) => r.classList.contains("is-missing"))).toHaveLength(1);
+      const dimmed = rows().filter((r) => r.classList.contains("is-missing"));
+      expect(dimmed.map((r) => r.querySelector(".kz-title")?.textContent)).toEqual([
+        "abc-gone.zip",
+        "abc-failed.zip",
+      ]);
     });
 
     it("has no file-opening API in its stub, and never needs one", () => {

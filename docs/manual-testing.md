@@ -44,7 +44,7 @@ to the manifest, the background script or anything that calls `chrome.*`.
 | 13 | Search `abc-123` with items named `abc.123` or `abc_123` | They match. Open tabs come first, then downloads, favorites and closed tabs; within each, titles containing `abc-123` exactly come first, then newest first. With only a few results, rows keep their normal height and the empty space stays below them |
 | 14 | Look at the second column | Sites' own icons, and file-type icons for downloads (not only plain globes) |
 | 15 | Look at the dim line under each title | Open tab: "Current tab" (the tab showing next to this panel), "Showing in other window" (the tab showing in another window) or a time; closed tab: when it was closed; download: when downloaded; favorite: last opened, or "Added …" |
-| 16 | Search for a deleted download | The row is greyed out |
+| 16 | Search for a deleted download, then for a failed one (cancel a download to make one) | Both rows are greyed out; the failed one's line under the title reads like "5 min ago · Failed" |
 | 17 | Search for something with more than 100 results | A "Show … more" button appears and works |
 
 ### Live updates

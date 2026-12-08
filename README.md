@@ -8,8 +8,16 @@ shows up in one list: switch to the tab, reopen the closed tab, or open the favo
 and the panel stays open for the next search. Everything runs on your computer;
 nothing is sent anywhere.
 
-**Status:** version 0.3.4, in development, not yet in the Microsoft Edge Add-ons
+**Status:** version 0.3.5, in development, not yet in the Microsoft Edge Add-ons
 store. See the [changelog](CHANGELOG.md) for what each version added.
+
+## The name
+
+Kakozenchi is named after the Japanese term **過去全知** (*kako zenchi*): 過去 (*kako*)
+means "the past" and 全知 (*zenchi*) means "omniscience". Together it reads as "past
+omniscience", or "knowing everything about the past", a power often seen in fiction
+and anime. The extension aims for a small, everyday version of it: anything you had
+open, closed, downloaded or saved in Edge is one search away.
 
 ## Features
 
