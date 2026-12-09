@@ -19,7 +19,7 @@ the [README](../README.md); for what changed in each version, see the
   **downloaded files** and **favorites**, in one list. Each row says which of the four
   it is.
 - Act on a result: switch to an open tab, reopen a closed tab, open a favorite in a
-  new tab. **Download results are display-only**: whether the file still exists or
+  new tab. Open tabs can be closed and favorites removed from the list (§3.4). **Download results are display-only**: whether the file still exists or
   was deleted, clicking one does nothing. No file or folder is ever opened (§3.4).
 - Work entirely on the local machine: no network calls, no telemetry.
 - **Every keybinding can be changed at runtime** by the user: none are fixed in code
@@ -54,6 +54,7 @@ APIs. Everything this extension needs is a public, documented API. Edge calls th
 | Reopen a closed tab | `chrome.sessions.restore(sessionId)` | `sessions` |
 | Read download history | `chrome.downloads.search({})` | `downloads` |
 | Read favorites | `chrome.bookmarks.getTree()` | `bookmarks` |
+| Remove a favorite | `chrome.bookmarks.remove(id)` | `bookmarks` |
 | Site icons from Edge's own favicon cache (no website is contacted) | `chrome-extension://<id>/_favicon/?pageUrl=…` | `favicon` |
 | Icons for downloaded files | `chrome.downloads.getFileIcon(id)` | `downloads` |
 | Live updates (side panel) | `tabs.on*`, `sessions.onChanged`, `downloads.on*`, `bookmarks.on*` | (same as above) |
@@ -64,7 +65,8 @@ APIs. Everything this extension needs is a public, documented API. Edge calls th
 At install time, Edge warns that the extension can *"Read your browsing history"*
 (because of `tabs` and `sessions`), *"Manage your downloads"*, and *"Read and change
 your favorites"*. Chromium has no read-only permission for favorites. The extension
-only ever reads them.
+reads them, and changes them only when the user removes one with its trash-can button (§3.4). It
+never adds, edits or moves a favorite.
 
 ### Known platform limits
 
@@ -187,7 +189,7 @@ Steps:
 | Tab | Switch to the tab and focus its window | Close the tab |
 | Closed | Reopen it with `sessions.restore`, which brings back its history and its place among the tabs | |
 | Download | **Nothing** (display only) | None |
-| Favorite | Open it in a new tab | Open it in the current tab |
+| Favorite | Open it in a new tab | Open it in the current tab; remove it from favorites |
 
 **Download results are display-only**, whether the file still exists or was deleted:
 
@@ -204,6 +206,12 @@ Steps:
 
 The side panel stays open after every action, so you can keep searching. Every
 action has a keybinding that can be changed (§6.2).
+
+**Removing a favorite** (decided 2026-12-09) deletes it from Edge's favorites with
+`bookmarks.remove`, using the row's trash-can button (§5.1) or the `favorite.remove` key (§6.2).
+Like closing a tab, it asks nothing first. Unlike a closed tab, a removed favorite
+doesn't come back in the list, which is why `favorite.remove` has no default key. It
+removes only that favorite, never a folder.
 
 **Reopening a tab from a closed window (to verify):** Edge may not be able to restore
 a single tab from inside a closed window with its `sessionId`. If it can't, that
@@ -318,7 +326,8 @@ the item: the result list looks them up when it draws a row (§5.1).
 Results are aligned in columns like a table, but with **no grid lines, borders, row
 stripes or dividers**. Spacing and alignment alone keep the columns readable. The
 columns are the type icon, the site or file icon, and the title with its time on a
-line below it; open-tab rows end with a close button.
+line below it; open-tab rows end with a close button, favorite rows with a remove
+button.
 
 ```text
   ┌────────────────────────────────────────────────────────────────────────┐
@@ -415,6 +424,13 @@ shape.
   switching to it, and the side panel stays open, like `tab.close`
   (§6.2). It is skipped by the Tab key, so the cursor stays in the search box. Its
   column is kept on every row, so all titles wrap at the same width.
+- **Remove button** (added 2026-12-09): favorite rows end with a small trash can
+  (Fluent `Delete`), in the close button's column and with the same behaviour: shown
+  on the hovered or selected row, skipped by the Tab key. Clicking it removes the
+  favorite from Edge (§3.4) without opening it, like `favorite.remove` (§6.2). Its
+  tooltip says "Remove from favourites". It is a trash can rather than a `×` so that
+  removing a favorite, which can't be undone from the panel, doesn't look like closing
+  a tab (decided 2026-12-09, after the first version used the same `×`).
 - **Icon size:** the type icon and the site or file icon are the **same height: 70%
   of one text line** (13 px text on a 1.45 line is 18.9 px, so about 13 px). The size
   is a CSS variable computed from the font size, so it follows it if it changes.
@@ -619,6 +635,7 @@ The extension handles these itself, so they are **fully customizable**:
 | `result.activate` | `Enter` |
 | `result.secondary` | `Ctrl+Enter`: open a favorite in the current tab (does nothing for other types) |
 | `tab.close` | `Ctrl+Shift+Backspace` (not `Ctrl+Backspace`, which deletes a word while typing). The mouse way is the row's `×` button (§5.1) |
+| `favorite.remove` | None: the user can assign one in settings. A removed favorite can't be brought back from the panel, so no key does it by default. The mouse way is the row's trash-can button (§5.1) |
 | `query.focus` | `/` (when the search box does not have focus) |
 | `query.clear` | `Escape` (when the query is not empty). With an empty query, `Escape` does nothing: it never closes the side panel (§5.3) |
 
@@ -810,6 +827,9 @@ they will also show up while building and testing phase 1.
   `downloads.open` permission is not requested (§3.4).
 - **Click actions kept:** open tab → switch to it; closed tab → reopen it;
   favorite → open in a new tab (§3.4).
+- **Removing favorites** (decided 2026-12-09): favorite rows have a trash-can button
+  that removes the favorite, where open tabs have the `×` that closes them. Its key action,
+  `favorite.remove`, has no default key (§3.4, §5.1, §6.2).
 - **Result list:** one list, grouped by source. Each row is Type icon | Icon | Title (at most two
   lines, the whole title in the tooltip) with the time on a line below it, and no
   grid lines (§5.1).

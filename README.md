@@ -8,7 +8,7 @@ shows up in one list: switch to the tab, reopen the closed tab, or open the favo
 and the panel stays open for the next search. Everything runs on your computer;
 nothing is sent anywhere.
 
-**Status:** version 0.3.5, in development, not yet in the Microsoft Edge Add-ons
+**Status:** version 0.3.6, in development, not yet in the Microsoft Edge Add-ons
 store. See the [changelog](CHANGELOG.md) for what each version added.
 
 ## The name
@@ -49,7 +49,8 @@ source:
 3. Click **Load unpacked** and choose the `dist` folder.
 
 Edge will say the extension can read your browsing history, manage your downloads,
-and read and change your favorites. It only reads them; see
+and read and change your favorites. It only reads them, except that it closes a tab or
+removes a favorite when you click that row's button; see
 [Permissions](#permissions-and-privacy).
 
 ## Use
@@ -72,7 +73,7 @@ panel, `/` always brings the cursor back to the search box.
 |---|---|
 | Open tab | Switch to it. The `×` on the row closes it instead |
 | Closed tab | Reopen it |
-| Favorite | Open it in a new tab (`Ctrl+Enter`: in the current tab) |
+| Favorite | Open it in a new tab (`Ctrl+Enter`: in the current tab). The trash-can button on the row removes it from your favorites |
 | Download | Nothing: downloads are shown, never opened |
 
 | Key | Action |
@@ -99,7 +100,7 @@ the key when Kakozenchi was installed: clear it there and assign it to Kakozench
 | `tabs` | Read tab titles; switch to and close tabs |
 | `sessions` | List and reopen recently closed tabs |
 | `downloads` | Read the download list and file icons. The extension can't open files: it doesn't request the permission for that |
-| `bookmarks` | Read favorites. It never changes them |
+| `bookmarks` | Read favorites, and remove one when you click its trash-can button. It never adds or edits them |
 | `favicon` | Show site icons from Edge's own cache, without contacting any website |
 | `storage` | Save your settings. They sync with your Edge account if you've turned on sync |
 | `sidePanel` | Show the search in Edge's side panel |

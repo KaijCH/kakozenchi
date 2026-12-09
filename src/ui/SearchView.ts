@@ -5,7 +5,7 @@ import { search } from "../core/search";
 import type { MatchResult, SearchItem } from "../core/types";
 import type { Settings } from "../settings/schema";
 import type { LoadResult, SourceError } from "../sources";
-import { activate, activateSecondary, closeTab } from "./actions";
+import { activate, activateSecondary, closeTab, removeFavorite } from "./actions";
 import { renderRow, rowId, type RenderOptions } from "./ResultList";
 
 export interface SearchViewOptions {
@@ -234,7 +234,11 @@ export class SearchView {
         return true;
       case "tab.close":
         if (current?.kind !== "tab") return false;
-        void this.closeSelectedTab(current);
+        this.removeItem(current);
+        return true;
+      case "favorite.remove":
+        if (current?.kind !== "favorite") return false;
+        this.removeItem(current);
         return true;
       case "query.focus":
         if (document.activeElement === this.input) return false;
@@ -260,8 +264,8 @@ export class SearchView {
     this.select(index, false);
     this.input.focus();
     if (event.target instanceof Element && event.target.closest(".kz-close")) {
-      // The × closes the tab without switching to it.
-      if (item.kind === "tab") void this.closeSelectedTab(item);
+      // The row's button closes the tab without switching to it, or removes the favorite.
+      this.removeItem(item);
       return;
     }
     // Downloads are display-only: activate() does nothing for them (docs/design.md §3.4).
@@ -278,11 +282,25 @@ export class SearchView {
     }
   }
 
-  private async closeSelectedTab(item: SearchItem & { kind: "tab" }): Promise<void> {
+  /** What the row's button does: close an open tab, or remove a favorite (docs/design.md §3.4). */
+  private removeItem(item: SearchItem): void {
+    if (item.kind === "tab") {
+      void this.removeRow(item, () => closeTab(item), "Couldn't close the tab");
+    } else if (item.kind === "favorite") {
+      void this.removeRow(item, () => removeFavorite(item), "Couldn't remove the favourite");
+    }
+  }
+
+  /** Runs the removal, then drops the row at once, keeping the selection in place. */
+  private async removeRow(
+    item: SearchItem,
+    remove: () => Promise<void>,
+    failure: string,
+  ): Promise<void> {
     try {
-      await closeTab(item);
+      await remove();
     } catch (error) {
-      this.showMessage(`Couldn't close the tab: ${errorMessage(error)}`);
+      this.showMessage(`${failure}: ${errorMessage(error)}`);
       return;
     }
     const keep = this.selected;

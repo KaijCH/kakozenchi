@@ -10,6 +10,14 @@ features are added, the last one for fixes. The version is kept in both
 
 ## [Unreleased]
 
+## [0.3.6] - 2026-12-09
+
+### Added
+
+- Favorite rows have a trash-can button, in the place where open tabs have their `×`,
+  that removes the favorite from Edge. The matching key action, "Remove the selected
+  favourite", has no key until you assign one in settings.
+
 ## [0.3.5] - 2026-12-07
 
 ### Changed
@@ -170,7 +178,8 @@ The first version: a toolbar popup.
 - The keys inside the popup can't be changed yet (a settings page is planned).
 - The toolbar icon is Edge's default letter icon.
 
-[Unreleased]: https://github.com/KaijCH/kakozenchi/compare/v0.3.5...HEAD
+[Unreleased]: https://github.com/KaijCH/kakozenchi/compare/v0.3.6...HEAD
+[0.3.6]: https://github.com/KaijCH/kakozenchi/compare/v0.3.5...v0.3.6
 [0.3.5]: https://github.com/KaijCH/kakozenchi/compare/v0.3.4...v0.3.5
 [0.3.4]: https://github.com/KaijCH/kakozenchi/compare/v0.3.3...v0.3.4
 [0.3.3]: https://github.com/KaijCH/kakozenchi/compare/v0.3.2...v0.3.3

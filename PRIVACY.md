@@ -21,7 +21,7 @@ the matching results in its side panel:
 | Open tabs: titles, addresses, when each was last active | Finding them, switching to them, closing them when you click `×` |
 | Recently closed tabs: titles, addresses, when they were closed | Finding and reopening them |
 | Download history: file names, paths, source addresses, times, file icons | Finding and showing them. Kakozenchi never opens a downloaded file or its folder |
-| Favorites: titles, addresses, when they were added or last opened | Finding and opening them. Kakozenchi never changes your favorites |
+| Favorites: titles, addresses, when they were added or last opened | Finding and opening them, and removing one when you click its trash-can button. Kakozenchi never adds or edits your favorites |
 | Site icons, from Edge's own icon cache | Showing a site's icon next to its result, without contacting the site |
 
 This data is read when needed and kept only in the side panel's memory. It isn't

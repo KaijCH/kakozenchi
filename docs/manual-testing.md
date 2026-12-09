@@ -68,28 +68,29 @@ to the manifest, the background script or anything that calls `chrome.*`.
 | 27 | `Enter` or click on a download, existing and deleted | Nothing happens: no file, no folder |
 | 28 | Hover an open tab and click its `×` | The tab closes; the row disappears |
 | 29 | Select an open tab and press `Ctrl+Shift+Backspace` | Same as #28 |
+| 30 | Hover a favorite and click its trash-can button | The favorite is removed from Edge's favorites (check the Favorites menu); the row disappears and nothing opens |
 
 ### Keys and appearance
 
 | # | Do this | Expected |
 |---|---|---|
-| 30 | `↑` `↓`, `Ctrl+J` `Ctrl+K`, `Ctrl+Home` `Ctrl+End` | The selection moves |
-| 31 | Select a result with the arrow keys, click the panel's empty area below the list, then press `/` | The cursor goes back to the search box; the text is kept |
-| 32 | Switch Edge between Light and Dark (Settings → Appearance) | The panel follows |
+| 31 | `↑` `↓`, `Ctrl+J` `Ctrl+K`, `Ctrl+Home` `Ctrl+End` | The selection moves |
+| 32 | Select a result with the arrow keys, click the panel's empty area below the list, then press `/` | The cursor goes back to the search box; the text is kept |
+| 33 | Switch Edge between Light and Dark (Settings → Appearance) | The panel follows |
 
 ### Settings
 
 | # | Do this | Expected |
 |---|---|---|
-| 33 | Right-click the toolbar icon, choose **Extension options** | The settings page opens in a tab; the panel stays open |
-| 34 | Turn off **Downloads** | Download rows leave the open panel's results at once |
-| 35 | Set the theme to the opposite of Edge's | The settings page and the panel both switch |
-| 36 | Add `Ctrl+N` to **Next result**, then try it in the panel | It moves the selection |
-| 37 | Try to add plain `J` to **Next result** | Refused, with a message saying why |
-| 38 | Look at the **Shortcut to open Kakozenchi** section | It says the shortcut opens the panel or clears an open panel's search, and notes the cursor limitation; there is no setting for what it does to an open panel |
-| 39 | Click **Change in Edge…** | Edge's shortcuts page opens (or the page says how to get there) |
-| 40 | Change the shortcut there, then come back to the settings tab | The new shortcut shows without reloading |
-| 41 | **Reset all settings**, then confirm | Everything is back to the defaults |
+| 34 | Right-click the toolbar icon, choose **Extension options** | The settings page opens in a tab; the panel stays open |
+| 35 | Turn off **Downloads** | Download rows leave the open panel's results at once |
+| 36 | Set the theme to the opposite of Edge's | The settings page and the panel both switch |
+| 37 | Add `Ctrl+N` to **Next result**, then try it in the panel | It moves the selection |
+| 38 | Try to add plain `J` to **Next result** | Refused, with a message saying why |
+| 39 | Look at the **Shortcut to open Kakozenchi** section | It says the shortcut opens the panel or clears an open panel's search, and notes the cursor limitation; there is no setting for what it does to an open panel |
+| 40 | Click **Change in Edge…** | Edge's shortcuts page opens (or the page says how to get there) |
+| 41 | Change the shortcut there, then come back to the settings tab | The new shortcut shows without reloading |
+| 42 | **Reset all settings**, then confirm | Everything is back to the defaults |
 
 ## Recording results
 

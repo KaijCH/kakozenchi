@@ -31,8 +31,8 @@
 
   display: grid;
   /*
-   * Type icon | site/file icon | title, with the time on a line below it | close (tabs
-   * only). One grid, so columns line up across rows.
+   * Type icon | site/file icon | title, with the time on a line below it | × (tabs) or
+   * trash can (favorites). One grid, so columns line up across rows.
    */
   grid-template-columns: var(--kz-icon) var(--kz-icon) minmax(0, 1fr) 20px;
   /*

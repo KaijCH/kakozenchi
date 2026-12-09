@@ -144,6 +144,7 @@ describe("key editor", () => {
     await mount();
     expect(chips("selection.next")).toEqual(["ArrowDown", "Ctrl+J"]);
     expect(chips("tab.close")).toEqual(["Ctrl+Shift+Backspace"]);
+    expect(chips("favorite.remove")).toEqual([]);
     expect(chips("query.clear")).toEqual(["Escape"]);
     expect(document.querySelector('[data-action="ui.close"]')).toBeNull();
     expect(keyRow("selection.next").querySelector<HTMLElement>(".opt-key-reset")?.hidden).toBe(

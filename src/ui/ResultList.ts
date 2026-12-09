@@ -1,10 +1,10 @@
 // Renders results as rows of aligned columns with no lines (docs/design.md §5.1):
 // Type icon | site or file icon | title (highlighted, at most two lines), with the time
-// on a line below it | close (open tabs only). search.css places the cells.
+// on a line below it | × (open tabs) or trash can (favorites). search.css places the cells.
 import { fullTimestamp, timeLabel, type TimeFormat } from "../core/time";
 import type { MatchResult, Range, SearchItem } from "../core/types";
 import { isActionable } from "./actions";
-import { createIcon, TYPE_ICONS } from "./icons";
+import { createIcon, TYPE_ICONS, type IconName } from "./icons";
 
 export interface RenderOptions {
   now: number;
@@ -128,21 +128,24 @@ export function renderRow(
   );
 
   row.append(type, itemIcon(item), title, time);
-  if (item.kind === "tab") row.append(closeButton());
+  if (item.kind === "tab") row.append(removeButton("Close tab", "dismiss"));
+  else if (item.kind === "favorite") row.append(removeButton("Remove from favourites", "delete"));
   return row;
 }
 
 /**
- * The × on open-tab rows. It shows on the hovered or selected row and is left out of
- * Tab-key focus, so the cursor stays in the search box; the keyboard way is `tab.close`.
+ * The button at the end of a row, docs/design.md §5.1: a × on open-tab rows (closes the
+ * tab), a trash can on favorite rows (removes the favorite), so the two can't be confused. It shows on the hovered or selected row and is left out of
+ * Tab-key focus, so the cursor stays in the search box; the keyboard ways are
+ * `tab.close` and `favorite.remove`.
  */
-function closeButton(): HTMLButtonElement {
+function removeButton(label: string, icon: IconName): HTMLButtonElement {
   const button = document.createElement("button");
   button.type = "button";
   button.className = "kz-close";
   button.tabIndex = -1;
-  button.title = "Close tab";
-  button.setAttribute("aria-label", "Close tab");
-  button.append(createIcon("dismiss"));
+  button.title = label;
+  button.setAttribute("aria-label", label);
+  button.append(createIcon(icon));
   return button;
 }

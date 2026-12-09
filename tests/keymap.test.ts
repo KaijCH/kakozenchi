@@ -101,8 +101,12 @@ describe("resolveKeymap", () => {
     expect([...map.values()].flat()).not.toContain("selection.next");
   });
 
-  it("has a default for every action", () => {
-    for (const action of ACTIONS) expect(DEFAULT_KEYMAP[action].length).toBeGreaterThan(0);
+  it("has a default for every action except removing a favorite", () => {
+    // A removed favorite can't be brought back from the panel (docs/design.md §6.2).
+    expect(DEFAULT_KEYMAP["favorite.remove"]).toEqual([]);
+    for (const action of ACTIONS) {
+      if (action !== "favorite.remove") expect(DEFAULT_KEYMAP[action].length).toBeGreaterThan(0);
+    }
   });
 });
 

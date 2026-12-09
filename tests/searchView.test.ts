@@ -21,6 +21,7 @@ function stubChrome() {
     },
     windows: { update: vi.fn(async () => ({})) },
     sessions: { restore: vi.fn(async () => ({})) },
+    bookmarks: { remove: vi.fn(async () => undefined) },
   };
   vi.stubGlobal("chrome", api);
   return api;
@@ -300,7 +301,7 @@ describe("SearchView", () => {
     expect(afterAction).not.toHaveBeenCalled();
   });
 
-  it("has a close button on open-tab rows only, which closes without switching", async () => {
+  it("has a close button on open-tab rows, which closes without switching", async () => {
     const { input, afterAction } = await mount([
       tab("abc 1", { tabId: 5, time: 3 }),
       tab("abc 2", { tabId: 6, time: 2 }),
@@ -316,6 +317,53 @@ describe("SearchView", () => {
     expect(afterAction).not.toHaveBeenCalled();
     expect(rows().map((r) => text(r, "title"))).toEqual(["abc 1", "abc 3"]);
     expect(document.activeElement).toBe(input);
+  });
+
+  it("has a remove button on favorite rows, which removes without opening", async () => {
+    const { input, afterAction } = await mount([
+      favorite("abc 1", { bookmarkId: "b1", time: 3 }),
+      favorite("abc 2", { bookmarkId: "b2", time: 2 }),
+      closedTab("abc 3", { time: 1 }),
+    ]);
+    type(input, "abc");
+    expect(rows().map((r) => r.querySelector(".kz-close") !== null)).toEqual([true, true, false]);
+    expect(rows()[0]?.querySelector(".kz-close")?.getAttribute("aria-label")).toBe(
+      "Remove from favourites",
+    );
+    // A trash can (Fluent delete_16_regular), not the × that closes tabs.
+    expect(rows()[0]?.querySelector(".kz-close path")?.getAttribute("d")).toMatch(/^M7 3H9/);
+
+    rows()[1]?.querySelector<HTMLButtonElement>(".kz-close")?.click();
+    await flush();
+    expect(api.bookmarks.remove).toHaveBeenCalledWith("b2");
+    expect(api.tabs.create).not.toHaveBeenCalled();
+    expect(afterAction).not.toHaveBeenCalled();
+    expect(rows().map((r) => text(r, "title"))).toEqual(["abc 1", "abc 3"]);
+    expect(document.activeElement).toBe(input);
+  });
+
+  it("removes a favorite by key only once the user binds one", async () => {
+    const { view, input } = await mount([favorite("abc", { bookmarkId: "b1" })]);
+    type(input, "abc");
+    press(input, "Backspace", { ctrlKey: true, shiftKey: true }); // tab.close: not a tab
+    await flush();
+    expect(api.bookmarks.remove).not.toHaveBeenCalled();
+
+    view.setSettings({ ...DEFAULT_SETTINGS, keymap: { "favorite.remove": ["Ctrl+Delete"] } });
+    press(input, "Delete", { ctrlKey: true });
+    await flush();
+    expect(api.bookmarks.remove).toHaveBeenCalledWith("b1");
+    expect(rows()).toHaveLength(0);
+  });
+
+  it("shows a message and keeps the row when a favorite can't be removed", async () => {
+    const { input } = await mount([favorite("abc", { bookmarkId: "b1" })]);
+    api.bookmarks.remove.mockRejectedValueOnce(new Error("Can't modify managed bookmarks."));
+    type(input, "abc");
+    rows()[0]?.querySelector<HTMLButtonElement>(".kz-close")?.click();
+    await flush();
+    expect(status()).toMatch(/Couldn't remove the favourite: Can't modify managed bookmarks/);
+    expect(rows()).toHaveLength(1);
   });
 
   it("does not close a tab on plain Ctrl+Backspace (that deletes a word)", async () => {

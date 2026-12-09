@@ -68,3 +68,8 @@ export async function activateSecondary(item: SearchItem): Promise<boolean> {
 export async function closeTab(item: TabItem): Promise<void> {
   await chrome.tabs.remove(item.tabId);
 }
+
+/** Deletes the favorite from Edge (docs/design.md §3.4). Never a folder: items are favorites only. */
+export async function removeFavorite(item: FavoriteItem): Promise<void> {
+  await chrome.bookmarks.remove(item.bookmarkId);
+}

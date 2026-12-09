@@ -10,6 +10,7 @@ export const ACTIONS = [
   "result.activate",
   "result.secondary",
   "tab.close",
+  "favorite.remove",
   "query.focus",
   "query.clear",
 ] as const;
@@ -25,6 +26,7 @@ export const ACTION_INFO: Record<ActionName, { label: string; when?: string }> =
   "result.activate": { label: "Open the selected result" },
   "result.secondary": { label: "Open in the current tab", when: "on a favourite" },
   "tab.close": { label: "Close the selected tab", when: "on an open tab" },
+  "favorite.remove": { label: "Remove the selected favourite", when: "on a favourite" },
   "query.focus": { label: "Go back to the search box", when: "when the cursor is elsewhere" },
   "query.clear": { label: "Clear the search", when: "when there is text" },
 };
@@ -43,6 +45,8 @@ export const DEFAULT_KEYMAP: Record<ActionName, string[]> = {
   "result.activate": ["Enter"],
   "result.secondary": ["Ctrl+Enter"],
   "tab.close": ["Ctrl+Shift+Backspace"],
+  // No default: a removed favorite can't be brought back from the panel (docs/design.md §6.2).
+  "favorite.remove": [],
   "query.focus": ["/"],
   "query.clear": ["Escape"],
 };
