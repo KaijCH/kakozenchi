@@ -134,21 +134,24 @@
       </section>
 
       <section>
-        <h2>Shortcut to open and close Kakozenchi</h2>
+        <h2>Shortcuts to open and close Kakozenchi</h2>
+        <p>They work anywhere in Edge, on the side panel of the window you're in.</p>
         <p>
-          Opens the side panel with an empty search, or closes it if it's open, anywhere in Edge:
-          <kbd class="opt-global"></kbd>
+          Open the side panel with an empty search. If it's already open, the panel briefly closes
+          and reopens, new and empty, with the cursor in its search box:
+          <kbd class="opt-global" data-command="focus-search"></kbd>
         </p>
+        <p>Close the side panel: <kbd class="opt-global" data-command="close-panel"></kbd></p>
         <p class="opt-dim">
-          On opening, it asks Edge to put the cursor in the search box, but Edge often leaves it in
-          the web page. Click into the box, or press <kbd>Ctrl+F6</kbd> and then <kbd>Tab</kbd>. A
-          future version will fix this.
+          Kakozenchi asks Edge to put the cursor in the search box. Edge 159 does when opening the
+          panel; Edge 158 and earlier often left it in the web page. If that happens, click into the
+          box, or press <kbd>Ctrl+F6</kbd> and then <kbd>Tab</kbd>.
         </p>
         <p class="opt-dim opt-global-unset" hidden>
-          No shortcut is set. This happens when another extension already had the key when
-          Kakozenchi was installed.
+          "Not set" means another extension already had that key when Kakozenchi was installed or
+          updated. Choose a key on Edge's shortcuts page.
         </p>
-        <p class="opt-dim">Only Edge can change this shortcut, on its own shortcuts page.</p>
+        <p class="opt-dim">Only Edge can change these shortcuts, on its own shortcuts page.</p>
         <button type="button" class="opt-button opt-change-shortcut">Change in Edge…</button>
         <p class="opt-dim opt-shortcut-fallback" hidden>
           Edge didn't let the extension open that page. Type

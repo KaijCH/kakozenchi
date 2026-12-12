@@ -12,8 +12,8 @@ to the manifest, the background script or anything that calls `chrome.*`.
 2. In `edge://extensions`, load `dist/` with **Load unpacked**, or click **Reload** on
    the Kakozenchi card if it's already loaded. Close and reopen the side panel after
    a reload.
-3. In `edge://extensions/shortcuts`, check that Kakozenchi's command is set to
-   `Ctrl+Shift+F`.
+3. In `edge://extensions/shortcuts`, check that Kakozenchi's two commands are set:
+   open to `Ctrl+Shift+F`, close to `Ctrl+Shift+X`.
 4. Have some test data ready: a few open tabs in two windows, a recently closed tab,
    a closed window, a few favorites, a finished download, and a download whose file
    you deleted.
@@ -24,14 +24,14 @@ to the manifest, the background script or anything that calls `chrome.*`.
 
 | # | Do this | Expected |
 |---|---|---|
-| 1 | Panel closed: click into a web page and press `Ctrl+Shift+F` | The side panel opens with an empty search box. Known limitation (design §5.3): Edge often leaves the cursor in the page. Note how many of about 10 presses put it in the search box, and the Edge version; `Ctrl+F6` then `Tab` should reach the box |
+| 1 | Panel closed: click into a web page and press `Ctrl+Shift+F`, then type | The side panel opens with an empty search box, and the typing goes into it (Edge 159.0.8154.59: every time). Note the Edge version and how many of about 10 presses work; Edge 158 often left the cursor in the page (design §5.3). `Ctrl+F6` then `Tab` should reach the box |
 | 2 | Panel closed: click the toolbar icon | The side panel opens |
-| 3 | Panel open: press `Ctrl+Shift+F`, then press it again | The first press closes the panel; the second opens it with an empty search. If a press does nothing, open the **service worker** link on the extension's card in `edge://extensions` and copy the lines starting with "Kakozenchi:" |
+| 3 | Panel open with some text in the search: click into a web page, press `Ctrl+Shift+F` and type; then press `Ctrl+Shift+X`, then `Ctrl+Shift+F` | The first `Ctrl+Shift+F` briefly closes and reopens the panel (design §5.3): it comes back empty, with the cursor in the search box, so the typing goes there. The panel must end up open, not closed. `Ctrl+Shift+X` closes the panel; `Ctrl+Shift+F` then opens it with an empty search. `Ctrl+Shift+X` with the panel closed does nothing. Note how visible the flicker and the page's jump are. If a press doesn't work, open the **service worker** link on the extension's card in `edge://extensions` and copy the lines starting with "Kakozenchi:" |
 | 4 | Open the panel before typing | Hint text: "Type to search …" |
-| 5 | Open the panel, leave Edge alone for 2 minutes (the extension's background script goes to sleep), then press `Ctrl+Shift+F` | The panel closes, as in #3 |
+| 5 | Open the panel, leave Edge alone for 2 minutes (the extension's background script goes to sleep), then press `Ctrl+Shift+X` | The panel closes, as in #3 |
 | 6 | Type something, click into the page, then click into the search box | The text is kept |
 | 7 | Press `Esc` with text, then `Esc` again on the empty box | First clears the text; the second does nothing, and the panel stays open |
-| 8 | Open the panel in two windows, press `Ctrl+Shift+F` in one | Only that window's panel closes; pressing again there opens it |
+| 8 | Open the panel in two windows, press `Ctrl+Shift+X` in one | Only that window's panel closes; `Ctrl+Shift+F` there opens it again |
 | 9 | Drag the panel's edge to a new width, close the panel, open it again | Note whether Edge kept the width |
 | 10 | Make the panel as narrow as Edge allows | Titles wrap to at most two lines, longer ones end with "…", and hovering a row shows the whole title; each time is on one line under its title; nothing overlaps |
 | 11 | Look at the icons left of each title | The type icon and the site icon look the same height, about 70% of a text line, and sharp |
@@ -87,9 +87,9 @@ to the manifest, the background script or anything that calls `chrome.*`.
 | 36 | Set the theme to the opposite of Edge's | The settings page and the panel both switch |
 | 37 | Add `Ctrl+N` to **Next result**, then try it in the panel | It moves the selection |
 | 38 | Try to add plain `J` to **Next result** | Refused, with a message saying why |
-| 39 | Look at the **Shortcut to open and close Kakozenchi** section | It says the shortcut opens the panel or closes it if open, and notes the cursor limitation |
+| 39 | Look at the **Shortcuts to open and close Kakozenchi** section | It shows `Ctrl+Shift+F` to open (or refocus) and `Ctrl+Shift+X` to close, and says what to do if Edge leaves the cursor in the page |
 | 40 | Click **Change in Edge…** | Edge's shortcuts page opens (or the page says how to get there) |
-| 41 | Change the shortcut there, then come back to the settings tab | The new shortcut shows without reloading |
+| 41 | Change either shortcut there, then come back to the settings tab | The new shortcut shows without reloading |
 | 42 | **Reset all settings**, then confirm | Everything is back to the defaults |
 
 ## Recording results

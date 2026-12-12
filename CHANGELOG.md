@@ -14,11 +14,28 @@ features are added, the last one for fixes. The version is kept in both
 
 ### Changed
 
-- `Ctrl+Shift+F` now **opens and closes** the side panel: it opens the panel if it is
-  closed in that window, and closes it if it is open, instead of clearing an open
-  panel's search. Each opening starts with an empty search. Tested in Edge
-  159.0.8154.59: it works even when the cursor is outside the panel, and each window
-  opens and closes only its own panel. Older versions of Edge weren't tested.
+- New shortcut **`Ctrl+Shift+X` closes the side panel** of the window you're in, even
+  when the cursor is in a web page. `Ctrl+Shift+F` still opens it. Both keys can be
+  changed on Edge's shortcuts page, and the settings page now shows both. If you're
+  updating and `Ctrl+Shift+X` shows *Not set*, assign it there.
+- `Ctrl+Shift+F` on an open panel **reopens it new and empty, with the cursor in the
+  search box**, wherever the cursor was before. (Versions 0.3.4 to 0.3.6 cleared the
+  search but couldn't move the cursor in.) Tested in Edge 159.0.8154.59.
+  - **Why it closes and reopens the panel:** Edge moves the cursor into the side
+    panel only when it shows the panel. It ignores a panel that asks for the cursor
+    while already on screen. Two gentler ways were tried in Edge 159.0.8154.59, and
+    neither moved the cursor: asking the open panel to focus its search box, and
+    reloading the panel in place, which would have avoided the flicker. Closing and
+    reopening is the only way found that works.
+- Opening the panel puts the cursor in the search box: tested in Edge 159.0.8154.59,
+  where it worked every time, also from a web page. Edge 158 often left the cursor in
+  the page; that was an Edge limitation, not a change in Kakozenchi.
+
+### Known limitations
+
+- Reopening with `Ctrl+Shift+F` makes the panel flicker, and the web page beside it
+  resizes twice, which heavy pages may show as a jump. It happens on every press,
+  also when the cursor is already in the panel.
 
 ## [0.3.6] - 2026-12-09
 

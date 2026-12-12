@@ -30,12 +30,9 @@ afterEach(() => {
   delete document.documentElement.dataset.theme;
 });
 
-/** When the panel's page started, in these tests. */
-const STARTED_AT = 1_000_000;
-
 async function mount(items: SearchItem[], settings: Partial<Settings> = {}) {
   document.body.innerHTML = body;
-  let messageListener: (message: unknown, respond: (reply: unknown) => void) => void = () => {};
+  let messageListener: (message: unknown) => void = () => {};
   let settingsListener: (s: Settings) => void = () => {};
   const watchers: Array<{ sources: SourceSettings; onChange: () => void; stop: () => void }> = [];
   const deps = {
@@ -48,12 +45,8 @@ async function mount(items: SearchItem[], settings: Partial<Settings> = {}) {
       return stop;
     }),
     windowId: vi.fn(async () => 7),
-    onMessage: vi.fn(
-      (l: (message: unknown, respond: (reply: unknown) => void) => void) =>
-        void (messageListener = l),
-    ),
+    onMessage: vi.fn((l: (message: unknown) => void) => void (messageListener = l)),
     closeSelf: vi.fn(),
-    startedAt: STARTED_AT,
   } satisfies PanelDeps;
   const view = await startPanel(document.getElementById("app") as HTMLElement, deps);
   await flush();
@@ -68,12 +61,8 @@ async function mount(items: SearchItem[], settings: Partial<Settings> = {}) {
     input,
     type,
     watchers,
-    /** Sends a message as the service worker would; returns the panel's reply, if any. */
-    send: (message: unknown) => {
-      const replies: unknown[] = [];
-      messageListener(message, (reply) => replies.push(reply));
-      return replies;
-    },
+    /** Sends a message as the service worker would. */
+    send: (message: unknown) => messageListener(message),
     changeSettings: (s: Settings) => settingsListener(s),
   };
 }
@@ -86,23 +75,7 @@ describe("side panel", () => {
     expect(document.activeElement).toBe(input);
   });
 
-  describe("Ctrl+Shift+F (docs/design.md §5.3)", () => {
-    const toggle = (pressedAt: number, windowId = 7) => ({
-      type: "toggle-panel",
-      windowId,
-      pressedAt,
-    });
-
-    it("answers 'was open' when the key was pressed after the panel started", async () => {
-      const { send } = await mount([tab("abc")]);
-      expect(send(toggle(STARTED_AT + 5_000))).toEqual([{ wasOpen: true }]);
-    });
-
-    it("answers 'was not open' when this press is what opened the panel", async () => {
-      const { send } = await mount([tab("abc")]);
-      expect(send(toggle(STARTED_AT - 50))).toEqual([{ wasOpen: false }]);
-    });
-
+  describe("Ctrl+Shift+X (docs/design.md §5.3)", () => {
     it("closes itself when asked, only for its own window", async () => {
       const { deps, send } = await mount([tab("abc")]);
       send({ type: "close-panel", windowId: 8 });
@@ -111,12 +84,13 @@ describe("side panel", () => {
       expect(deps.closeSelf).toHaveBeenCalledOnce();
     });
 
-    it("ignores another window's shortcut, other messages, and keeps the search", async () => {
+    it("ignores other messages, and keeps the search", async () => {
       const { deps, input, type, send } = await mount([tab("abc")]);
       type("abc");
-      expect(send(toggle(STARTED_AT + 5_000, 8))).toEqual([]);
-      expect(send({ type: "something-else", windowId: 7 })).toEqual([]);
-      expect(send("toggle-panel")).toEqual([]);
+      send({ type: "something-else", windowId: 7 });
+      send({ type: "toggle-panel", windowId: 7, pressedAt: 1 }); // the dropped one-key toggle
+      send({ type: "focus-search", windowId: 7 }); // the dropped refocus message
+      send("close-panel");
       expect(deps.closeSelf).not.toHaveBeenCalled();
       expect(input.value).toBe("abc");
     });

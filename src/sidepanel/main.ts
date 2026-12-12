@@ -12,8 +12,8 @@ void startPanel(root, {
   watchSources,
   windowId: async () => (await chrome.windows.getCurrent()).id,
   onMessage: (listener) =>
-    chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
-      listener(message, sendResponse);
+    chrome.runtime.onMessage.addListener((message) => {
+      listener(message);
     }),
   closeSelf: () => window.close(),
 });

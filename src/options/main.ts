@@ -12,9 +12,9 @@ const page = new OptionsPage(root, {
   save: saveSettings,
   reset: resetSettings,
   watch: (listener) => void watchSettings(listener),
-  globalShortcut: async () => {
+  globalShortcuts: async () => {
     const commands = await chrome.commands.getAll();
-    return commands.find((c) => c.name === "focus-search")?.shortcut ?? "";
+    return Object.fromEntries(commands.map((c) => [c.name ?? "", c.shortcut ?? ""]));
   },
   openShortcutsPage: async () => {
     await chrome.tabs.create({ url: `${browserScheme}://extensions/shortcuts` });

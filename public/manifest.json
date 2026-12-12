@@ -13,7 +13,11 @@
   "commands": {
     "focus-search": {
       "suggested_key": { "default": "Ctrl+Shift+F" },
-      "description": "Open or close the Kakozenchi side panel"
+      "description": "Open the Kakozenchi side panel, or focus its search box"
+    },
+    "close-panel": {
+      "suggested_key": { "default": "Ctrl+Shift+X" },
+      "description": "Close the Kakozenchi side panel"
     }
   }
 }

@@ -1,6 +1,6 @@
 // The service worker and live updates, with Edge's events replaced by fakes.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { isClosePanel, isTogglePanel } from "../src/background/messages";
+import { isClosePanel } from "../src/background/messages";
 import { DEFAULT_SETTINGS } from "../src/settings/defaults";
 import { watchSources } from "../src/sources";
 
@@ -93,7 +93,7 @@ describe("watchSources (live updates)", () => {
   });
 });
 
-describe("service worker: Ctrl+Shift+F opens the panel, or closes it if open (§5.3)", () => {
+describe("service worker: Ctrl+Shift+F opens the panel, Ctrl+Shift+X closes it (§5.3)", () => {
   const NO_RECEIVER = new Error("Could not establish connection. Receiving end does not exist.");
 
   beforeEach(() => {
@@ -128,48 +128,68 @@ describe("service worker: Ctrl+Shift+F opens the panel, or closes it if open (§
     expect(api.sidePanel.setPanelBehavior).toHaveBeenCalledWith({ openPanelOnActionClick: true });
   });
 
-  it("opens the panel at once, then asks that window's panel whether it was open", async () => {
+  it("Ctrl+Shift+F closes, then opens that window's panel, both at once", async () => {
     const { api, press } = await load();
-    const before = Date.now();
     press("focus-search", { windowId: 4 });
     // Called synchronously, while the shortcut still counts as a user action.
+    expect(api.sidePanel.close).toHaveBeenCalledWith({ windowId: 4 });
     expect(api.sidePanel.open).toHaveBeenCalledWith({ windowId: 4 });
-    const ask = api.runtime.sendMessage.mock.calls[0]?.[0];
-    expect(isTogglePanel(ask)).toBe(true);
-    expect(ask).toMatchObject({ type: "toggle-panel", windowId: 4 });
-    expect((ask as { pressedAt: number }).pressedAt).toBeGreaterThanOrEqual(before);
+    const closedFirst =
+      (api.sidePanel.close.mock.invocationCallOrder[0] ?? 0) <
+      (api.sidePanel.open.mock.invocationCallOrder[0] ?? 0);
+    expect(closedFirst).toBe(true);
+    await flush();
+    expect(api.runtime.sendMessage).not.toHaveBeenCalled();
   });
 
-  it("closes the panel with sidePanel.close() when it answers 'was open'", async () => {
+  it("still opens the panel in an Edge without sidePanel.close()", async () => {
     const { api, press } = await load();
-    api.runtime.sendMessage.mockResolvedValueOnce({ wasOpen: true });
+    (api.sidePanel as { close?: unknown }).close = undefined;
+    press("focus-search", { windowId: 4 });
+    expect(api.sidePanel.open).toHaveBeenCalledWith({ windowId: 4 });
+  });
+
+  it("doesn't warn when Ctrl+Shift+F finds no panel to close", async () => {
+    const { api, press } = await load();
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    api.sidePanel.close.mockRejectedValueOnce(new Error("No side panel is open"));
     press("focus-search", { windowId: 4 });
     await flush();
+    expect(api.sidePanel.open).toHaveBeenCalledWith({ windowId: 4 });
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  it("Ctrl+Shift+X closes that window's panel at once with sidePanel.close()", async () => {
+    const { api, press } = await load();
+    press("close-panel", { windowId: 4 });
     expect(api.sidePanel.close).toHaveBeenCalledWith({ windowId: 4 });
-    expect(api.runtime.sendMessage).toHaveBeenCalledOnce();
+    await flush();
+    expect(api.sidePanel.open).not.toHaveBeenCalled();
+    expect(api.runtime.sendMessage).not.toHaveBeenCalled();
   });
 
   it("asks the panel to close itself if sidePanel.close() fails", async () => {
     const { api, press } = await load();
-    api.runtime.sendMessage.mockResolvedValueOnce({ wasOpen: true });
     api.sidePanel.close.mockRejectedValueOnce(new Error("not supported"));
-    press("focus-search", { windowId: 4 });
+    press("close-panel", { windowId: 4 });
     await flush();
-    const closeSelf = api.runtime.sendMessage.mock.calls[1]?.[0];
-    expect(isClosePanel(closeSelf)).toBe(true);
-    expect(closeSelf).toEqual({ type: "close-panel", windowId: 4 });
+    const message = api.runtime.sendMessage.mock.calls[0]?.[0];
+    expect(isClosePanel(message)).toBe(true);
+    expect(message).toEqual({ type: "close-panel", windowId: 4 });
   });
 
-  it("leaves a panel open that this press opened", async () => {
+  it("doesn't warn when no panel is open, or the panel closes before answering", async () => {
     const { api, press } = await load();
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-    // The panel answers "no", or is still loading and nobody answers.
-    api.runtime.sendMessage.mockResolvedValueOnce({ wasOpen: false });
-    press("focus-search", { windowId: 4 });
+    api.sidePanel.close.mockRejectedValue(new Error("No side panel is open"));
     api.runtime.sendMessage.mockRejectedValueOnce(NO_RECEIVER);
-    press("focus-search", { windowId: 5 });
+    press("close-panel", { windowId: 4 });
+    api.runtime.sendMessage.mockRejectedValueOnce(
+      new Error("The message port closed before a response was received."),
+    );
+    press("close-panel", { windowId: 5 });
     await flush();
-    expect(api.sidePanel.close).not.toHaveBeenCalled();
+    expect(api.runtime.sendMessage).toHaveBeenCalledTimes(2);
     expect(warn).not.toHaveBeenCalled();
   });
 
@@ -178,7 +198,9 @@ describe("service worker: Ctrl+Shift+F opens the panel, or closes it if open (§
     vi.spyOn(console, "warn").mockImplementation(() => {});
     press("something-else", { windowId: 4 });
     press("focus-search", undefined);
+    press("close-panel", undefined);
     expect(api.sidePanel.open).not.toHaveBeenCalled();
+    expect(api.sidePanel.close).not.toHaveBeenCalled();
     expect(api.runtime.sendMessage).not.toHaveBeenCalled();
   });
 

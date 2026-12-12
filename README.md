@@ -32,7 +32,8 @@ open, closed, downloaded or saved in Edge is one search away.
 - **Stays open, stays current.** The side panel keeps your search while you work, and
   the list updates as tabs open and close or downloads finish.
 - **Keyboard first.** `Ctrl+Shift+F` opens the panel with an empty search box from
-  anywhere in Edge, and closes it again; every key inside the panel can be changed.
+  anywhere in Edge, and `Ctrl+Shift+X` closes it; every key inside the panel can be
+  changed.
 - **Settings** for sources, matching, theme, time format and keys, saved with your
   Edge account.
 - **Follows Edge's light or dark appearance.**
@@ -55,17 +56,20 @@ removes a favorite when you click that row's button; see
 ## Use
 
 Press `Ctrl+Shift+F`, or click the Kakozenchi icon in the toolbar: the side panel
-opens with an empty search box. Start typing (see the limitation below).
+opens with an empty search box, and the cursor in it. Start typing.
 
-Press `Ctrl+Shift+F` again to close the panel; Edge's close button on the panel
-works too. `Esc` never closes it: it clears the search. While the panel is open, your
-search stays as it is when you switch tabs or open a result.
+If the panel is already open, `Ctrl+Shift+F` gives you a new, empty panel with the
+cursor in the search box. To do that, Kakozenchi briefly closes and reopens the panel,
+because Edge only moves the cursor into a panel when it opens it: the panel flickers,
+and the page beside it may jump. Press `Ctrl+Shift+X` to close the panel; Edge's close button
+on the panel works too. `Esc` never closes it: it clears the search. While the panel
+is open, your search stays as it is when you switch tabs or open a result.
 
-**Known limitation:** Kakozenchi asks Edge to put the cursor in the search box, but
-Edge often leaves it in the web page you were on. This is an Edge limitation, and a
-future version will resolve it. Until then, click into the box, or press `Ctrl+F6`
-(Edge's key to move between the page and the side panel) and then `Tab`. Inside the
-panel, `/` always brings the cursor back to the search box.
+**If the cursor stays in the web page:** Kakozenchi asks Edge to put it in the search
+box. Edge 159 does when opening the panel, but Edge 158 and earlier often left it in
+the page. Click into the box, or press `Ctrl+F6` (Edge's key to move between the page
+and the side panel) and then `Tab`. Inside the panel, `/` always brings the cursor
+back to the search box.
 
 | Result | `Enter` or click |
 |---|---|
@@ -86,10 +90,11 @@ panel, `/` always brings the cursor back to the search box.
 Extensions menu) and choose **Extension options**. Everything above can be changed
 there, including every key, and changes are saved at once.
 
-**Changing `Ctrl+Shift+F`:** only Edge can change it. The settings page shows the
-current shortcut and has a button to Edge's shortcuts page
-(`edge://extensions/shortcuts`). If it shows *Not set*, another extension already had
-the key when Kakozenchi was installed: clear it there and assign it to Kakozenchi.
+**Changing `Ctrl+Shift+F` or `Ctrl+Shift+X`:** only Edge can change them. The
+settings page shows both shortcuts and has a button to Edge's shortcuts page
+(`edge://extensions/shortcuts`). If one shows *Not set*, another extension already had
+the key when Kakozenchi was installed or updated: clear it there and assign it to
+Kakozenchi.
 
 ## Permissions and privacy
 
