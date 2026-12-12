@@ -1,7 +1,8 @@
 // The side panel (docs/design.md §4.2, §5.3): the search view, kept up to date while
-// the panel is open, and cleared and refocused by Ctrl+Shift+F. What touches Edge is
-// passed in (PanelDeps), so tests can run the panel with fakes.
-import { isFocusSearch } from "../background/messages";
+// the panel is open. For Ctrl+Shift+F it tells the service worker whether it was already
+// open, so the shortcut can close it. What touches Edge is passed in (PanelDeps), so
+// tests can run the panel with fakes.
+import { isClosePanel, isTogglePanel, type TogglePanelReply } from "../background/messages";
 import type { Settings, SourceSettings } from "../settings/schema";
 import type { LoadResult } from "../sources";
 import { SearchView } from "../ui/SearchView";
@@ -15,11 +16,17 @@ export interface PanelDeps {
   watchSources(sources: SourceSettings, onChange: () => void): () => void;
   /** The id of the Edge window this panel belongs to. */
   windowId(): Promise<number | undefined>;
-  onMessage(listener: (message: unknown) => void): void;
+  /** Messages from the service worker; `respond` answers the sender. */
+  onMessage(listener: (message: unknown, respond: (reply: unknown) => void) => void): void;
+  /** Closes the panel from inside (window.close()). */
+  closeSelf(): void;
+  /** When this panel's page started (performance.timeOrigin); tests pass their own. */
+  startedAt?: number;
   now?: () => number;
 }
 
 export async function startPanel(root: HTMLElement, deps: PanelDeps): Promise<SearchView> {
+  const startedAt = deps.startedAt ?? performance.timeOrigin;
   const input = root.querySelector<HTMLInputElement>("input.kz-search");
   // Ask for the cursor first, so nothing typed while settings load (a few
   // milliseconds) is lost. Edge doesn't always grant it (§5.3).
@@ -42,14 +49,19 @@ export async function startPanel(root: HTMLElement, deps: PanelDeps): Promise<Se
     ...(windowId !== undefined ? { windowId } : {}),
   });
 
-  // Ctrl+Shift+F with the panel already open: the service worker asks this window's
-  // panel to clear the search and take the cursor. Every window has its own panel; only
-  // this window's reacts. Edge often keeps the cursor in the page anyway (§5.3).
-  deps.onMessage((message) => {
-    if (!isFocusSearch(message)) return;
-    if (windowId !== undefined && message.windowId !== windowId) return;
-    window.focus();
-    view.refocus();
+  // Ctrl+Shift+F (§5.3): the service worker asks this window's panel whether it was
+  // already open when the key was pressed. A panel started before the key press was
+  // open, so the shortcut closes it; one started after was opened by that press. Every
+  // window has its own panel; only this window's answers (a panel that couldn't look up
+  // its window never does).
+  const isMine = (id: number) => id === windowId;
+  deps.onMessage((message, respond) => {
+    if (isTogglePanel(message) && isMine(message.windowId)) {
+      const reply: TogglePanelReply = { wasOpen: startedAt < message.pressedAt };
+      respond(reply);
+    } else if (isClosePanel(message) && isMine(message.windowId)) {
+      deps.closeSelf();
+    }
   });
 
   // Live updates while the panel is open.

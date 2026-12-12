@@ -10,6 +10,16 @@ features are added, the last one for fixes. The version is kept in both
 
 ## [Unreleased]
 
+## [0.3.7] - 2026-12-12
+
+### Changed
+
+- `Ctrl+Shift+F` now **opens and closes** the side panel: it opens the panel if it is
+  closed in that window, and closes it if it is open, instead of clearing an open
+  panel's search. Each opening starts with an empty search. Tested in Edge
+  159.0.8154.59: it works even when the cursor is outside the panel, and each window
+  opens and closes only its own panel. Older versions of Edge weren't tested.
+
 ## [0.3.6] - 2026-12-09
 
 ### Added
@@ -178,7 +188,8 @@ The first version: a toolbar popup.
 - The keys inside the popup can't be changed yet (a settings page is planned).
 - The toolbar icon is Edge's default letter icon.
 
-[Unreleased]: https://github.com/KaijCH/kakozenchi/compare/v0.3.6...HEAD
+[Unreleased]: https://github.com/KaijCH/kakozenchi/compare/v0.3.7...HEAD
+[0.3.7]: https://github.com/KaijCH/kakozenchi/compare/v0.3.6...v0.3.7
 [0.3.6]: https://github.com/KaijCH/kakozenchi/compare/v0.3.5...v0.3.6
 [0.3.5]: https://github.com/KaijCH/kakozenchi/compare/v0.3.4...v0.3.5
 [0.3.4]: https://github.com/KaijCH/kakozenchi/compare/v0.3.3...v0.3.4

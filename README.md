@@ -8,7 +8,7 @@ shows up in one list: switch to the tab, reopen the closed tab, or open the favo
 and the panel stays open for the next search. Everything runs on your computer;
 nothing is sent anywhere.
 
-**Status:** version 0.3.6, in development, not yet in the Microsoft Edge Add-ons
+**Status:** version 0.3.7, in development, not yet in the Microsoft Edge Add-ons
 store. See the [changelog](CHANGELOG.md) for what each version added.
 
 ## The name
@@ -32,8 +32,7 @@ open, closed, downloaded or saved in Edge is one search away.
 - **Stays open, stays current.** The side panel keeps your search while you work, and
   the list updates as tabs open and close or downloads finish.
 - **Keyboard first.** `Ctrl+Shift+F` opens the panel with an empty search box from
-  anywhere in Edge, or clears the search if the panel is already open; every key
-  inside the panel can be changed.
+  anywhere in Edge, and closes it again; every key inside the panel can be changed.
 - **Settings** for sources, matching, theme, time format and keys, saved with your
   Edge account.
 - **Follows Edge's light or dark appearance.**
@@ -58,10 +57,9 @@ removes a favorite when you click that row's button; see
 Press `Ctrl+Shift+F`, or click the Kakozenchi icon in the toolbar: the side panel
 opens with an empty search box. Start typing (see the limitation below).
 
-With the panel already open, `Ctrl+Shift+F` clears the current search and puts the
-cursor back in the search box, ready for a new search. Close the panel with Edge's
-close button on it. `Esc` never closes it: it clears the search. While the panel is
-open, your search stays as it is when you switch tabs or open a result.
+Press `Ctrl+Shift+F` again to close the panel; Edge's close button on the panel
+works too. `Esc` never closes it: it clears the search. While the panel is open, your
+search stays as it is when you switch tabs or open a result.
 
 **Known limitation:** Kakozenchi asks Edge to put the cursor in the search box, but
 Edge often leaves it in the web page you were on. This is an Edge limitation, and a
