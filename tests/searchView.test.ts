@@ -230,17 +230,7 @@ describe("SearchView", () => {
     expect(document.activeElement).toBe(input);
   });
 
-  it("Ctrl+Shift+F refocus clears the search and puts the cursor in it (§5.3)", async () => {
-    const { view, input } = await mount([tab("abc")]);
-    type(input, "abc");
-    input.blur();
-    view.refocus();
-    expect(input.value).toBe("");
-    expect(rows()).toHaveLength(0);
-    expect(document.activeElement).toBe(input);
-  });
-
-  it("keeps the search text otherwise: '/', clicks and keys don't clear it (§5.3)", async () => {
+  it("keeps the search text: '/', clicks and keys don't clear it (§5.3)", async () => {
     const { input } = await mount([tab("abc")]);
     type(input, "abc");
     rows()[0]?.click(); // a click on a row puts the cursor back in the box

@@ -14,8 +14,8 @@ export interface OptionsDeps {
   reset(): Promise<void>;
   /** Calls back when settings change elsewhere (another window). */
   watch(listener: (settings: Settings) => void): void;
-  /** The current global shortcut for focus-search, or "" when none is set. */
-  globalShortcut(): Promise<string>;
+  /** The current global shortcut of each command, by command name; "" when none is set. */
+  globalShortcuts(): Promise<Record<string, string>>;
   /** Opens Edge's shortcuts page; rejects if Edge doesn't allow it. */
   openShortcutsPage(): Promise<void>;
   confirm(message: string): boolean;
@@ -81,15 +81,15 @@ export class OptionsPage {
   async start(): Promise<void> {
     this.settings = await this.deps.load();
     this.render();
-    void this.showShortcut();
+    void this.showShortcuts();
     this.deps.watch((settings) => {
       this.settings = settings;
       this.render();
     });
     // Coming back from Edge's shortcuts page: show the new shortcut.
-    window.addEventListener("focus", () => void this.showShortcut());
+    window.addEventListener("focus", () => void this.showShortcuts());
     document.addEventListener("visibilitychange", () => {
-      if (document.visibilityState === "visible") void this.showShortcut();
+      if (document.visibilityState === "visible") void this.showShortcuts();
     });
   }
 
@@ -173,12 +173,16 @@ export class OptionsPage {
 
   // ---- the global shortcut ----------------------------------------------------------
 
-  private async showShortcut(): Promise<void> {
-    const shortcut = await this.deps.globalShortcut().catch(() => "");
-    const kbd = this.part(".opt-global");
-    kbd.textContent = shortcut || "Not set";
-    kbd.classList.toggle("is-unset", !shortcut);
-    this.part(".opt-global-unset").hidden = Boolean(shortcut);
+  private async showShortcuts(): Promise<void> {
+    const shortcuts = await this.deps.globalShortcuts().catch((): Record<string, string> => ({}));
+    let anyUnset = false;
+    for (const kbd of this.root.querySelectorAll<HTMLElement>(".opt-global")) {
+      const shortcut = shortcuts[kbd.dataset.command ?? ""] ?? "";
+      kbd.textContent = shortcut || "Not set";
+      kbd.classList.toggle("is-unset", !shortcut);
+      if (!shortcut) anyUnset = true;
+    }
+    this.part(".opt-global-unset").hidden = !anyUnset;
   }
 
   private async openShortcuts(): Promise<void> {

@@ -1,12 +1,15 @@
-// Messages from the service worker to the side panel (docs/design.md §5.3).
+// Messages between the service worker and the side panel (docs/design.md §5.3).
 
-/** Sent by Ctrl+Shift+F after opening the panel of window `windowId`. */
-export interface FocusSearchMessage {
-  type: "focus-search";
+/**
+ * Asks the panel of window `windowId` to close itself, sent by Ctrl+Shift+X when
+ * sidePanel.close() fails. A panel that isn't running can't receive it.
+ */
+export interface ClosePanelMessage {
+  type: "close-panel";
   windowId: number;
 }
 
-export function isFocusSearch(message: unknown): message is FocusSearchMessage {
-  const m = message as Partial<FocusSearchMessage> | null;
-  return m?.type === "focus-search" && typeof m.windowId === "number";
+export function isClosePanel(message: unknown): message is ClosePanelMessage {
+  const m = message as Partial<ClosePanelMessage> | null;
+  return m?.type === "close-panel" && typeof m.windowId === "number";
 }

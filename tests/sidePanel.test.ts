@@ -46,6 +46,7 @@ async function mount(items: SearchItem[], settings: Partial<Settings> = {}) {
     }),
     windowId: vi.fn(async () => 7),
     onMessage: vi.fn((l: (message: unknown) => void) => void (messageListener = l)),
+    closeSelf: vi.fn(),
   } satisfies PanelDeps;
   const view = await startPanel(document.getElementById("app") as HTMLElement, deps);
   await flush();
@@ -60,6 +61,7 @@ async function mount(items: SearchItem[], settings: Partial<Settings> = {}) {
     input,
     type,
     watchers,
+    /** Sends a message as the service worker would. */
     send: (message: unknown) => messageListener(message),
     changeSettings: (s: Settings) => settingsListener(s),
   };
@@ -73,22 +75,25 @@ describe("side panel", () => {
     expect(document.activeElement).toBe(input);
   });
 
-  it("Ctrl+Shift+F in this window clears the old search and focuses it", async () => {
-    const { input, type, send } = await mount([tab("abc")]);
-    type("abc");
-    input.blur();
-    send({ type: "focus-search", windowId: 7 });
-    expect(input.value).toBe("");
-    expect(document.activeElement).toBe(input);
-  });
+  describe("Ctrl+Shift+X (docs/design.md §5.3)", () => {
+    it("closes itself when asked, only for its own window", async () => {
+      const { deps, send } = await mount([tab("abc")]);
+      send({ type: "close-panel", windowId: 8 });
+      expect(deps.closeSelf).not.toHaveBeenCalled();
+      send({ type: "close-panel", windowId: 7 });
+      expect(deps.closeSelf).toHaveBeenCalledOnce();
+    });
 
-  it("ignores Ctrl+Shift+F meant for another window's panel, and other messages", async () => {
-    const { input, type, send } = await mount([tab("abc")]);
-    type("abc");
-    send({ type: "focus-search", windowId: 8 });
-    send({ type: "something-else", windowId: 7 });
-    send("focus-search");
-    expect(input.value).toBe("abc");
+    it("ignores other messages, and keeps the search", async () => {
+      const { deps, input, type, send } = await mount([tab("abc")]);
+      type("abc");
+      send({ type: "something-else", windowId: 7 });
+      send({ type: "toggle-panel", windowId: 7, pressedAt: 1 }); // the dropped one-key toggle
+      send({ type: "focus-search", windowId: 7 }); // the dropped refocus message
+      send("close-panel");
+      expect(deps.closeSelf).not.toHaveBeenCalled();
+      expect(input.value).toBe("abc");
+    });
   });
 
   it("searches again when a source changes, keeping the query", async () => {

@@ -90,16 +90,6 @@ export class SearchView {
     this.update();
   }
 
-  /**
-   * What Ctrl+Shift+F does to an open panel (docs/design.md §5.3): clear the search and
-   * ask for the cursor. This is the only path that clears on refocus: clicking into the
-   * search box, `/` and other keys keep the text.
-   */
-  refocus(): void {
-    if (this.input.value !== "") this.clear();
-    this.input.focus();
-  }
-
   // ---- searching ------------------------------------------------------------------
 
   /** Searches again. With `keepPlace`, keeps the selected row and the rows shown. */

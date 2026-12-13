@@ -1,7 +1,8 @@
 // The side panel (docs/design.md §4.2, §5.3): the search view, kept up to date while
-// the panel is open, and cleared and refocused by Ctrl+Shift+F. What touches Edge is
-// passed in (PanelDeps), so tests can run the panel with fakes.
-import { isFocusSearch } from "../background/messages";
+// the panel is open. It closes itself when Ctrl+Shift+X can't close it from the service
+// worker. What touches Edge is passed in (PanelDeps), so tests can run the panel with
+// fakes.
+import { isClosePanel } from "../background/messages";
 import type { Settings, SourceSettings } from "../settings/schema";
 import type { LoadResult } from "../sources";
 import { SearchView } from "../ui/SearchView";
@@ -15,7 +16,10 @@ export interface PanelDeps {
   watchSources(sources: SourceSettings, onChange: () => void): () => void;
   /** The id of the Edge window this panel belongs to. */
   windowId(): Promise<number | undefined>;
+  /** Messages from the service worker. */
   onMessage(listener: (message: unknown) => void): void;
+  /** Closes the panel from inside (window.close()). */
+  closeSelf(): void;
   now?: () => number;
 }
 
@@ -42,14 +46,11 @@ export async function startPanel(root: HTMLElement, deps: PanelDeps): Promise<Se
     ...(windowId !== undefined ? { windowId } : {}),
   });
 
-  // Ctrl+Shift+F with the panel already open: the service worker asks this window's
-  // panel to clear the search and take the cursor. Every window has its own panel; only
-  // this window's reacts. Edge often keeps the cursor in the page anyway (§5.3).
+  // Ctrl+Shift+X (§5.3): if sidePanel.close() fails, the service worker asks the panel
+  // to close itself. Every window has its own panel; only this window's acts (a panel
+  // that couldn't look up its window never does).
   deps.onMessage((message) => {
-    if (!isFocusSearch(message)) return;
-    if (windowId !== undefined && message.windowId !== windowId) return;
-    window.focus();
-    view.refocus();
+    if (isClosePanel(message) && message.windowId === windowId) deps.closeSelf();
   });
 
   // Live updates while the panel is open.

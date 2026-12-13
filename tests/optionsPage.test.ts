@@ -23,7 +23,11 @@ async function mount(initial: Partial<Settings> = {}, extra: Partial<OptionsDeps
     save: vi.fn(async (s: Settings) => (stored = sanitizeSettings(s))),
     reset: vi.fn(async () => void (stored = sanitizeSettings(undefined))),
     watch: vi.fn(),
-    globalShortcut: vi.fn(async () => "Ctrl+Shift+F"),
+    globalShortcuts: vi.fn(async () => ({
+      "focus-search": "Ctrl+Shift+F",
+      "close-panel": "Ctrl+Shift+X",
+      _execute_action: "",
+    })),
     openShortcutsPage: vi.fn(async () => {}),
     confirm: vi.fn(() => true),
     version: "9.9.9",
@@ -235,16 +239,21 @@ describe("key editor", () => {
   });
 });
 
-describe("global shortcut", () => {
-  it("shows the current shortcut", async () => {
+describe("global shortcuts", () => {
+  const shown = (command: string) => $(`.opt-global[data-command="${command}"]`).textContent;
+
+  it("shows the current shortcuts to open and to close the panel", async () => {
     await mount();
-    expect($(".opt-global").textContent).toBe("Ctrl+Shift+F");
+    expect(shown("focus-search")).toBe("Ctrl+Shift+F");
+    expect(shown("close-panel")).toBe("Ctrl+Shift+X");
     expect($(".opt-global-unset").hidden).toBe(true);
   });
 
-  it("explains when no shortcut is set", async () => {
-    await mount({}, { globalShortcut: async () => "" });
-    expect($(".opt-global").textContent).toBe("Not set");
+  it("explains when a shortcut is not set", async () => {
+    await mount({}, { globalShortcuts: async () => ({ "focus-search": "Ctrl+Shift+F" }) });
+    expect(shown("focus-search")).toBe("Ctrl+Shift+F");
+    expect(shown("close-panel")).toBe("Not set");
+    expect($(`.opt-global[data-command="close-panel"]`).classList).toContain("is-unset");
     expect($(".opt-global-unset").hidden).toBe(false);
   });
 
