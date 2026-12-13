@@ -490,9 +490,8 @@ shape.
     Edge 159.0.8154.59 the same day). Like versions 0.3.0 to 0.3.6 it clears the search and puts the cursor in
     the box. See "Refocusing by reopening" below for why, and what it costs.
   - **Close:** `close-panel` (`Ctrl+Shift+X` by default) closes the panel. With no
-    panel open in that window it does nothing. (To verify in Edge. The same calls
-    closed the panel in the one-key toggle, which worked in Edge 159.0.8154.59; see
-    "Tried and dropped".)
+    panel open in that window it does nothing. (Verified in Edge 159.0.8154.59 on
+    2026-12-12.)
 
   Opening and closing are kept on separate keys so that pressing the open key never
   closes the panel by accident. Only Edge can change either key; the settings page
@@ -608,7 +607,8 @@ shape.
 - **`Escape` never closes the panel.** It clears the search when there is text
   (`query.clear`, §6.2); with an empty search it does nothing. No in-panel action
   closes the panel, so no in-panel key can be bound to do it; the global
-  `close-panel` shortcut (§6.1) and Edge's close button do. (To verify: that Edge itself doesn't close the panel on `Escape`.)
+  `close-panel` shortcut (§6.1) and Edge's close button do. (To verify: that Edge
+  itself doesn't close the panel on `Escape`.)
 - **After an action** (switching tabs, reopening a closed tab, opening a favorite)
   the panel stays open and keeps the query, so the next search can start right away.
 

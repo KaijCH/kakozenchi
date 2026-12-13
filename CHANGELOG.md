@@ -17,7 +17,8 @@ features are added, the last one for fixes. The version is kept in both
 - New shortcut **`Ctrl+Shift+X` closes the side panel** of the window you're in, even
   when the cursor is in a web page. `Ctrl+Shift+F` still opens it. Both keys can be
   changed on Edge's shortcuts page, and the settings page now shows both. If you're
-  updating and `Ctrl+Shift+X` shows *Not set*, assign it there.
+  updating and `Ctrl+Shift+X` shows *Not set*, assign it there. Tested in Edge
+  159.0.8154.59.
 - `Ctrl+Shift+F` on an open panel **reopens it new and empty, with the cursor in the
   search box**, wherever the cursor was before. (Versions 0.3.4 to 0.3.6 cleared the
   search but couldn't move the cursor in.) Tested in Edge 159.0.8154.59.
