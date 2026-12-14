@@ -66,31 +66,34 @@ to the manifest, the background script or anything that calls `chrome.*`.
 | 25 | `Enter` on a favorite | It opens in a new tab |
 | 26 | `Ctrl+Enter` on a favorite | It opens in the current tab |
 | 27 | `Enter` or click on a download, existing and deleted | Nothing happens: no file, no folder |
-| 28 | Hover an open tab and click its `×` | The tab closes; the row disappears |
-| 29 | Select an open tab and press `Ctrl+Shift+Backspace` | Same as #28 |
-| 30 | Hover a favorite and click its trash-can button | The favorite is removed from Edge's favorites (check the Favorites menu); the row disappears and nothing opens |
+| 28 | Open some tabs, make one in the middle active, then `Ctrl+click` a favorite | It opens right after the current tab, in the background; the current tab stays active |
+| 29 | `Ctrl+click` three favorites A, B, C in a row | They sit after the current tab as `C B A` (§3.4) |
+| 30 | Switch to a tab far from where a closed tab used to be, then `Ctrl+click` that closed tab | Its page opens right after the current tab, in the background, with no flash; the current tab stays active, and the closed tab is still listed |
+| 31 | Hover an open tab and click its `×` | The tab closes; the row disappears |
+| 32 | Select an open tab and press `Ctrl+Shift+Backspace` | Same as #31 |
+| 33 | Hover a favorite and click its trash-can button | The favorite is removed from Edge's favorites (check the Favorites menu); the row disappears and nothing opens |
 
 ### Keys and appearance
 
 | # | Do this | Expected |
 |---|---|---|
-| 31 | `↑` `↓`, `Ctrl+J` `Ctrl+K`, `Ctrl+Home` `Ctrl+End` | The selection moves |
-| 32 | Select a result with the arrow keys, click the panel's empty area below the list, then press `/` | The cursor goes back to the search box; the text is kept |
-| 33 | Switch Edge between Light and Dark (Settings → Appearance) | The panel follows |
+| 34 | `↑` `↓`, `Ctrl+J` `Ctrl+K`, `Ctrl+Home` `Ctrl+End` | The selection moves |
+| 35 | Select a result with the arrow keys, click the panel's empty area below the list, then press `/` | The cursor goes back to the search box; the text is kept |
+| 36 | Switch Edge between Light and Dark (Settings → Appearance) | The panel follows |
 
 ### Settings
 
 | # | Do this | Expected |
 |---|---|---|
-| 34 | Right-click the toolbar icon, choose **Extension options** | The settings page opens in a tab; the panel stays open |
-| 35 | Turn off **Downloads** | Download rows leave the open panel's results at once |
-| 36 | Set the theme to the opposite of Edge's | The settings page and the panel both switch |
-| 37 | Add `Ctrl+N` to **Next result**, then try it in the panel | It moves the selection |
-| 38 | Try to add plain `J` to **Next result** | Refused, with a message saying why |
-| 39 | Look at the **Shortcuts to open and close Kakozenchi** section | It shows `Ctrl+Shift+F` to open (or refocus) and `Ctrl+Shift+X` to close, and says what to do if Edge leaves the cursor in the page |
-| 40 | Click **Change in Edge…** | Edge's shortcuts page opens (or the page says how to get there) |
-| 41 | Change either shortcut there, then come back to the settings tab | The new shortcut shows without reloading |
-| 42 | **Reset all settings**, then confirm | Everything is back to the defaults |
+| 37 | Right-click the toolbar icon, choose **Extension options** | The settings page opens in a tab; the panel stays open |
+| 38 | Turn off **Downloads** | Download rows leave the open panel's results at once |
+| 39 | Set the theme to the opposite of Edge's | The settings page and the panel both switch |
+| 40 | Add `Ctrl+N` to **Next result**, then try it in the panel | It moves the selection |
+| 41 | Try to add plain `J` to **Next result** | Refused, with a message saying why |
+| 42 | Look at the **Shortcuts to open and close Kakozenchi** section | It shows `Ctrl+Shift+F` to open (or refocus) and `Ctrl+Shift+X` to close, and says what to do if Edge leaves the cursor in the page |
+| 43 | Click **Change in Edge…** | Edge's shortcuts page opens (or the page says how to get there) |
+| 44 | Change either shortcut there, then come back to the settings tab | The new shortcut shows without reloading |
+| 45 | **Reset all settings**, then confirm | Everything is back to the defaults |
 
 ## Recording results
 

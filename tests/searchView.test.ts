@@ -17,7 +17,7 @@ function stubChrome() {
       update: vi.fn(async () => ({})),
       create: vi.fn(async () => ({})),
       remove: vi.fn(async () => undefined),
-      query: vi.fn(async () => [{ id: 99 }]),
+      query: vi.fn(async (): Promise<object[]> => [{ id: 99 }]),
     },
     windows: { update: vi.fn(async () => ({})) },
     sessions: { restore: vi.fn(async () => ({})) },
@@ -179,6 +179,65 @@ describe("SearchView", () => {
     expect(api.tabs.update).toHaveBeenCalledWith(99, { url: "https://fav.example/" });
   });
 
+  describe("Ctrl+click opens next to the current tab (docs/design.md §3.4)", () => {
+    const ctrlClick = (row: HTMLElement | undefined, mods: MouseEventInit = { ctrlKey: true }) =>
+      row?.dispatchEvent(new MouseEvent("click", { bubbles: true, ...mods }));
+
+    beforeEach(() => {
+      api.tabs.query.mockResolvedValue([{ id: 99, index: 4, windowId: 3 }]);
+    });
+
+    it("opens a favourite in a background tab right after the current one", async () => {
+      const { input, afterAction } = await mount([
+        favorite("abc", { url: "https://fav.example/" }),
+      ]);
+      type(input, "abc");
+      ctrlClick(rows()[0]);
+      await flush();
+      expect(api.tabs.create).toHaveBeenCalledWith({
+        url: "https://fav.example/",
+        active: false,
+        windowId: 3,
+        index: 5,
+      });
+      expect(afterAction).toHaveBeenCalledOnce();
+    });
+
+    it("does the same with Cmd+click", async () => {
+      const { input } = await mount([favorite("abc", { url: "https://fav.example/" })]);
+      type(input, "abc");
+      ctrlClick(rows()[0], { metaKey: true });
+      await flush();
+      expect(api.tabs.create).toHaveBeenCalledWith(expect.objectContaining({ index: 5 }));
+    });
+
+    it("opens a closed tab's URL in a background tab after the current one, without restoring it", async () => {
+      const { input } = await mount([
+        closedTab("abc", { sessionId: "s1", url: "https://a.example/" }),
+      ]);
+      type(input, "abc");
+      ctrlClick(rows()[0]);
+      await flush();
+      // sessions.restore would show the tab and make the view flash (docs/design.md §3.4).
+      expect(api.sessions.restore).not.toHaveBeenCalled();
+      expect(api.tabs.create).toHaveBeenCalledWith({
+        url: "https://a.example/",
+        active: false,
+        windowId: 3,
+        index: 5,
+      });
+    });
+
+    it("switches to an open tab, like a plain click", async () => {
+      const { input } = await mount([tab("abc", { tabId: 7, windowId: 3 })]);
+      type(input, "abc");
+      ctrlClick(rows()[0]);
+      await flush();
+      expect(api.tabs.update).toHaveBeenCalledWith(7, { active: true });
+      expect(api.tabs.create).not.toHaveBeenCalled();
+    });
+  });
+
   describe("downloads are display-only (docs/design.md §3.4)", () => {
     it("does nothing on Enter or click, whether the file exists or not", async () => {
       const { input, afterAction } = await mount([
@@ -188,7 +247,10 @@ describe("SearchView", () => {
       type(input, "abc");
       press(input, "Enter");
       press(input, "Enter", { ctrlKey: true });
-      for (const row of rows()) row.click();
+      for (const row of rows()) {
+        row.click();
+        row.dispatchEvent(new MouseEvent("click", { bubbles: true, ctrlKey: true }));
+      }
       await flush();
       expect(api.tabs.create).not.toHaveBeenCalled();
       expect(api.tabs.update).not.toHaveBeenCalled();

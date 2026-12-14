@@ -52,6 +52,7 @@ APIs. Everything this extension needs is a public, documented API. Edge calls th
 | Switch to or close a tab | `chrome.tabs.update / remove`, `chrome.windows.update` | `tabs` |
 | List recently closed tabs and windows | `chrome.sessions.getRecentlyClosed()` | `sessions` (plus `tabs` for titles and URLs) |
 | Reopen a closed tab | `chrome.sessions.restore(sessionId)` | `sessions` |
+| Open a tab next to the current one (`Ctrl+click`, §3.4) | `chrome.tabs.create({ index, active: false })` | none |
 | Read download history | `chrome.downloads.search({})` | `downloads` |
 | Read favorites | `chrome.bookmarks.getTree()` | `bookmarks` |
 | Remove a favorite | `chrome.bookmarks.remove(id)` | `bookmarks` |
@@ -184,12 +185,37 @@ Steps:
 
 ### 3.4 Actions on a result
 
-| Type | Main action (`Enter`, click) | Other actions |
-|---|---|---|
-| Tab | Switch to the tab and focus its window | Close the tab |
-| Closed | Reopen it with `sessions.restore`, which brings back its history and its place among the tabs | |
-| Download | **Nothing** (display only) | None |
-| Favorite | Open it in a new tab | Open it in the current tab; remove it from favorites |
+| Type | Main action (`Enter`, click) | `Ctrl+click` | Other actions |
+|---|---|---|---|
+| Tab | Switch to the tab and focus its window | Same as a click | Close the tab |
+| Closed | Reopen it with `sessions.restore`, which brings back its history and its place among the tabs | Open its URL next to the current tab, in the background (not restored) | |
+| Download | **Nothing** (display only) | Nothing | None |
+| Favorite | Open it in a new tab | Open it next to the current tab, in the background | Open it in the current tab; remove it from favorites |
+
+**`Ctrl+click` opens next to the current tab** (decided 2026-12-14), like `Ctrl+click`
+on a link in a web page. A plain click, `Enter` and `Ctrl+Enter` are unchanged, so the
+browser's usual placement (a new tab at the end, a reopened tab in its old place) is
+kept unless the user asks for this with `Ctrl+click`. On macOS `Cmd+click` does the same.
+
+- The new tab goes **right after the current tab** (its index + 1), and the current tab
+  stays active. Clicking A, then B, then C therefore gives `current C B A`: each new tab
+  goes closest to the current tab. (Ctrl+clicked links in a web page give `A B C`
+  instead; matching that would need the panel to remember what it opened. Kept simple
+  for now; to revisit after use.)
+- Only the position is set. Whether the tab ends up in a tab group is left to Edge,
+  which decides from the tabs on either side.
+- **Favorite:** `tabs.create` with `index` and `active: false`.
+- **Closed tab:** its URL is opened the same way, like a favorite. It is **not
+  restored**: the new tab has no back/forward history, and the closed tab stays in
+  Edge's recently closed list (and in the panel's results). A plain click still
+  restores it properly. (A closed tab without a URL is restored the usual way.)
+  - *Why not restore it?* First built (2026-12-14) as `sessions.restore`, then
+    `tabs.move` after the current tab, then switching back to the current tab. It
+    worked, but `restore` always shows the tab it restores, so the view flashed to
+    it and back on every `Ctrl+click`. The user found that too disruptive and chose
+    opening by URL the same day.
+- It is mouse only: there is no key for it (`Ctrl+Enter` keeps opening a favorite in
+  the current tab).
 
 **Download results are display-only**, whether the file still exists or was deleted:
 
@@ -205,7 +231,7 @@ Steps:
   download list.
 
 The side panel stays open after every action, so you can keep searching. Every
-action has a keybinding that can be changed (§6.2).
+action except `Ctrl+click` has a keybinding that can be changed (§6.2).
 
 **Removing a favorite** (decided 2026-12-09) deletes it from Edge's favorites with
 `bookmarks.remove`, using the row's trash-can button (§5.1) or the `favorite.remove` key (§6.2).
@@ -908,6 +934,11 @@ they will also show up while building and testing phase 1.
   `downloads.open` permission is not requested (§3.4).
 - **Click actions kept:** open tab → switch to it; closed tab → reopen it;
   favorite → open in a new tab (§3.4).
+- **`Ctrl+click` opens next to the current tab** (decided 2026-12-14): a favorite or a
+  closed tab opens right after the current tab, in the background. Plain clicks and
+  keys keep the browser's usual placement. A closed tab is opened by its URL, not
+  restored, to avoid a flash (its history isn't kept). Several opens give
+  `current C B A` for now (§3.4).
 - **Removing favorites** (decided 2026-12-09): favorite rows have a trash-can button
   that removes the favorite, where open tabs have the `×` that closes them. Its key action,
   `favorite.remove`, has no default key (§3.4, §5.1, §6.2).

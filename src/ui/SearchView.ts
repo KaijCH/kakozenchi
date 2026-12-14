@@ -5,7 +5,13 @@ import { search } from "../core/search";
 import type { MatchResult, SearchItem } from "../core/types";
 import type { Settings } from "../settings/schema";
 import type { LoadResult, SourceError } from "../sources";
-import { activate, activateSecondary, closeTab, removeFavorite } from "./actions";
+import {
+  activate,
+  activateNextToCurrent,
+  activateSecondary,
+  closeTab,
+  removeFavorite,
+} from "./actions";
 import { renderRow, rowId, type RenderOptions } from "./ResultList";
 
 export interface SearchViewOptions {
@@ -259,7 +265,9 @@ export class SearchView {
       return;
     }
     // Downloads are display-only: activate() does nothing for them (docs/design.md §3.4).
-    void this.perform(() => activate(item));
+    // Ctrl+click (Cmd+click on macOS) opens next to the current tab instead.
+    const nextToCurrent = event.ctrlKey || event.metaKey;
+    void this.perform(() => (nextToCurrent ? activateNextToCurrent(item) : activate(item)));
   }
 
   // ---- actions --------------------------------------------------------------------

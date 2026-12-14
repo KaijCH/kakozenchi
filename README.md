@@ -8,7 +8,7 @@ shows up in one list: switch to the tab, reopen the closed tab, or open the favo
 and the panel stays open for the next search. Everything runs on your computer;
 nothing is sent anywhere.
 
-**Status:** version 0.3.7, in development, not yet in the Microsoft Edge Add-ons
+**Status:** version 0.3.8, in development, not yet in the Microsoft Edge Add-ons
 store. See the [changelog](CHANGELOG.md) for what each version added.
 
 ## The name
@@ -74,8 +74,8 @@ back to the search box.
 | Result | `Enter` or click |
 |---|---|
 | Open tab | Switch to it. The `×` on the row closes it instead |
-| Closed tab | Reopen it |
-| Favorite | Open it in a new tab (`Ctrl+Enter`: in the current tab). The trash-can button on the row removes it from your favorites |
+| Closed tab | Reopen it (`Ctrl+click`: right after the current tab, in the background) |
+| Favorite | Open it in a new tab (`Ctrl+click`: right after the current tab, in the background; `Ctrl+Enter`: in the current tab). The trash-can button on the row removes it from your favorites |
 | Download | Nothing: downloads are shown, never opened |
 
 | Key | Action |

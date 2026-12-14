@@ -10,6 +10,22 @@ features are added, the last one for fixes. The version is kept in both
 
 ## [Unreleased]
 
+## [0.3.8] - 2026-12-14
+
+### Added
+
+- **`Ctrl+click` on a favorite or a recently closed tab opens it right after the
+  current tab**, in the background, like `Ctrl+click` on a link. A plain click, `Enter`
+  and `Ctrl+Enter` work as before.
+
+### Known limitations
+
+- `Ctrl+click` on several results in a row puts each new tab closest to the current
+  one: A, B, C end up as C B A.
+- `Ctrl+click` on a closed tab opens its address in a new tab rather than restoring
+  it, so its back/forward history isn't brought back and it stays in the recently
+  closed list. A plain click restores it as before.
+
 ## [0.3.7] - 2026-12-12
 
 ### Changed
@@ -206,7 +222,8 @@ The first version: a toolbar popup.
 - The keys inside the popup can't be changed yet (a settings page is planned).
 - The toolbar icon is Edge's default letter icon.
 
-[Unreleased]: https://github.com/KaijCH/kakozenchi/compare/v0.3.7...HEAD
+[Unreleased]: https://github.com/KaijCH/kakozenchi/compare/v0.3.8...HEAD
+[0.3.8]: https://github.com/KaijCH/kakozenchi/compare/v0.3.7...v0.3.8
 [0.3.7]: https://github.com/KaijCH/kakozenchi/compare/v0.3.6...v0.3.7
 [0.3.6]: https://github.com/KaijCH/kakozenchi/compare/v0.3.5...v0.3.6
 [0.3.5]: https://github.com/KaijCH/kakozenchi/compare/v0.3.4...v0.3.5

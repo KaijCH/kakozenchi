@@ -38,6 +38,41 @@ async function openFavorite(item: FavoriteItem, inCurrentTab: boolean): Promise<
   await chrome.tabs.create({ url: item.url });
 }
 
+async function currentTab(): Promise<chrome.tabs.Tab | undefined> {
+  const [current] = await chrome.tabs.query({ active: true, currentWindow: true });
+  return current;
+}
+
+/** Opens a URL in a background tab right after the current one (docs/design.md §3.4). */
+async function openNextTo(current: chrome.tabs.Tab | undefined, url: string) {
+  await chrome.tabs.create({
+    url,
+    active: false,
+    ...(current ? { windowId: current.windowId, index: current.index + 1 } : {}),
+  });
+}
+
+/**
+ * Ctrl+click: like the main action, but a favorite or a closed tab opens right after
+ * the current tab, in the background (docs/design.md §3.4). A closed tab is opened by
+ * its URL, not restored: sessions.restore always shows the tab it restores, which made
+ * the view flash to it and back.
+ */
+export async function activateNextToCurrent(item: SearchItem): Promise<boolean> {
+  switch (item.kind) {
+    case "closedTab":
+      // Without a URL there is nothing to open: restore it the usual way.
+      if (item.url) await openNextTo(await currentTab(), item.url);
+      else await reopenClosedTab(item);
+      return true;
+    case "favorite":
+      await openNextTo(await currentTab(), item.url);
+      return true;
+    default:
+      return activate(item);
+  }
+}
+
 /**
  * The main action (Enter or click). Resolves to true when something happened, so the
  * caller can react; false for items with no action (downloads).
