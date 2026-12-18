@@ -8,7 +8,7 @@ shows up in one list: switch to the tab, reopen the closed tab, or open the favo
 and the panel stays open for the next search. Everything runs on your computer;
 nothing is sent anywhere.
 
-**Status:** version 0.3.8, in development, not yet in the Microsoft Edge Add-ons
+**Status:** version 0.4.0, in development, not yet in the Microsoft Edge Add-ons
 store. See the [changelog](CHANGELOG.md) for what each version added.
 
 ## The name

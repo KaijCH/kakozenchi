@@ -845,7 +845,8 @@ kakozenchi/
 ├── public/                 ✓  copied to dist/ as is
 │   ├── manifest.json       ✓
 │   ├── THIRD_PARTY_NOTICES.md ✓  MIT notice for the Fluent icons
-│   └── icons/                 (16, 32, 48, 128 px)
+│   └── icons/              ✓  toolbar and extension icons (16, 32, 48, 128 px)
+├── store/                  ✓  icon source (SVG) and store listing images, not shipped
 ├── src/
 │   ├── core/               ✓  pure logic: types, normalize, match, search, time, keymap
 │   ├── sources/            ✓  tabs, closedTabs, downloads, favorites, index (loadAll)

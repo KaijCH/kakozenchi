@@ -10,6 +10,19 @@ features are added, the last one for fixes. The version is kept in both
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-17
+
+The first version with its own icon, getting ready for the Microsoft Edge Add-ons
+store.
+
+### Added
+
+- **Kakozenchi has its own icon** in the Edge toolbar and on the extensions page,
+  instead of Edge's generic placeholder. It comes in 16, 32, 48 and 128 px.
+- **Store listing images** in the new `store/` folder: a 300 × 300 logo for the
+  Microsoft Edge Add-ons store and a 128 × 128 one for the Chrome Web Store, with the
+  SVG source they're made from. They aren't part of the installed extension.
+
 ## [0.3.8] - 2026-12-14
 
 ### Added
@@ -222,7 +235,8 @@ The first version: a toolbar popup.
 - The keys inside the popup can't be changed yet (a settings page is planned).
 - The toolbar icon is Edge's default letter icon.
 
-[Unreleased]: https://github.com/KaijCH/kakozenchi/compare/v0.3.8...HEAD
+[Unreleased]: https://github.com/KaijCH/kakozenchi/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/KaijCH/kakozenchi/compare/v0.3.8...v0.4.0
 [0.3.8]: https://github.com/KaijCH/kakozenchi/compare/v0.3.7...v0.3.8
 [0.3.7]: https://github.com/KaijCH/kakozenchi/compare/v0.3.6...v0.3.7
 [0.3.6]: https://github.com/KaijCH/kakozenchi/compare/v0.3.5...v0.3.6
