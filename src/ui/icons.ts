@@ -47,6 +47,9 @@ const VIEW_BOXES: Partial<Record<IconName, string>> = {
   favorite: "1.781 1.612 12.438 12.438",
   globe: "2 2 12 12",
   document: "1 1 14 14",
+  // The row's two buttons, cropped too so the × and the trash can are the same height.
+  dismiss: "2.5 2.5 11 11",
+  delete: "1 1 14 14",
 };
 
 const SVG_NS = "http://www.w3.org/2000/svg";
@@ -77,5 +80,5 @@ export const TYPE_ICONS: Record<SourceKind, { icon: IconName; label: string }> =
   tab: { icon: "tab", label: "Opened tab" },
   closedTab: { icon: "closedTab", label: "Closed tab" },
   download: { icon: "download", label: "Download" },
-  favorite: { icon: "favorite", label: "Favourite" },
+  favorite: { icon: "favorite", label: "Favorite" },
 };

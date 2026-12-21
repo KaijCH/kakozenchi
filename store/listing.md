@@ -22,7 +22,7 @@ the same change, as for [PRIVACY.md](../PRIVACY.md).
 |---|---|---|
 | 1 | Register a Partner Center developer account (free) | To do |
 | 2 | Make the GitHub repository public, so the privacy policy and website links below work | To do |
-| 3 | Decide the spelling "favorites" or "favourites": the store text uses "favorites", as Edge does, but the panel and settings page say "favourite". Settle it before taking screenshots | To do |
+| 3 | Use one spelling: "favorites" everywhere (decided 2026-12-20; the panel and settings page changed from "favourite") | Done |
 | 4 | Run the [manual test checklist](../docs/manual-testing.md) on the packaged build | To do |
 | 5 | Take the screenshots (see [Screenshots](#screenshots)) | To do |
 | 6 | `npm run package`, then upload `release/kakozenchi-<version>.zip` | To do |
@@ -84,7 +84,7 @@ Reads the download history (file names, paths, source addresses, times and state
 **bookmarks**
 
 ```text
-Reads the user's favorites (titles, addresses, dates added and last used) with bookmarks.getTree so they can be searched and opened. Removes one favorite (bookmarks.remove) only when the user clicks the remove button on that favorite's row. It never creates, edits or moves favorites. Bookmark events keep the results up to date.
+Reads the user's favorites (titles, addresses, dates added and last used) with bookmarks.getTree so they can be searched and opened. Removes one favorite (bookmarks.remove) only when the user clicks the remove button on that favorite's row and then confirms with the Remove button that appears. It never creates, edits or moves favorites. Bookmark events keep the results up to date.
 ```
 
 **favicon**
@@ -144,7 +144,7 @@ Search open tabs, recently closed tabs, downloads and favorites by keyword.
 ### Description
 
 Required: 250 to 10,000 characters, and it must describe the full functionality. The
-text below is about 2,400 characters. It is plain text: Partner Center doesn't render
+text below is about 2,600 characters. It is plain text: Partner Center doesn't render
 Markdown.
 
 ```text
@@ -175,13 +175,15 @@ STAYS UP TO DATE
 The list updates as you open and close tabs, finish downloads or change your favorites, keeping your search and the selected result.
 
 TIDY UP AS YOU GO
-Close an open tab with the × on its row, or remove a favorite with its trash-can button.
+Close an open tab with the × on its row, or remove a favorite with its trash-can button: Kakozenchi asks you to confirm first, so a misclick never deletes a favorite.
 
 SETTINGS
 Choose which of the four sources to search, whether web addresses and file paths are searched too, whether to match parts of words, whole words or the exact name, a light or dark theme or Edge's own, and how times are shown. Settings sync with your Edge account if sync is on.
 
 PRIVATE BY DESIGN
 Everything runs on your computer. Kakozenchi makes no network requests and has no account, no analytics and no ads. Site icons come from Edge's own cache. Downloads are shown only: Kakozenchi never opens a downloaded file or its folder.
+
+Requires Microsoft Edge 159 or newer.
 
 Kakozenchi is open source under the MIT license: https://github.com/KaijCH/kakozenchi
 ```
@@ -242,7 +244,7 @@ Optional, but they are most of what a visitor looks at: at most **6**, each exac
 | 1 | `01-search-everything.png` | The panel beside a page, `report` typed: all four sources in one list with highlights and times | Light |
 | 2 | `02-forgiving-matching.png` | `inv-2026` finding `INV_2026_114.pdf`, `inv.2026 draft` and `INV2026 summary` | Light |
 | 3 | `03-dark.png` | Shot 1 again in Dark | Dark |
-| 4 | `04-row-actions.png` | A hovered open tab with its ×, and the trash-can button on a favorite | Light |
+| 4 | `04-row-actions.png` | A hovered open tab with its ×, and a favorite greyed out under the red Remove and Cancel buttons | Light |
 | 5 | `05-settings.png` | The settings page: sources, matching and theme | Light |
 | 6 | `06-keys.png` | The settings page's keys section, with the two Edge shortcuts | Light |
 
@@ -253,7 +255,7 @@ Optional, but they are most of what a visitor looks at: at most **6**, each exac
 Shown only to Microsoft's testers:
 
 ```text
-No account or sign-in is needed. To try it: press Ctrl+Shift+F (or click the toolbar icon) to open the side panel, then type part of the title of an open tab, a recently closed tab, a download or a favorite. Ctrl+Shift+X closes the panel. Settings: right-click the toolbar icon > Extension options.
+Requires Microsoft Edge 159 or newer. No account or sign-in is needed. To try it: press Ctrl+Shift+F (or click the toolbar icon) to open the side panel, then type part of the title of an open tab, a recently closed tab, a download or a favorite. Ctrl+Shift+X closes the panel. Settings: right-click the toolbar icon > Extension options.
 
 Download results are display-only by design: clicking one does nothing, and the extension does not request downloads.open. The extension makes no network requests; site icons come from Edge's favicon cache.
 

@@ -18,6 +18,7 @@
   --kz-accent: light-dark(#0f6cbd, #479ef5);
   --kz-on-accent: light-dark(#ffffff, #0a0a0a);
   --kz-danger: light-dark(#c50f1f, #f1707b);
+  --kz-on-danger: light-dark(#ffffff, #0a0a0a); /* Text on a danger fill (Remove button). */
   --kz-mark: light-dark(rgb(15 108 189 / 0.18), rgb(71 158 245 / 0.3));
 
   --kz-font: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;

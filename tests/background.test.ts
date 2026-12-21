@@ -97,7 +97,7 @@ describe("service worker: Ctrl+Shift+F opens the panel, Ctrl+Shift+X closes it (
   const NO_RECEIVER = new Error("Could not establish connection. Receiving end does not exist.");
 
   beforeEach(() => {
-    vi.spyOn(console, "info").mockImplementation(() => {}); // the diagnostic log
+    vi.spyOn(console, "info").mockImplementation(() => {}); // the step-by-step log
   });
 
   async function load() {
@@ -108,8 +108,6 @@ describe("service worker: Ctrl+Shift+F opens the panel, Ctrl+Shift+X closes it (
         setPanelBehavior: vi.fn(async () => {}),
         open: vi.fn<(options: { windowId: number }) => Promise<void>>(async () => {}),
         close: vi.fn<(options: { windowId: number }) => Promise<void>>(async () => {}),
-        onOpened: fakeEvent(),
-        onClosed: fakeEvent(),
       },
       runtime: {
         sendMessage: vi.fn<(message: unknown) => Promise<unknown>>(async () => undefined),
@@ -202,15 +200,5 @@ describe("service worker: Ctrl+Shift+F opens the panel, Ctrl+Shift+X closes it (
     expect(api.sidePanel.open).not.toHaveBeenCalled();
     expect(api.sidePanel.close).not.toHaveBeenCalled();
     expect(api.runtime.sendMessage).not.toHaveBeenCalled();
-  });
-
-  it("logs Edge's panel opened and closed events, for diagnosis", async () => {
-    const { api } = await load();
-    const info = vi.mocked(console.info);
-    api.sidePanel.onOpened.fire({ windowId: 4, path: "sidepanel/sidepanel.html" });
-    api.sidePanel.onClosed.fire({ windowId: 4, path: "sidepanel/sidepanel.html" });
-    const logged = info.mock.calls.map((call) => String(call[1]));
-    expect(logged).toContain("Edge reports the panel opened");
-    expect(logged).toContain("Edge reports the panel closed");
   });
 });

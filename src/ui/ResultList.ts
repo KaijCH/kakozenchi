@@ -92,6 +92,8 @@ export function renderRow(
   index: number,
   selected: boolean,
   options: RenderOptions,
+  /** A favorite waiting for Remove or Cancel (docs/design.md §3.4, §5.1). */
+  confirming = false,
 ): HTMLElement {
   const { item } = result;
   const row = document.createElement("div");
@@ -129,13 +131,40 @@ export function renderRow(
 
   row.append(type, itemIcon(item), title, time);
   if (item.kind === "tab") row.append(removeButton("Close tab", "dismiss"));
-  else if (item.kind === "favorite") row.append(removeButton("Remove from favourites", "delete"));
+  else if (item.kind === "favorite") row.append(removeButton("Remove from favorites", "delete"));
+  if (confirming) {
+    row.classList.add("is-confirming");
+    row.append(confirmBar(item.title));
+  }
   return row;
 }
 
 /**
+ * Covers a greyed-out favorite row with Remove and Cancel (docs/design.md §5.1). Like the
+ * row's own button, they are left out of Tab-key focus: the keys are the "open" key
+ * (Remove) and the "clear" key (Cancel).
+ */
+function confirmBar(title: string): HTMLElement {
+  const bar = document.createElement("div");
+  bar.className = "kz-confirm";
+  bar.setAttribute("role", "group");
+  bar.setAttribute("aria-label", `Remove "${title}" from favorites?`);
+  const button = (label: string, className: string) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = className;
+    b.tabIndex = -1;
+    b.textContent = label;
+    return b;
+  };
+  bar.append(button("Remove", "kz-confirm-remove"), button("Cancel", "kz-confirm-cancel"));
+  return bar;
+}
+
+/**
  * The button at the end of a row, docs/design.md §5.1: a × on open-tab rows (closes the
- * tab), a trash can on favorite rows (removes the favorite), so the two can't be confused. It shows on the hovered or selected row and is left out of
+ * tab), a trash can on favorite rows (asks, then removes the favorite), so the two can't be
+ * confused. It shows on the hovered or selected row and is left out of
  * Tab-key focus, so the cursor stays in the search box; the keyboard ways are
  * `tab.close` and `favorite.remove`.
  */

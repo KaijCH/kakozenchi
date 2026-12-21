@@ -83,6 +83,23 @@ never adds, edits or moves a favorite.
   "Allow in InPrivate" for the extension.
 - **Global shortcuts:** only the user can change these (§6.1).
 
+### Minimum Edge version
+
+The manifest sets `minimum_chrome_version` to **159** (decided 2026-12-21), so older
+Edge versions can't install the extension. Edge's version numbers follow Chromium's.
+
+- **Why 159:** it is the first version checked to put the cursor in the search box
+  when `Ctrl+Shift+F` opens or reopens the panel (§5.3; Edge 158 often left it in the
+  web page). The extension is only tested there, so it doesn't claim more.
+- **What older versions would lack:** the colors use CSS `light-dark()` (§5.2),
+  Chromium 123; `sidePanel.close()` arrived in 141; opening the panel from a shortcut
+  (`sidePanel.open()`) needs 116, subgrid (§5.1) 117, and the JavaScript (ES2023)
+  about 110.
+- **The cost:** Edge's Extended Stable channel, used by some businesses, gets only
+  even-numbered versions, so those users can install the extension from Edge 160.
+- History: the minimum was first set to 123 on 2026-12-20, with 159 recommended, and
+  raised to 159 the next day to play safe.
+
 ---
 
 ## 3. Search behaviour
@@ -235,9 +252,24 @@ action except `Ctrl+click` has a keybinding that can be changed (§6.2).
 
 **Removing a favorite** (decided 2026-12-09) deletes it from Edge's favorites with
 `bookmarks.remove`, using the row's trash-can button (§5.1) or the `favorite.remove` key (§6.2).
-Like closing a tab, it asks nothing first. Unlike a closed tab, a removed favorite
-doesn't come back in the list, which is why `favorite.remove` has no default key. It
-removes only that favorite, never a folder.
+It removes only that favorite, never a folder.
+
+**It asks first** (decided 2026-12-20; until then it removed at once). Unlike a closed
+tab, a removed favorite can't be brought back from the panel, so a misclick would
+lose it. The trash-can button or the key greys the row out and covers it with two
+buttons, **Remove** (red, `--kz-danger`) and **Cancel** (§5.1); the favorite is
+removed only with Remove.
+
+- Keys: the `result.activate` key (`Enter`) means Remove and the `query.clear` key
+  (`Escape`) means Cancel, so they follow the user's own bindings. Any other key
+  action cancels and then does what it normally does, and typing cancels.
+- Mouse: a click on another row cancels and then works as usual; a click on the
+  greyed-out row outside the two buttons does nothing.
+- A live update keeps the question while the favorite is still listed; if it was
+  removed elsewhere, the question goes away.
+- Closing an open tab still doesn't ask: a closed tab can be reopened from the
+  recently closed list.
+- `favorite.remove` still has no default key (kept so on 2026-12-20).
 
 **Reopening a tab from a closed window (to verify):** Edge may not be able to restore
 a single tab from inside a closed window with its `sessionId`. If it can't, that
@@ -416,7 +448,7 @@ shape.
   the open-tab icon to tell apart at a glance. They are drawn in
   `currentColor`, so they follow the light or dark theme automatically. Fallback if
   icons turn out to be a problem: the text labels `Opened tab`, `Closed tab`,
-  `Download` and `Favourite`.
+  `Download` and `Favorite`.
 - **Time format** (setting `timeFormat`, default `"smart"`):
   - Under an hour ago: `5 min ago`.
   - Earlier today: `Today 09:41`.
@@ -456,11 +488,30 @@ shape.
   column is kept on every row, so all titles wrap at the same width.
 - **Remove button** (added 2026-12-09): favorite rows end with a small trash can
   (Fluent `Delete`), in the close button's column and with the same behaviour: shown
-  on the hovered or selected row, skipped by the Tab key. Clicking it removes the
-  favorite from Edge (§3.4) without opening it, like `favorite.remove` (§6.2). Its
-  tooltip says "Remove from favourites". It is a trash can rather than a `×` so that
-  removing a favorite, which can't be undone from the panel, doesn't look like closing
-  a tab (decided 2026-12-09, after the first version used the same `×`).
+  on the hovered or selected row, skipped by the Tab key. Clicking it asks, then
+  removes the favorite from Edge (§3.4) without opening it, like `favorite.remove`
+  (§6.2). Its tooltip says "Remove from favorites". It is a trash can rather than a
+  `×` so that removing a favorite, which can't be undone from the panel, doesn't look
+  like closing a tab (decided 2026-12-09, after the first version used the same `×`).
+- **Row button size** (2026-12-21): the close and remove buttons are the same size.
+  Their hover box is 22 px wide and 110% of one line tall, grown into the row's
+  padding with negative margins so the row's layout doesn't move. Both symbols are
+  cropped to their own height (`VIEW_BOXES`, like the icons below) and drawn 11.5 px
+  tall. That is 10% larger than the trash can was; the `×` grows more (it was about
+  8 px), because its 16 px box had more empty space around it.
+- **Asking before removing** (added 2026-12-20, §3.4): the row's own content fades to
+  20% and blurs (1px), so its text doesn't compete with the buttons, and two buttons
+  (one line plus padding, 20% taller than that, about 30px) cover the row, side by
+  side at its right end: **Remove**, filled with the theme's danger red
+  (`--kz-danger`, text `--kz-on-danger`), then **Cancel**, on a soft grey fill
+  (the row button's hover grey, 25% toward the background) that darkens on hover
+  (lightens in dark mode), so it never matches the selected row's grey: Cancel
+  appears already hovered. Cancel comes last, right where the trash can was, so a
+  second click on the same spot cancels instead of removing the favorite; the order
+  also follows Windows, with the main action first and Cancel last. (The first
+  version centred them in the row; moved right on 2026-12-21, at the user's request,
+  to sit where the eye already is.) Like the row's button, they are skipped by the
+  Tab key; the cover is an ARIA group labelled `Remove "<title>" from favorites?`.
 - **Icon size:** the type icon and the site or file icon are the **same height: 70%
   of one text line** (13 px text on a 1.45 line is 18.9 px, so about 13 px). The size
   is a CSS variable computed from the font size, so it follows it if it changes.
@@ -475,7 +526,7 @@ shape.
   - History: first 80%, then 60%, then 70% with matching heights, all on 2026-12-05
     after trying them in Edge.
 - **Implementation:** a single CSS grid
-  (`grid-template-columns: <icon> <icon> 1fr max-content 20px`), so the columns stay
+  (`grid-template-columns: <icon> <icon> 1fr max-content 22px`), so the columns stay
   aligned across all rows. The rows are ARIA `listbox` and `option` elements, so
   screen readers can use them.
 
@@ -570,8 +621,9 @@ shape.
   `sidepanel/SidePanel.ts`.
 - **Diagnostic log:** the service worker logs each step to its console, starting
   with "Kakozenchi:" (open the **service worker** link on the extension's card in
-  `edge://extensions`). It also logs Edge's `sidePanel.onOpened` and `onClosed`
-  events if this Edge has them; nothing depends on those events.
+  `edge://extensions`). (Until 2026-12-20 it also logged Edge's
+  `sidePanel.onOpened` and `onClosed` events, for diagnosis only; removed once the
+  shortcuts were settled.)
 - **Call `sidePanel.open()` and `sidePanel.close()` straight away.** In the
   `onCommand` handler, nothing may be awaited before them. Edge allows `open()` only
   while the shortcut still counts as a user action, and an `await` first loses that;
@@ -742,7 +794,7 @@ The extension handles these itself, so they are **fully customizable**:
 | `result.activate` | `Enter` |
 | `result.secondary` | `Ctrl+Enter`: open a favorite in the current tab (does nothing for other types) |
 | `tab.close` | `Ctrl+Shift+Backspace` (not `Ctrl+Backspace`, which deletes a word while typing). The mouse way is the row's `×` button (§5.1) |
-| `favorite.remove` | None: the user can assign one in settings. A removed favorite can't be brought back from the panel, so no key does it by default. The mouse way is the row's trash-can button (§5.1) |
+| `favorite.remove` | None: the user can assign one in settings. A removed favorite can't be brought back from the panel, so no key does it by default. It asks first, like the mouse way, the row's trash-can button (§3.4, §5.1) |
 | `query.focus` | `/` (when the search box does not have focus) |
 | `query.clear` | `Escape` (when the query is not empty). With an empty query, `Escape` does nothing: it never closes the side panel (§5.3) |
 
@@ -944,7 +996,12 @@ they will also show up while building and testing phase 1.
   `current C B A` for now (§3.4).
 - **Removing favorites** (decided 2026-12-09): favorite rows have a trash-can button
   that removes the favorite, where open tabs have the `×` that closes them. Its key action,
-  `favorite.remove`, has no default key (§3.4, §5.1, §6.2).
+  `favorite.remove`, has no default key (§3.4, §5.1, §6.2). Since 2026-12-20 it asks
+  first: the row greys out under a red **Remove** and a **Cancel** button (§3.4).
+- **Minimum Edge version: 159** (decided 2026-12-21, §2): the first version checked
+  to put the cursor in the search box. (It was 123, with 159 recommended, for a day.)
+- **Spelling: "favorites"**, as Edge says in US English (decided 2026-12-20). Until
+  then the panel and settings page said "favourite".
 - **Result list:** one list, grouped by source. Each row is Type icon | Icon | Title (at most two
   lines, the whole title in the tooltip) with the time on a line below it, and no
   grid lines (§5.1).

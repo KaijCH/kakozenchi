@@ -8,13 +8,13 @@ shows up in one list: switch to the tab, reopen the closed tab, or open the favo
 and the panel stays open for the next search. Everything runs on your computer;
 nothing is sent anywhere.
 
-**Status:** version 0.4.0, in development, not yet in the Microsoft Edge Add-ons
+**Status:** version 0.4.1, in development, not yet in the Microsoft Edge Add-ons
 store. See the [changelog](CHANGELOG.md) for what each version added.
 
 ## The name
 
-Kakozenchi is named after the Japanese term **過去全知** (*kako zenchi*): 過去 (*kako*)
-means "the past" and 全知 (*zenchi*) means "omniscience". Together it reads as "past
+Kakozenchi is named after the Japanese term **éŽåŽ»å…¨çŸ¥** (*kako zenchi*): éŽåŽ» (*kako*)
+means "the past" and å…¨çŸ¥ (*zenchi*) means "omniscience". Together it reads as "past
 omniscience", or "knowing everything about the past", a power often seen in fiction
 and anime. The extension aims for a small, everyday version of it: anything you had
 open, closed, downloaded or saved in Edge is one search away.
@@ -41,6 +41,8 @@ open, closed, downloaded or saved in Edge is one search away.
 
 ## Install
 
+Requires **Microsoft Edge 159 or newer**. Check your version at `edge://settings/help`.
+
 The extension isn't in the Microsoft Edge Add-ons store yet. To install it from
 source:
 
@@ -66,21 +68,20 @@ on the panel works too. `Esc` never closes it: it clears the search. While the p
 is open, your search stays as it is when you switch tabs or open a result.
 
 **If the cursor stays in the web page:** Kakozenchi asks Edge to put it in the search
-box. Edge 159 does when opening the panel, but Edge 158 and earlier often left it in
-the page. Click into the box, or press `Ctrl+F6` (Edge's key to move between the page
-and the side panel) and then `Tab`. Inside the panel, `/` always brings the cursor
-back to the search box.
+box, and Edge does when opening the panel. If it ever stays in the page, click into
+the box, or press `Ctrl+F6` (Edge's key to move between the page and the side panel)
+and then `Tab`. Inside the panel, `/` always brings the cursor back to the search box.
 
 | Result | `Enter` or click |
 |---|---|
-| Open tab | Switch to it. The `×` on the row closes it instead |
+| Open tab | Switch to it. The `Ã—` on the row closes it instead |
 | Closed tab | Reopen it (`Ctrl+click`: right after the current tab, in the background) |
-| Favorite | Open it in a new tab (`Ctrl+click`: right after the current tab, in the background; `Ctrl+Enter`: in the current tab). The trash-can button on the row removes it from your favorites |
+| Favorite | Open it in a new tab (`Ctrl+click`: right after the current tab, in the background; `Ctrl+Enter`: in the current tab). The trash-can button on the row removes it from your favorites, after you confirm with **Remove** (or `Enter`; **Cancel** or `Esc` keeps it) |
 | Download | Nothing: downloads are shown, never opened |
 
 | Key | Action |
 |---|---|
-| `↑` `↓`, `Ctrl+J` `Ctrl+K` | Move through the results |
+| `â†‘` `â†“`, `Ctrl+J` `Ctrl+K` | Move through the results |
 | `Ctrl+Home` / `Ctrl+End` | First / last result |
 | `Ctrl+Shift+Backspace` | Close the selected open tab |
 | `/` | Back to the search box (when the cursor is elsewhere in the panel) |
@@ -103,7 +104,7 @@ Kakozenchi.
 | `tabs` | Read tab titles; switch to and close tabs |
 | `sessions` | List and reopen recently closed tabs |
 | `downloads` | Read the download list and file icons. The extension can't open files: it doesn't request the permission for that |
-| `bookmarks` | Read favorites, and remove one when you click its trash-can button. It never adds or edits them |
+| `bookmarks` | Read favorites, and remove one when you click its trash-can button and confirm. It never adds or edits them |
 | `favicon` | Show site icons from Edge's own cache, without contacting any website |
 | `storage` | Save your settings. They sync with your Edge account if you've turned on sync |
 | `sidePanel` | Show the search in Edge's side panel |

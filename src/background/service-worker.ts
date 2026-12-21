@@ -19,19 +19,6 @@ chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true }).catch((error
   console.warn("Kakozenchi: couldn't make the toolbar icon open the side panel", error);
 });
 
-// For diagnosis only: does this Edge report the panel opening and closing? (Chromium
-// 141+ and 142+.) Nothing depends on these events.
-if (chrome.sidePanel.onOpened) {
-  chrome.sidePanel.onOpened.addListener((info) => log("Edge reports the panel opened", info));
-} else {
-  log("this Edge has no sidePanel.onOpened event");
-}
-if (chrome.sidePanel.onClosed) {
-  chrome.sidePanel.onClosed.addListener((info) => log("Edge reports the panel closed", info));
-} else {
-  log("this Edge has no sidePanel.onClosed event");
-}
-
 /** Closes the panel: with sidePanel.close() if Edge allows it, else the panel closes itself. */
 async function closePanel(windowId: number): Promise<void> {
   try {

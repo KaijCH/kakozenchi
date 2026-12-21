@@ -24,9 +24,9 @@ export const ACTION_INFO: Record<ActionName, { label: string; when?: string }> =
   "selection.first": { label: "First result" },
   "selection.last": { label: "Last result" },
   "result.activate": { label: "Open the selected result" },
-  "result.secondary": { label: "Open in the current tab", when: "on a favourite" },
+  "result.secondary": { label: "Open in the current tab", when: "on a favorite" },
   "tab.close": { label: "Close the selected tab", when: "on an open tab" },
-  "favorite.remove": { label: "Remove the selected favourite", when: "on a favourite" },
+  "favorite.remove": { label: "Remove the selected favorite", when: "on a favorite" },
   "query.focus": { label: "Go back to the search box", when: "when the cursor is elsewhere" },
   "query.clear": { label: "Clear the search", when: "when there is text" },
 };

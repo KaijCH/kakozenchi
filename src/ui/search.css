@@ -34,7 +34,7 @@
    * Type icon | site/file icon | title, with the time on a line below it | × (tabs) or
    * trash can (favorites). One grid, so columns line up across rows.
    */
-  grid-template-columns: var(--kz-icon) var(--kz-icon) minmax(0, 1fr) 20px;
+  grid-template-columns: var(--kz-icon) var(--kz-icon) minmax(0, 1fr) 22px;
   /*
    * Rows keep their own height. The side panel stretches the list to its full height,
    * and a grid's default (align-content: normal) would share that spare height out
@@ -52,6 +52,7 @@
 }
 
 .kz-row {
+  position: relative; /* for the Remove / Cancel cover (.kz-confirm) */
   display: grid;
   grid-column: 1 / -1;
   grid-template-columns: subgrid;
@@ -157,8 +158,14 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 20px;
-  height: calc(var(--kz-font-size) * 1.45);
+  /*
+   * 10% larger than one line (2026-12-21). The negative margins take the extra back
+   * out of the layout, so the box grows into the row's padding and the time below
+   * the title doesn't move.
+   */
+  width: 22px;
+  height: calc(var(--kz-line) * 1.1);
+  margin-block: calc(var(--kz-line) * -0.05);
   padding: 0;
   color: var(--kz-fg-dim);
   background: none;
@@ -178,9 +185,70 @@
   background: var(--kz-fill-close-hover);
 }
 
+/*
+ * Both symbols are cropped to their own height (icons.ts, VIEW_BOXES), so the × and
+ * the trash can are the same size: 11.5px, 10% larger than the trash can was.
+ */
 .kz-close svg {
-  width: 12px;
-  height: 12px;
+  width: 11.5px;
+  height: 11.5px;
+}
+
+/*
+ * Removing a favorite asks first (docs/design.md §3.4, §5.1): the row greys out and
+ * Remove and Cancel cover it, side by side at its right end. Cancel comes last, right
+ * where the trash can was, so a second click on the same spot cancels instead of
+ * removing the favorite.
+ */
+.kz-row.is-confirming > :not(.kz-confirm) {
+  opacity: 0.2;
+  filter: blur(1px); /* so the row's text doesn't compete with the two buttons */
+}
+
+.kz-confirm {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 0 8px; /* the row's own padding: Cancel's right edge lines up with the trash can's */
+  cursor: default;
+}
+
+.kz-confirm button {
+  min-width: 76px;
+  height: calc((var(--kz-line) + 6px) * 1.2); /* one line plus 3px above and below, +20% */
+  padding: 0 12px;
+  font: inherit;
+  border: 0;
+  border-radius: var(--kz-radius);
+  cursor: pointer;
+}
+
+.kz-confirm-remove {
+  color: var(--kz-on-danger);
+  background: var(--kz-danger);
+}
+
+.kz-confirm-cancel {
+  color: var(--kz-fg);
+  /* A step softer than the hover grey (whiter in light), still apart from the selected row. */
+  background: color-mix(in srgb, var(--kz-fill-close-hover), var(--kz-bg) 25%);
+}
+
+.kz-confirm-remove:hover {
+  filter: brightness(1.1);
+}
+
+/*
+ * Cancel's hover moves its grey toward the text colour (darker in light, lighter in
+ * dark), away from the selected row's fill. Brightening it instead made it the same
+ * grey as the row in light mode, and Cancel starts out hovered: it appears right
+ * under the pointer, where the trash can was.
+ */
+.kz-confirm-cancel:hover {
+  background: color-mix(in srgb, var(--kz-fill-close-hover), var(--kz-fg) 10%);
 }
 
 .kz-more {

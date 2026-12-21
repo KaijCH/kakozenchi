@@ -24,7 +24,7 @@ to the manifest, the background script or anything that calls `chrome.*`.
 
 | # | Do this | Expected |
 |---|---|---|
-| 1 | Panel closed: click into a web page and press `Ctrl+Shift+F`, then type | The side panel opens with an empty search box, and the typing goes into it (Edge 159.0.8154.59: every time). Note the Edge version and how many of about 10 presses work; Edge 158 often left the cursor in the page (design §5.3). `Ctrl+F6` then `Tab` should reach the box |
+| 1 | Panel closed: click into a web page and press `Ctrl+Shift+F`, then type | The side panel opens with an empty search box, and the typing goes into it (Edge 159.0.8154.59: every time). Note the Edge version and how many of about 10 presses work (design §5.3). `Ctrl+F6` then `Tab` should reach the box |
 | 2 | Panel closed: click the toolbar icon | The side panel opens |
 | 3 | Panel open with some text in the search: click into a web page, press `Ctrl+Shift+F` and type; then press `Ctrl+Shift+X`, then `Ctrl+Shift+F` | The first `Ctrl+Shift+F` briefly closes and reopens the panel (design §5.3): it comes back empty, with the cursor in the search box, so the typing goes there. The panel must end up open, not closed. `Ctrl+Shift+X` closes the panel; `Ctrl+Shift+F` then opens it with an empty search. `Ctrl+Shift+X` with the panel closed does nothing. Note how visible the flicker and the page's jump are. If a press doesn't work, open the **service worker** link on the extension's card in `edge://extensions` and copy the lines starting with "Kakozenchi:" |
 | 4 | Open the panel before typing | Hint text: "Type to search …" |
@@ -71,7 +71,7 @@ to the manifest, the background script or anything that calls `chrome.*`.
 | 30 | Switch to a tab far from where a closed tab used to be, then `Ctrl+click` that closed tab | Its page opens right after the current tab, in the background, with no flash; the current tab stays active, and the closed tab is still listed |
 | 31 | Hover an open tab and click its `×` | The tab closes; the row disappears |
 | 32 | Select an open tab and press `Ctrl+Shift+Backspace` | Same as #31 |
-| 33 | Hover a favorite and click its trash-can button | The favorite is removed from Edge's favorites (check the Favorites menu); the row disappears and nothing opens |
+| 33 | Hover a favorite and click its trash-can button; click **Cancel**. Click the trash can again and press `Esc`. Click it once more and click **Remove** | Each time the row greys out under a red **Remove** and a **Cancel** button, in light and dark alike, and nothing is removed yet. **Cancel** and `Esc` bring the row back, with the search kept. **Remove** removes the favorite from Edge's favorites (check the Favorites menu); the row disappears and nothing opens. The two buttons sit at the row's right end, with **Cancel** right where the trash can was, so double-clicking the trash can cancels instead of removing |
 
 ### Keys and appearance
 

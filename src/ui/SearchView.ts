@@ -2,7 +2,7 @@
 // mounted in supplies the sources (`load`) and settings; everything else lives here.
 import { comboFromEvent, resolveKeymap, type ActionName } from "../core/keymap";
 import { search } from "../core/search";
-import type { MatchResult, SearchItem } from "../core/types";
+import type { FavoriteItem, MatchResult, SearchItem } from "../core/types";
 import type { Settings } from "../settings/schema";
 import type { LoadResult, SourceError } from "../sources";
 import {
@@ -29,7 +29,7 @@ const SOURCE_NAMES: Record<SourceError["source"], string> = {
   tab: "open tabs",
   closedTab: "recently closed tabs",
   download: "downloads",
-  favorite: "favourites",
+  favorite: "favorites",
 };
 
 export class SearchView {
@@ -46,6 +46,8 @@ export class SearchView {
   private shown = 0;
   private selected = -1;
   private message = "";
+  /** The favorite whose row asks "Remove or Cancel?" (docs/design.md §3.4), by item key. */
+  private confirming: string | undefined;
 
   constructor(
     root: HTMLElement,
@@ -108,6 +110,11 @@ export class SearchView {
     this.shown = Math.min(this.results.length, wanted);
     const kept = this.results.findIndex((r) => r.item.key === selectedKey);
     this.selected = kept >= 0 && kept < this.shown ? kept : this.results.length > 0 ? 0 : -1;
+    // A new search drops a pending removal; a live update keeps it while the row is shown.
+    const stillShown = this.results
+      .slice(0, this.shown)
+      .some((r) => r.item.key === this.confirming);
+    if (!keepPlace || !stillShown) this.confirming = undefined;
     this.render();
   }
 
@@ -126,7 +133,9 @@ export class SearchView {
     const options = this.renderOptions();
     const rows = this.results
       .slice(0, this.shown)
-      .map((result, i) => renderRow(result, i, i === this.selected, options));
+      .map((result, i) =>
+        renderRow(result, i, i === this.selected, options, result.item.key === this.confirming),
+      );
     const rest = this.results.length - this.shown;
     if (rest > 0) {
       const more = document.createElement("button");
@@ -156,7 +165,7 @@ export class SearchView {
     const query = this.input.value.trim();
     let text = "";
     if (!this.loaded) text = query ? "Loading…" : "";
-    else if (!query) text = "Type to search open tabs, closed tabs, downloads and favourites.";
+    else if (!query) text = "Type to search open tabs, closed tabs, downloads and favorites.";
     else if (this.results.length === 0) text = "No matches.";
     return [text, errors].filter(Boolean).join("\n");
   }
@@ -191,6 +200,20 @@ export class SearchView {
     }
     const actions = combo ? this.keymap.get(combo) : undefined;
     if (!actions) return;
+    if (this.confirming !== undefined) {
+      // While a favorite asks for confirmation: the "open" key removes it, the "clear"
+      // key cancels, and any other key action cancels and then runs as usual.
+      if (actions.includes("result.activate")) {
+        event.preventDefault();
+        this.confirmRemoval();
+        return;
+      }
+      this.cancelRemoval();
+      if (actions.includes("query.clear")) {
+        event.preventDefault();
+        return;
+      }
+    }
     for (const action of actions) {
       if (this.run(action)) {
         event.preventDefault();
@@ -234,7 +257,7 @@ export class SearchView {
         return true;
       case "favorite.remove":
         if (current?.kind !== "favorite") return false;
-        this.removeItem(current);
+        this.askToRemove(current);
         return true;
       case "query.focus":
         if (document.activeElement === this.input) return false;
@@ -257,11 +280,22 @@ export class SearchView {
     const index = rowIndex(event.target);
     const item = index !== undefined ? this.results[index]?.item : undefined;
     if (index === undefined || !item) return;
-    this.select(index, false);
     this.input.focus();
-    if (event.target instanceof Element && event.target.closest(".kz-close")) {
-      // The row's button closes the tab without switching to it, or removes the favorite.
-      this.removeItem(item);
+    const target = event.target instanceof Element ? event.target : null;
+    if (this.confirming !== undefined) {
+      if (item.key === this.confirming) {
+        // On the asking row only its two buttons do something.
+        if (target?.closest(".kz-confirm-remove")) this.confirmRemoval();
+        else if (target?.closest(".kz-confirm-cancel")) this.cancelRemoval();
+        return;
+      }
+      this.cancelRemoval(); // a click on another row cancels, then works as usual
+    }
+    this.select(index, false);
+    if (target?.closest(".kz-close")) {
+      // The row's button closes the tab without switching to it; on a favorite it asks first.
+      if (item.kind === "favorite") this.askToRemove(item);
+      else this.removeItem(item);
       return;
     }
     // Downloads are display-only: activate() does nothing for them (docs/design.md §3.4).
@@ -280,12 +314,33 @@ export class SearchView {
     }
   }
 
-  /** What the row's button does: close an open tab, or remove a favorite (docs/design.md §3.4). */
+  /**
+   * Greys out the favorite's row and covers it with Remove and Cancel (docs/design.md §3.4):
+   * a removed favorite can't be brought back from the panel, so it is never removed at once.
+   */
+  private askToRemove(item: FavoriteItem): void {
+    this.confirming = item.key;
+    this.render();
+  }
+
+  private confirmRemoval(): void {
+    const item = this.items.find((i) => i.key === this.confirming);
+    this.confirming = undefined;
+    this.render(); // the row is back to normal at once, also if removing it fails
+    if (item) this.removeItem(item);
+  }
+
+  private cancelRemoval(): void {
+    this.confirming = undefined;
+    this.render();
+  }
+
+  /** Closes an open tab, or removes a favorite once confirmed (docs/design.md §3.4). */
   private removeItem(item: SearchItem): void {
     if (item.kind === "tab") {
       void this.removeRow(item, () => closeTab(item), "Couldn't close the tab");
     } else if (item.kind === "favorite") {
-      void this.removeRow(item, () => removeFavorite(item), "Couldn't remove the favourite");
+      void this.removeRow(item, () => removeFavorite(item), "Couldn't remove the favorite");
     }
   }
 

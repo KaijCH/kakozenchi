@@ -101,7 +101,7 @@ describe("SearchView", () => {
     expect(all.map((r) => r.querySelector(".kz-type svg")?.getAttribute("aria-label"))).toEqual([
       "Opened tab",
       "Download",
-      "Favourite",
+      "Favorite",
     ]);
   });
 
@@ -168,7 +168,7 @@ describe("SearchView", () => {
     expect(api.tabs.create).toHaveBeenCalledWith({ url: "https://a.example/" });
   });
 
-  it("opens a favourite in a new tab, or in the current tab with Ctrl+Enter", async () => {
+  it("opens a favorite in a new tab, or in the current tab with Ctrl+Enter", async () => {
     const { input } = await mount([favorite("abc", { url: "https://fav.example/" })]);
     type(input, "abc");
     press(input, "Enter");
@@ -187,7 +187,7 @@ describe("SearchView", () => {
       api.tabs.query.mockResolvedValue([{ id: 99, index: 4, windowId: 3 }]);
     });
 
-    it("opens a favourite in a background tab right after the current one", async () => {
+    it("opens a favorite in a background tab right after the current one", async () => {
       const { input, afterAction } = await mount([
         favorite("abc", { url: "https://fav.example/" }),
       ]);
@@ -371,51 +371,144 @@ describe("SearchView", () => {
     expect(document.activeElement).toBe(input);
   });
 
-  it("has a remove button on favorite rows, which removes without opening", async () => {
-    const { input, afterAction } = await mount([
-      favorite("abc 1", { bookmarkId: "b1", time: 3 }),
-      favorite("abc 2", { bookmarkId: "b2", time: 2 }),
-      closedTab("abc 3", { time: 1 }),
-    ]);
-    type(input, "abc");
-    expect(rows().map((r) => r.querySelector(".kz-close") !== null)).toEqual([true, true, false]);
-    expect(rows()[0]?.querySelector(".kz-close")?.getAttribute("aria-label")).toBe(
-      "Remove from favourites",
-    );
-    // A trash can (Fluent delete_16_regular), not the × that closes tabs.
-    expect(rows()[0]?.querySelector(".kz-close path")?.getAttribute("d")).toMatch(/^M7 3H9/);
+  describe("removing a favorite asks first (docs/design.md §3.4)", () => {
+    const click = (selector: string, row = rows().find((r) => r.querySelector(selector))) =>
+      row?.querySelector<HTMLElement>(selector)?.click();
+    const confirming = () => rows().filter((r) => r.classList.contains("is-confirming"));
 
-    rows()[1]?.querySelector<HTMLButtonElement>(".kz-close")?.click();
-    await flush();
-    expect(api.bookmarks.remove).toHaveBeenCalledWith("b2");
-    expect(api.tabs.create).not.toHaveBeenCalled();
-    expect(afterAction).not.toHaveBeenCalled();
-    expect(rows().map((r) => text(r, "title"))).toEqual(["abc 1", "abc 3"]);
-    expect(document.activeElement).toBe(input);
-  });
+    it("has a trash can on favorite rows that greys the row out and covers it with Remove and Cancel", async () => {
+      const { input, afterAction } = await mount([
+        favorite("abc 1", { bookmarkId: "b1", time: 3 }),
+        favorite("abc 2", { bookmarkId: "b2", time: 2 }),
+        closedTab("abc 3", { time: 1 }),
+      ]);
+      type(input, "abc");
+      expect(rows().map((r) => r.querySelector(".kz-close") !== null)).toEqual([true, true, false]);
+      expect(rows()[0]?.querySelector(".kz-close")?.getAttribute("aria-label")).toBe(
+        "Remove from favorites",
+      );
+      // A trash can (Fluent delete_16_regular), not the × that closes tabs.
+      expect(rows()[0]?.querySelector(".kz-close path")?.getAttribute("d")).toMatch(/^M7 3H9/);
 
-  it("removes a favorite by key only once the user binds one", async () => {
-    const { view, input } = await mount([favorite("abc", { bookmarkId: "b1" })]);
-    type(input, "abc");
-    press(input, "Backspace", { ctrlKey: true, shiftKey: true }); // tab.close: not a tab
-    await flush();
-    expect(api.bookmarks.remove).not.toHaveBeenCalled();
+      click(".kz-close", rows()[1]);
+      await flush();
+      expect(api.bookmarks.remove).not.toHaveBeenCalled();
+      expect(confirming().map((r) => text(r, "title"))).toEqual(["abc 2"]);
+      const bar = confirming()[0]?.querySelector(".kz-confirm");
+      expect([...(bar?.querySelectorAll("button") ?? [])].map((b) => b.textContent)).toEqual([
+        "Remove",
+        "Cancel",
+      ]);
+      expect(bar?.getAttribute("aria-label")).toBe('Remove "abc 2" from favorites?');
 
-    view.setSettings({ ...DEFAULT_SETTINGS, keymap: { "favorite.remove": ["Ctrl+Delete"] } });
-    press(input, "Delete", { ctrlKey: true });
-    await flush();
-    expect(api.bookmarks.remove).toHaveBeenCalledWith("b1");
-    expect(rows()).toHaveLength(0);
-  });
+      click(".kz-confirm-remove");
+      await flush();
+      expect(api.bookmarks.remove).toHaveBeenCalledWith("b2");
+      expect(api.tabs.create).not.toHaveBeenCalled();
+      expect(afterAction).not.toHaveBeenCalled();
+      expect(rows().map((r) => text(r, "title"))).toEqual(["abc 1", "abc 3"]);
+      expect(confirming()).toHaveLength(0);
+      expect(document.activeElement).toBe(input);
+    });
 
-  it("shows a message and keeps the row when a favorite can't be removed", async () => {
-    const { input } = await mount([favorite("abc", { bookmarkId: "b1" })]);
-    api.bookmarks.remove.mockRejectedValueOnce(new Error("Can't modify managed bookmarks."));
-    type(input, "abc");
-    rows()[0]?.querySelector<HTMLButtonElement>(".kz-close")?.click();
-    await flush();
-    expect(status()).toMatch(/Couldn't remove the favourite: Can't modify managed bookmarks/);
-    expect(rows()).toHaveLength(1);
+    it("Cancel, or a click on the greyed-out row itself, keeps the favorite", async () => {
+      const { input } = await mount([favorite("abc", { bookmarkId: "b1" })]);
+      type(input, "abc");
+      click(".kz-close");
+      rows()[0]?.querySelector<HTMLElement>(".kz-title")?.click(); // under the cover: nothing
+      await flush();
+      expect(api.tabs.create).not.toHaveBeenCalled();
+      expect(confirming()).toHaveLength(1);
+      click(".kz-confirm-cancel");
+      await flush();
+      expect(confirming()).toHaveLength(0);
+      expect(api.bookmarks.remove).not.toHaveBeenCalled();
+      expect(rows()).toHaveLength(1);
+    });
+
+    it("Enter removes, Escape cancels and keeps the search", async () => {
+      const { input } = await mount([favorite("abc", { bookmarkId: "b1" })]);
+      type(input, "abc");
+      click(".kz-close");
+      expect(press(input, "Escape").defaultPrevented).toBe(true);
+      expect(confirming()).toHaveLength(0);
+      expect(input.value).toBe("abc");
+
+      click(".kz-close");
+      press(input, "Enter");
+      await flush();
+      expect(api.bookmarks.remove).toHaveBeenCalledWith("b1");
+      expect(api.tabs.create).not.toHaveBeenCalled(); // Enter didn't also open it
+    });
+
+    it("cancels when the user types, moves the selection or clicks another row", async () => {
+      const { input } = await mount([
+        favorite("abc 1", { bookmarkId: "b1", url: "https://one.example/", time: 2 }),
+        favorite("abc 2", { bookmarkId: "b2", time: 1 }),
+      ]);
+      type(input, "abc");
+      click(".kz-close", rows()[0]);
+      type(input, "abc ");
+      expect(confirming()).toHaveLength(0);
+
+      click(".kz-close", rows()[0]);
+      press(input, "ArrowDown");
+      expect(confirming()).toHaveLength(0);
+      expect(rows()[1]?.getAttribute("aria-selected")).toBe("true");
+
+      click(".kz-close", rows()[1]);
+      rows()[0]?.click();
+      await flush();
+      expect(confirming()).toHaveLength(0);
+      expect(api.tabs.create).toHaveBeenCalledWith({ url: "https://one.example/" });
+      expect(api.bookmarks.remove).not.toHaveBeenCalled();
+    });
+
+    it("keeps asking across a live update while the favorite is still there", async () => {
+      let items: SearchItem[] = [favorite("abc", { bookmarkId: "b1" })];
+      const { view, input } = await mount([], async () => ({ items, errors: [] }));
+      type(input, "abc");
+      click(".kz-close");
+      items = [...items, tab("abc tab")];
+      await view.reload();
+      expect(confirming().map((r) => text(r, "title"))).toEqual(["abc"]);
+
+      items = [tab("abc tab")]; // removed elsewhere, e.g. from Edge's favorites menu
+      await view.reload();
+      expect(confirming()).toHaveLength(0);
+      press(input, "Enter"); // opens the tab: nothing is pending any more
+      await flush();
+      expect(api.bookmarks.remove).not.toHaveBeenCalled();
+    });
+
+    it("asks first when removed by key too, which only works once the user binds one", async () => {
+      const { view, input } = await mount([favorite("abc", { bookmarkId: "b1" })]);
+      type(input, "abc");
+      press(input, "Backspace", { ctrlKey: true, shiftKey: true }); // tab.close: not a tab
+      expect(confirming()).toHaveLength(0);
+
+      view.setSettings({ ...DEFAULT_SETTINGS, keymap: { "favorite.remove": ["Ctrl+Delete"] } });
+      press(input, "Delete", { ctrlKey: true });
+      await flush();
+      expect(api.bookmarks.remove).not.toHaveBeenCalled();
+      expect(confirming()).toHaveLength(1);
+      press(input, "Enter");
+      await flush();
+      expect(api.bookmarks.remove).toHaveBeenCalledWith("b1");
+      expect(rows()).toHaveLength(0);
+    });
+
+    it("shows a message and keeps the row when a favorite can't be removed", async () => {
+      const { input } = await mount([favorite("abc", { bookmarkId: "b1" })]);
+      api.bookmarks.remove.mockRejectedValueOnce(new Error("Can't modify managed bookmarks."));
+      type(input, "abc");
+      click(".kz-close");
+      click(".kz-confirm-remove");
+      await flush();
+      expect(status()).toMatch(/Couldn't remove the favorite: Can't modify managed bookmarks/);
+      expect(rows()).toHaveLength(1);
+      expect(confirming()).toHaveLength(0);
+    });
   });
 
   it("does not close a tab on plain Ctrl+Backspace (that deletes a word)", async () => {
