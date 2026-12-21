@@ -333,6 +333,35 @@ describe("SearchView", () => {
       await view.reload();
       expect(rows()).toHaveLength(130);
     });
+
+    it("show the newest read when two finish out of order (docs/design.md §4.2)", async () => {
+      // Each reload's read waits until the test finishes it, so the order can be chosen.
+      const reads: ((result: LoadResult) => void)[] = [];
+      let calls = 0;
+      const { view, input } = await mount([], async () =>
+        calls++ === 0 // the first read, when the panel opens, finishes at once
+          ? { items: [favorite("abc old"), favorite("abc gone")], errors: [] }
+          : new Promise<LoadResult>((resolve) => reads.push(resolve)),
+      );
+      type(input, "abc");
+      expect(
+        rows()
+          .map((r) => text(r, "title"))
+          .sort(),
+      ).toEqual(["abc gone", "abc old"]);
+
+      const older = view.reload(); // read 1 starts, before "abc gone" is removed
+      const newer = view.reload(); // read 2 starts after the removal
+      reads[1]?.({ items: [favorite("abc old")], errors: [] });
+      await newer;
+      expect(rows().map((r) => text(r, "title"))).toEqual(["abc old"]);
+
+      // The older read finishes last: it is dropped, so "abc gone" doesn't come back.
+      reads[0]?.({ items: [favorite("abc old"), favorite("abc gone")], errors: [] });
+      await older;
+      expect(rows().map((r) => text(r, "title"))).toEqual(["abc old"]);
+      expect(input.value).toBe("abc");
+    });
   });
 
   it("lets '/' be typed when the search box has focus", async () => {

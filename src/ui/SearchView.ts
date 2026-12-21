@@ -48,6 +48,12 @@ export class SearchView {
   private message = "";
   /** The favorite whose row asks "Remove or Cancel?" (docs/design.md §3.4), by item key. */
   private confirming: string | undefined;
+  /**
+   * Counts the reads started by reload(), so only the newest one is shown (docs/design.md
+   * §4.2). A single number that is overwritten, never a list. It can't run out: at the
+   * fastest, one read every 250 ms, it would take millions of years to reach 2^53.
+   */
+  private reloads = 0;
 
   constructor(
     root: HTMLElement,
@@ -75,9 +81,15 @@ export class SearchView {
    * Reads the sources again and repeats the current search, keeping the query, the
    * selected row (if it is still there) and how many rows are shown. Used for live
    * updates, so a change in the browser doesn't lose your place.
+   *
+   * Reads can overlap and finish out of order. A read that finishes after a newer one
+   * started is dropped, so an older picture of the browser (a favorite just removed,
+   * or the sources before a settings change) never replaces a newer one.
    */
   async reload(): Promise<void> {
+    const read = ++this.reloads;
     const result = await this.options.load();
+    if (read !== this.reloads) return; // a newer read has started; its result will be shown
     const first = !this.loaded;
     this.items = result.items;
     this.loadErrors = result.errors;

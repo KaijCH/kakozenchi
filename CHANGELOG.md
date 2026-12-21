@@ -10,6 +10,16 @@ features are added, the last one for fixes. The version is kept in both
 
 ## [Unreleased]
 
+## [0.4.2] - 2026-12-21
+
+### Fixed
+
+- **The live list no longer shows an older picture of the browser.** When two changes
+  came close together, the panel could read your tabs, downloads and favorites twice
+  at once, and if the older read finished last it replaced the newer one: a favorite
+  you had just removed could reappear, or results from before a settings change could
+  come back, until the next change. Now only the newest read is shown.
+
 ## [0.4.1] - 2026-12-21
 
 ### Changed
@@ -259,7 +269,8 @@ The first version: a toolbar popup.
 - The keys inside the popup can't be changed yet (a settings page is planned).
 - The toolbar icon is Edge's default letter icon.
 
-[Unreleased]: https://github.com/KaijCH/kakozenchi/compare/v0.4.1...HEAD
+[Unreleased]: https://github.com/KaijCH/kakozenchi/compare/v0.4.2...HEAD
+[0.4.2]: https://github.com/KaijCH/kakozenchi/compare/v0.4.1...v0.4.2
 [0.4.1]: https://github.com/KaijCH/kakozenchi/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/KaijCH/kakozenchi/compare/v0.3.8...v0.4.0
 [0.3.8]: https://github.com/KaijCH/kakozenchi/compare/v0.3.7...v0.3.8

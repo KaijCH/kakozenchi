@@ -355,6 +355,17 @@ the item: the result list looks them up when it draws a row (§5.1).
   last. A tab's loading progress is ignored; only its title or address counts
   (`sources/index.ts`, `watchSources`). A download's progress percentage updates
   when the download changes state, not continuously.
+- **Only the newest read is shown** (fixed 2026-12-21). Reading the sources takes a
+  moment, so a second reload can start before the first one finishes, and the two can
+  finish in either order. Each reload takes the next number from a counter
+  (`SearchView.reloads`); when a read finishes and a newer one has started since, its
+  result is dropped. Before this, an older read finishing last could bring back a
+  favorite just removed, or results from before a settings change, until the next
+  change. The counter is one number, overwritten each time, and restarts with every
+  opening of the panel; at one read per 250 ms it would take millions of years to
+  reach JavaScript's exact-integer limit (2^53). A counter rather than a timestamp,
+  because two reads can start in the same millisecond and the clock can be moved
+  back.
 - When it is opened, it loads every source and asks for the cursor to go to the
   search box (Edge doesn't always allow it, §5.3). Every opening starts with an empty
   search: closing the panel ends its page, and the search with it. That includes the
