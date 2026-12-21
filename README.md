@@ -160,6 +160,7 @@ src/
   settings/    settings types, defaults, saving and loading
 public/        copied into dist/ as is (manifest.json, notices)
 scripts/       release helpers (package.ts builds the store zip)
+store/         store listing text, logos and screenshots (not part of the extension)
 tests/         Vitest tests
 docs/          design and testing documents
 ```
@@ -169,6 +170,7 @@ docs/          design and testing documents
 - [Design](docs/design.md): how it works and why: matching rules, ranking, keys,
   architecture, roadmap.
 - [Manual testing](docs/manual-testing.md): what to check in Edge before a release.
+- [Store listing](store/listing.md): what to enter in Partner Center when submitting.
 - [Changelog](CHANGELOG.md): what changed in each version.
 - [Contributing](CONTRIBUTING.md): how to report a bug or send a change.
 - [Security](SECURITY.md): how to report a vulnerability privately.

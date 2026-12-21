@@ -494,7 +494,7 @@ shape.
 - **Limitation:** extensions in Edge can read light or dark, but **not** Edge's
   colored themes or accent color. Chromium has no API for it; `theme.getCurrent` is
   Firefox-only. With a colored Edge theme, the panel still uses neutral light or dark
-  colors. A future setting could let the user pick an accent color.
+  colors. (A setting to pick an accent color was considered and dropped, 2026-12-20.)
 - Setting `ui.theme`: `"browser"` (default, follow Edge) | `"light"` | `"dark"`.
   Each color is written once as `light-dark(<light>, <dark>)`; the browser picks one
   from the page's `color-scheme`. `"light"` and `"dark"` set `data-theme` on `<html>`,
@@ -846,7 +846,7 @@ kakozenchi/
 │   ├── manifest.json       ✓
 │   ├── THIRD_PARTY_NOTICES.md ✓  MIT notice for the Fluent icons
 │   └── icons/              ✓  toolbar and extension icons (16, 32, 48, 128 px)
-├── store/                  ✓  icon source (SVG) and store listing images, not shipped
+├── store/                  ✓  store listing (listing.md), icon source (SVG) and listing images, not shipped
 ├── src/
 │   ├── core/               ✓  pure logic: types, normalize, match, search, time, keymap
 │   ├── sources/            ✓  tabs, closedTabs, downloads, favorites, index (loadAll)
@@ -887,8 +887,10 @@ Edge, and debugging. Before a release, run the [manual test checklist](manual-te
 | **2: Settings** (done: version 0.2.0) | Options page, settings store, keybinding editor and recorder, global shortcut info and link, match-mode and source settings |
 | **3: Side panel only** (done: version 0.3.0) | `sidepanel.html` using the shared `ui/`, replacing the popup (removed). The toolbar icon and `Alt+Shift+F` open the panel; `Alt+Shift+F` also clears the old query and puts the cursor in the search box (`ui.onRefocus`). `Escape` never closes the panel. Live updates as tabs, closed tabs, downloads and favorites change. The `ui.close` action and the popup-or-panel choice are removed |
 | **4a: Open source** (done; the repository goes public when the owner is ready) | MIT licence (decided 2026-12-05), privacy policy, contributing and security guides, CI on GitHub Actions, `npm run package` for the store zip |
-| **4b: Store launch** | Extension icon (16, 32, 48, 128 px, and a 300 × 300 store logo; left for later, 2026-12-05), store description, category and search terms, screenshots, permission justifications, then submission to Microsoft Edge Add-ons through Partner Center (free; review takes up to 7 business days) |
-| **4c: Extras** | Address-bar keyword, accent color |
+| **4b: Store launch** (in progress) | Extension icon (16, 32, 48, 128 px, and a 300 × 300 store logo; done: version 0.4.0), store description, category and search terms, screenshots, permission justifications (written in [store/listing.md](../store/listing.md)), then submission to Microsoft Edge Add-ons through Partner Center (free; review takes up to 7 business days) |
+
+A phase 4c with an address-bar keyword and an accent color setting was planned and
+dropped on 2026-12-20.
 
 The spike comes first because the side panel and its focus shortcut are the end goal,
 and they are the one part of the design that Edge may not allow. Finding out early
