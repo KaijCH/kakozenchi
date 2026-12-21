@@ -211,8 +211,12 @@ instead (17 words):
 
 ### Promotional tiles
 
-Optional: a small tile (440 × 280 px) and a large one (1400 × 560 px, PNG). Left out
-for the first submission.
+Optional: a small tile (440 × 280 px) and a large one (1400 × 560 px, PNG).
+
+| Tile | File |
+|---|---|
+| Small, 440 × 280 | [`store-promo-small-440x280.png`](store-promo-small-440x280.png) |
+| Large, 1400 × 560 | Left out for the first submission |
 
 ### Screenshots
 
