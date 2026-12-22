@@ -11,6 +11,31 @@ in both `package.json` and `public/manifest.json`.
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-22
+
+### Added
+
+- **Close duplicate tabs.** With an empty search, the side panel shows up to two
+  buttons, one above the other: **Close 2 duplicate tabs in this window** and
+  **Close 5 duplicate tabs in all windows**. A button appears only when it has
+  something to close, and says how many tabs it would close.
+  - Tabs count as duplicates when their addresses match, ignoring the `#…` part at
+    the end (but not `#/…` app addresses). Empty New Tab pages count too.
+  - Of each page, the copy kept is the one you're looking at, then a pinned copy or
+    one playing sound (those are never closed), then a copy showing in another
+    window, then one in this window, then the one viewed last.
+  - **All windows** can close another window's visible tab, and a window that held
+    nothing but duplicates closes with it. The panel's own window never closes.
+  - A short message above the buttons says how many tabs closed, for 2 seconds.
+    Closed tabs can be reopened from Edge's recently closed list, or by searching
+    for them in the panel.
+- A setting to hide the buttons: **Show duplicate-tab buttons**, under Appearance.
+- Two key actions, **Close duplicate tabs in this window** and **in all windows**,
+  with no key by default. They work while the search box is empty, also with the
+  buttons hidden.
+- Store screenshot 4, showing the duplicate-tab buttons, and `npm run screenshots`,
+  which remakes it from the current build in headless Edge.
+
 ## [1.0.0] - 2026-12-21
 
 The first version for the Microsoft Edge Add-ons store. The extension works as in
@@ -297,7 +322,8 @@ The first version: a toolbar popup.
 - The keys inside the popup can't be changed yet (a settings page is planned).
 - The toolbar icon is Edge's default letter icon.
 
-[Unreleased]: https://github.com/KaijCH/kakozenchi/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/KaijCH/kakozenchi/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/KaijCH/kakozenchi/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/KaijCH/kakozenchi/compare/v0.4.3...v1.0.0
 [0.4.3]: https://github.com/KaijCH/kakozenchi/compare/v0.4.2...v0.4.3
 [0.4.2]: https://github.com/KaijCH/kakozenchi/compare/v0.4.1...v0.4.2

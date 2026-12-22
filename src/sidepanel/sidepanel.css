@@ -6,6 +6,7 @@ body {
 }
 
 .panel {
+  position: relative; /* for the duplicate-tab buttons below */
   display: flex;
   flex-direction: column;
   height: 100%;
@@ -24,6 +25,17 @@ body {
 
 .panel .kz-status {
   flex: none;
+}
+
+/*
+ * With an empty search, the duplicate-tab buttons (§5.4): the first button's top edge a
+ * third of the way down the panel (2026-12-22), never closer to the top than 150px, so
+ * in a short panel they stay clear of the search box and the hint under it.
+ */
+.panel .kz-dupes {
+  position: absolute;
+  top: max(100% / 3, 150px);
+  inset-inline: 10px;
 }
 
 /* Narrow panels: tighter spacing, so titles keep as much room as possible. */

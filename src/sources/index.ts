@@ -5,6 +5,8 @@ import { loadDownloads } from "./downloads";
 import { loadFavorites } from "./favorites";
 import { loadTabs } from "./tabs";
 
+export { loadDuplicateTabs } from "./tabs";
+
 export interface SourceError {
   source: SourceKind;
   message: string;
@@ -98,5 +100,40 @@ export function watchSources(
     clearTimeout(timer);
     for (const event of events) event.removeListener(changed);
     if (enabled.tabs) chrome.tabs.onUpdated.removeListener(tabUpdated);
+  };
+}
+
+/**
+ * Calls `onChange` when the duplicate-tab counts may have changed (docs/design.md §5.4,
+ * "Counting"), whatever the search sources are: a tab opened, closed, moved to another
+ * window or replaced, a switch of tab, a new address, and a change of pinned or sound,
+ * which decide which tabs are protected. A burst of events gives one call, `delay` ms
+ * after the last. Returns a function that stops listening.
+ */
+export function watchDuplicateTabs(onChange: () => void, delay = 250): () => void {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const changed = () => {
+    clearTimeout(timer);
+    timer = setTimeout(onChange, delay);
+  };
+  // Going to sleep (discarded) changes which copy is kept, never how many close.
+  const tabUpdated = (_id: number, info: chrome.tabs.OnUpdatedInfo) => {
+    if (info.url !== undefined || info.pinned !== undefined || info.audible !== undefined) {
+      changed();
+    }
+  };
+  const events: ChromeEvent[] = [
+    chrome.tabs.onCreated,
+    chrome.tabs.onRemoved,
+    chrome.tabs.onActivated,
+    chrome.tabs.onAttached,
+    chrome.tabs.onReplaced,
+  ];
+  for (const event of events) event.addListener(changed);
+  chrome.tabs.onUpdated.addListener(tabUpdated);
+  return () => {
+    clearTimeout(timer);
+    for (const event of events) event.removeListener(changed);
+    chrome.tabs.onUpdated.removeListener(tabUpdated);
   };
 }

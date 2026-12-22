@@ -24,7 +24,7 @@ the same change, as for [PRIVACY.md](../PRIVACY.md).
 | 2 | Make the GitHub repository public, so the privacy policy and website links below work | To do |
 | 3 | Use one spelling: "favorites" everywhere (decided 2026-12-20; the panel and settings page changed from "favourite") | Done |
 | 4 | Run the [manual test checklist](../docs/manual-testing.md) on the packaged build | To do |
-| 5 | Take the screenshots (see [Screenshots](#screenshots)) | Done: 3 shots in `store/screenshots/`; 3 more are optional |
+| 5 | Take the screenshots (see [Screenshots](#screenshots)) | Done: 3 shots in `store/screenshots/`, plus shot 4 (duplicate tabs) for 1.1.0; 2 more are optional |
 | 6 | `npm run package`, then upload `release/kakozenchi-<version>.zip` | To do |
 
 ---
@@ -55,7 +55,7 @@ reads the name, version, short description and permissions from its `manifest.js
 ### Single purpose description
 
 ```text
-Kakozenchi finds things the user had open, closed, downloaded or saved in Microsoft Edge by keyword: one search box in the side panel searches open tabs, recently closed tabs, downloads and favorites, and acts on the result the user picks (switch to the tab, reopen the closed tab, open the favorite).
+Kakozenchi finds things the user had open, closed, downloaded or saved in Microsoft Edge by keyword: one search box in the side panel searches open tabs, recently closed tabs, downloads and favorites, and acts on the result the user picks (switch to the tab, reopen the closed tab, open the favorite). With an empty search, the same panel can also close duplicate open tabs when the user clicks its button.
 ```
 
 ### Permission justifications
@@ -66,7 +66,7 @@ no content scripts.
 **tabs**
 
 ```text
-Reads the titles, addresses and last-active times of open tabs so they can be matched against the user's search and listed in the results. Switches to a tab when the user picks it, closes a tab when the user clicks the close button on its row, and opens favorites and recently closed tabs in a new tab. Also gives the titles and addresses of recently closed tabs returned by the sessions API.
+Reads the titles, addresses and last-active times of open tabs so they can be matched against the user's search and listed in the results. Switches to a tab when the user picks it, closes a tab when the user clicks the close button on its row, finds open tabs that show the same page and closes the extra copies when the user clicks a button for it (reading whether tabs are pinned, playing sound or asleep, to keep those), and opens favorites and recently closed tabs in a new tab. Also gives the titles and addresses of recently closed tabs returned by the sessions API.
 ```
 
 **sessions**
@@ -176,6 +176,7 @@ The list updates as you open and close tabs, finish downloads or change your fav
 
 TIDY UP AS YOU GO
 Close an open tab with the × on its row, or remove a favorite with its trash-can button: Kakozenchi asks you to confirm first, so a misclick never deletes a favorite.
+Pages open more than once? With an empty search, the panel offers to close the extra copies, in this window or in all windows. It keeps the tab you're looking at, pinned tabs and tabs playing sound. The buttons appear only when there are duplicates.
 
 SETTINGS
 Choose which of the four sources to search, whether web addresses and file paths are searched too, whether to match parts of words, whole words or the exact name, a light or dark theme or Edge's own, and how times are shown. Settings sync with your Edge account if sync is on.
@@ -231,21 +232,36 @@ Optional, but they are most of what a visitor looks at: at most **6**, each exac
 | 2 | [`02-forgiving-matching.png`](screenshots/02-forgiving-matching.png) | `inv-2026` finding `INV_2026_114.pdf`, "INV2026 summary" and "inv.2026 draft" | Dark panel |
 | 3 | [`03-settings.png`](screenshots/03-settings.png) | The settings page: sources and matching | Light |
 
+**Added (2026-12-22, for version 1.1.0):**
+
+| # | File | Shows | Theme |
+|---|---|---|---|
+| 4 | [`04-duplicate-tabs.png`](screenshots/04-duplicate-tabs.png) | The empty panel with **Close 3 duplicate tabs in this window** and **Close 5 duplicate tabs in all windows**, the pointer resting on the first; caption "Duplicate tabs, closed in one click" | Light panel |
+
+Upload shot 4 with the 1.1.0 submission, not before: until then the store's version has
+no such buttons.
+
 How they were made: headless Edge with a throwaway profile and the packaged build.
 The demo data is real: two open public pages (Wikipedia, MDN), three closed ones,
 three downloaded demo files and four favorites. Shots 1 and 2 are the real side
 panel page at its default size (400 × 640), placed on a dark 1280 × 800 canvas with a
 caption in the promo tile's style; headless Edge has no docked sidebar to capture.
-Shot 3 is the settings page captured as is.
+Shot 3 is the settings page captured as is. Shot 4 (2026-12-22) is made by
+`npm run screenshots` (`scripts/screenshots.ts`), the same way as shots 1 and 2, from
+the current build: pages from a local test server opened
+more than once (a page three times and two New Tab pages in the panel's window, one
+more copy and another page twice in a second window), so the counts are real; the
+canvas, caption style and panel position match shots 1 and 2.
 
 **Possible later additions** (taken by hand in a separate Edge profile with made-up
-data, never your own, from the packaged build):
+data, never your own, from the packaged build). Two places are left of the store's six,
+so pick two:
 
 | # | Shows |
 |---|---|
-| 4 | The panel docked beside a page in a real Edge window |
-| 5 | A hovered open tab with its ×, and a favorite under the Remove and Cancel buttons |
-| 6 | The settings page's keys section, with the two Edge shortcuts |
+| 5 | The panel docked beside a page in a real Edge window |
+| 6 | A hovered open tab with its ×, and a favorite under the Remove and Cancel buttons |
+| – | The settings page's keys section, with the two Edge shortcuts |
 
 ## 6. Submission
 
@@ -255,6 +271,8 @@ Shown only to Microsoft's testers:
 
 ```text
 Requires Microsoft Edge 159 or newer. No account or sign-in is needed. To try it: press Ctrl+Shift+F (or click the toolbar icon) to open the side panel, then type part of the title of an open tab, a recently closed tab, a download or a favorite. Ctrl+Shift+X closes the panel. Settings: right-click the toolbar icon > Extension options.
+
+Closing duplicate tabs: open the same page in two or more tabs, then open the panel with an empty search box. Buttons appear ("Close 1 duplicate tab in this window", "... in all windows"); clicking one closes the extra copies, keeping the tab in view, pinned tabs and tabs playing sound. Closed tabs can be reopened from Edge's recently closed list. The buttons can be hidden in the settings.
 
 Download results are display-only by design: clicking one does nothing, and the extension does not request downloads.open. The extension makes no network requests; site icons come from Edge's favicon cache.
 

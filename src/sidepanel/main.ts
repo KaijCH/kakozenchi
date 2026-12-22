@@ -1,5 +1,5 @@
 import { loadSettings, watchSettings } from "../settings/store";
-import { loadAll, watchSources } from "../sources";
+import { loadAll, loadDuplicateTabs, watchDuplicateTabs, watchSources } from "../sources";
 import { startPanel } from "./SidePanel";
 
 const root = document.getElementById("app");
@@ -10,6 +10,8 @@ void startPanel(root, {
   watchSettings: (listener) => void watchSettings(listener),
   loadAll,
   watchSources,
+  loadDuplicateTabs,
+  watchDuplicateTabs,
   windowId: async () => (await chrome.windows.getCurrent()).id,
   onMessage: (listener) =>
     chrome.runtime.onMessage.addListener((message) => {

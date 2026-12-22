@@ -21,6 +21,8 @@ the [README](../README.md); for what changed in each version, see the
 - Act on a result: switch to an open tab, reopen a closed tab, open a favorite in a
   new tab. Open tabs can be closed and favorites removed from the list (§3.4). **Download results are display-only**: whether the file still exists or
   was deleted, clicking one does nothing. No file or folder is ever opened (§3.4).
+- Close duplicate tabs, in the current window or in all windows, with two buttons in
+  the empty panel (§3.5, §5.4). Since version 1.1.0 (2026-12-22).
 - Work entirely on the local machine: no network calls, no telemetry.
 - **Every keybinding can be changed at runtime** by the user: none are fixed in code
   (§6).
@@ -50,6 +52,7 @@ APIs. Everything this extension needs is a public, documented API. Edge calls th
 |---|---|---|
 | List open tabs with titles, URLs and last-active time | `chrome.tabs.query({})` | `tabs` |
 | Switch to or close a tab | `chrome.tabs.update / remove`, `chrome.windows.update` | `tabs` |
+| Close duplicate tabs, several in one call (§3.5) | `chrome.tabs.query({ windowType: "normal" })`, `chrome.tabs.remove([…])` | `tabs` (no new permission) |
 | List recently closed tabs and windows | `chrome.sessions.getRecentlyClosed()` | `sessions` (plus `tabs` for titles and URLs) |
 | Reopen a closed tab | `chrome.sessions.restore(sessionId)` | `sessions` |
 | Open a tab next to the current one (`Ctrl+click`, §3.4) | `chrome.tabs.create({ index, active: false })` | none |
@@ -275,6 +278,198 @@ removed only with Remove.
 a single tab from inside a closed window with its `sessionId`. If it can't, that
 result opens the tab's URL in a new tab instead.
 
+### 3.5 Closing duplicate tabs
+
+> Designed and built 2026-12-21, released in version 1.1.0 (2026-12-22). Where the
+> buttons go is in §5.4.
+
+Two actions close every tab that shows the same page as another open tab, keeping one
+of each:
+
+| Action | Tabs it looks at |
+|---|---|
+| **Close N duplicate tabs in this window** | The tabs of the panel's own window |
+| **Close N duplicate tabs in all windows** | The tabs of every normal Edge window |
+
+Both run the same three steps below; only the list of tabs they start from differs.
+Both exist because each fits a different habit: search covers every window (§3.1), so
+"all windows" matches what the results show, while "this window" is the smaller, safer
+choice for someone who keeps windows for separate jobs.
+
+#### Step 1: which tabs show the same page
+
+Each tab gets a **key** made from its URL, and tabs with the same key are duplicates:
+
+- The `#…` part at the end (the fragment) is removed, so `https://site.com/doc#part2`
+  and `https://site.com/doc` are the same page.
+- **Except** a fragment that starts with `#/` or `#!`, which is kept. Some web apps use
+  it as the page's address, so `app.com/#/inbox` and `app.com/#/settings` are
+  different pages.
+- Everything else must match exactly, including the query string: tracking parameters
+  such as `?utm_source=…` still make two URLs different. Kept strict so that it never
+  closes a tab the user meant to keep.
+- An InPrivate tab never matches a normal one: the key includes `incognito`. (InPrivate
+  tabs are visible only if the user allows it, §2.)
+
+Some tabs are left out entirely, never kept or closed by this action:
+
+- Tabs with no URL, and tabs whose address is about to change (`pendingUrl` is set
+  while a new page loads).
+- Pages that are not `http:` or `https:`, such as `about:blank`, `edge://settings`,
+  local files (`file://`) or other extensions' pages, **except New Tab pages**.
+- **New Tab pages are included** (decided 2026-12-21): `edge://newtab/` and
+  `chrome://newtab/` all count as the same page. Empty New Tab pages pile up easily
+  (`Ctrl+T`, then something else), and closing one loses nothing. The one the user
+  is looking at in the panel's window is still kept (rank 1). Edge reports a New Tab
+  page's address as `edge://newtab/` (checked in Edge, 2026-12-21).
+- Tabs in installed-app and popup windows: only `windowType: "normal"` windows are read.
+  Closing such a tab would close the app.
+
+#### Step 2: which tab of each group to keep
+
+Tabs with the same key form a group; only groups of two or more matter. In each group
+the tabs are ranked by the rules below, in order: a later rule is looked at only when
+the earlier ones tie. The first tab is kept.
+
+| Rank | Prefer keeping the tab that… | Never closed? |
+|---|---|---|
+| 1 | is the visible (active) tab of the panel's window | ✔ |
+| 2 | is pinned | ✔ |
+| 3 | is playing sound (`audible`) | ✔ |
+| 4 | is the visible (active) tab of another window | |
+| 5 | is in the panel's own window | |
+| 6 | is loaded, not asleep (`discarded` is false) | |
+| 7 | was viewed last (`lastAccessed`; a tab without one counts as oldest) | |
+| 8 | has the highest tab id (newest, as a final tie-break) | |
+
+- **Protected tabs:** a tab matching rank 1, 2 or 3 is never closed, even when it is
+  not the first in its group. So a group can keep more than one tab: two pinned copies
+  of a page both stay.
+- **Ranked rules, not points:** adding up points from every rule gives results that are
+  hard to predict (a sleeping tab could win on points from elsewhere). Ranked rules
+  can be explained one line at a time, and tested the same way.
+- **Rank 1 protects only the panel's window** (decided 2026-12-21). That is the tab
+  the user is looking at as they click. In other windows a visible tab can be closed
+  (though rank 4 keeps it whenever its copies are background tabs); the window then
+  shows its neighbouring tab instead.
+- **A window whose tabs are all closed closes too** (decided 2026-12-21): closing a
+  window's last tab closes the window, so a window holding nothing but duplicates of
+  tabs kept elsewhere goes away. This happens only in "all windows". In "this window"
+  the kept copy is always in the same window, and the panel's window never closes,
+  since rank 1 keeps its visible tab. (Until the same day, rank 1 protected the
+  visible tab of every window, so no window ever closed, but a window whose only tab
+  was a duplicate kept it.)
+- **Rank 4: avoid closing what is on screen** (added 2026-12-21). Another window's
+  visible tab may be on a second monitor, in plain sight, while the panel's window has
+  the same page in a background tab. Closing the background copy goes unnoticed;
+  closing the visible one doesn't. So a visible tab is preferred over any background
+  copy, even one in the panel's window. It is a preference, not a protection: a
+  visible tab in another window is still closed when a copy outranks it on ranks 1 to
+  3, or when two windows show the same page and the other wins on a later rank.
+- **Rank 5** has no effect in "this window", where every tab is in the panel's window.
+  In "all windows", among background copies, it means a duplicate disappears from
+  another window rather than from the one being looked at, even if the copy there was
+  viewed more recently.
+- **Rank 6:** a loaded tab may hold things a sleeping one doesn't, such as its scroll
+  position or text typed into a form.
+
+Example, with the panel open in window A:
+
+| Window | Tab | State |
+|---|---|---|
+| A | `wiki.com/page` | active |
+| A | `news.com` | viewed 10:00 |
+| A | `docs.com` | viewed 09:00 |
+| B | `wiki.com/page#history` | viewed 11:00 |
+| B | `news.com` | viewed 11:30 |
+| B | `mail.com` | active |
+| C | `wiki.com/page` | active, the window's only tab |
+| D | `docs.com` | active, on a second monitor |
+
+- **This window:** window A has no duplicates, so nothing is closed.
+- **All windows:** closes four tabs. One of them is window C's only tab, so window C
+  closes too:
+  - `wiki.com/page#history` (B) and `wiki.com/page` (C) are the same page as A's
+    visible tab (rank 1). C's tab is visible too, but rank 1 comes first.
+  - `news.com` (B): B's copy was viewed later, but A's copy wins on rank 5.
+  - `docs.com` (A): D's copy is on screen and wins on rank 4, so the copy that goes
+    is A's background tab.
+
+#### Step 3: closing
+
+- **The plan is made again on the click.** The numbers on the buttons come from the
+  last count, made up to 250 ms after the last tab change (§5.4, "Counting"). On a
+  click, the tabs are read again and the plan is made from that fresh list, so a tab
+  opened or closed a moment ago is taken into account.
+- **All in one call:** the tabs are closed with one `chrome.tabs.remove([…ids])`,
+  which Edge does at once, not one tab after another. If the call fails (a tab was
+  closed in the meantime), the tabs are closed separately, all at the same time
+  (`Promise.allSettled`), and tabs that are already gone are ignored.
+- **What Edge does with a missing tab** (checked in Edge, 2026-12-21): given a list in
+  which one tab no longer exists, Edge closes the tabs listed before it, then stops
+  with an error ("No tab with id"), leaving the ones after it open. So after a failed
+  call some tabs are closed and some aren't, and the separate calls fail for those
+  already closed. The message's number is therefore the number of planned tabs that
+  are gone afterwards (read with `tabs.query`), not of the calls that worked. A tab
+  that was closed some other way in that moment counts as closed too: from the user's
+  side, that duplicate is gone. If not one planned tab is gone, closing failed.
+- **Greyed out while closing:** both buttons are greyed out from the click until the
+  tabs are closed, so a double click can't start a second run.
+- **A short message** above the buttons then says what happened, and goes away after
+  2 seconds (§5.4): how many tabs were closed, that there were no duplicates after
+  all, or that closing failed. Edge refuses to close tabs while the user is dragging
+  one, for example; nothing is retried, and the user can click again.
+- **Afterwards** the buttons count again at once, so a button with nothing left to
+  close disappears; the panel's own list reloads once, since events arriving together
+  are combined (§4.2).
+- **Cost:** reading the tabs gives only their details (address, title, state), never
+  page content, and doesn't wake sleeping tabs. It is the same kind of read the panel
+  already does for search (`sources/tabs.ts`). Grouping is one pass over the list.
+  Listening to tab events costs a few bytes for the listeners; Edge queues nothing,
+  and each event is a small object, dropped once handled. When and where the counting
+  happens is in §5.4 ("Counting").
+- **Getting tabs back:** closed tabs go into Edge's recently closed list, so they can
+  be reopened from Edge or from the panel's search. That list keeps 25 entries (§2),
+  so after closing more than 25 tabs only the last 25 can come back this way. (To
+  verify: whether a window closed this way is listed as a closed window, which comes
+  back whole, or as a single closed tab.)
+- **No Undo button in 1.1.0** (decided 2026-12-21): the recently closed list above is
+  the way back. An Undo is planned for the next patch (below).
+
+**Code:** `planDuplicates` in `core/duplicates.ts` (no `chrome.*`, §4) takes a list
+of tabs, the panel's window id and the scope, and returns the tabs to close, so every
+rule above is unit tested with made-up tabs (`tests/duplicates.test.ts`). If the
+panel's window is unknown (Edge didn't say), "this window" finds nothing and "all
+windows" protects the visible tab of every window, so nothing the user may be looking
+at is closed. Closing is `closeTabs` in `ui/actions.ts`; reading the tabs is
+`loadDuplicateTabs` in `sources/tabs.ts`.
+
+**The feature reads the tabs itself** (decided 2026-12-21), with a reader of its own
+that passes on `pinned`, `audible`, `discarded` and `incognito`, so an open-tab
+`SearchItem` (§4.1) stays as it is. That also keeps it working when open
+tabs are turned off for search (`sources.tabs`, §7): that setting is about search
+results, not duplicates.
+
+**Left for the next patch** (§11, phase 5.1; decided 2026-12-21, left out of the
+first version on purpose):
+
+- **Web apps whose address is a fragment without `#/`.** Gmail uses `#inbox`,
+  `#inbox/<message id>` and `#inbox?compose=new`, so step 1 treats every Gmail tab as
+  the same page, and could close a tab with an email or a reply open. A possible rule:
+  keep a fragment that contains `/`, `?` or `=` as part of the address, but still
+  remove text-highlight fragments (`#:~:text=…`).
+- **Unsaved work.** It isn't known yet whether `chrome.tabs.remove` lets a page ask
+  "Leave site? Changes may not be saved", or closes it silently. To check in Edge,
+  then decide.
+- **Silent calls.** A video-call tab is protected (rank 3) only while it plays sound;
+  during a silence it can be closed. Extensions can't see camera or microphone use.
+  Rank 4 lowers the risk, since a call is usually the visible tab of its window.
+- **Undo.** A way to reopen, in one step, the tabs that the last click closed. It
+  can't sit in the message, which goes away after 2 seconds (§5.4), so it needs a
+  place of its own, for example a third button shown for a few seconds. It would
+  find the closed tabs in Edge's recently closed list and restore them
+  (`sessions.restore`), within that list's 25 entries.
+
 ---
 
 ## 4. Architecture
@@ -285,7 +480,7 @@ sidepanel.html ──mounts──▶ ui/        search view: SearchView, ResultL
                            │ uses
                            ▼
               sources/     reads tabs, closed tabs, downloads, favorites (chrome.* APIs)
-              core/        pure logic: matching, ranking, times, keys (no chrome.*)
+              core/        pure logic: matching, ranking, times, keys, duplicates (no chrome.*)
               settings/    schema, defaults, store (chrome.storage.sync)
 
 options.html  ──mounts──▶ options/   settings page: OptionsPage, KeyEditor ──▶ settings/
@@ -298,7 +493,8 @@ background/service-worker.ts
 ```
 
 - **`core/`**: plain TypeScript with no `chrome.*` calls: matching, sorting,
-  formatting times, and parsing and normalizing key combinations. All the logic lives
+  formatting times, parsing and normalizing key combinations, and planning which
+  duplicate tabs to close (§3.5). All the logic lives
   here, and it is unit tested.
 - **`sources/`**: one thin wrapper per source. Each returns a list of `SearchItem`s
   through `load()` and offers `subscribe(onChange)` for live updates. Adding a source
@@ -374,6 +570,8 @@ the item: the result list looks them up when it draws a row (§5.1).
   worker sends when `sidePanel.close()` fails (§5.3).
 - It looks up its own window, to tell this window's current tab from tabs showing in
   other windows (§5.1).
+- While the search is empty, it also counts duplicate tabs with tab listeners of its
+  own, separate from this reload (§5.4, "Counting").
 
 ---
 
@@ -391,6 +589,8 @@ the item: the result list looks them up when it draws a row (§5.1).
   closed and opened again.)
 - Opened by clicking the toolbar icon or by `Ctrl+Shift+F`; closed by `Ctrl+Shift+X`
   or Edge's close button (§6.1).
+- With an empty search, the result area shows up to two buttons that close duplicate
+  tabs, when there are any (§5.4).
 - History: earlier versions showed the same search view in a 600 px toolbar
   popup instead.
 
@@ -701,6 +901,172 @@ shape.
 - **After an action** (switching tabs, reopening a closed tab, opening a favorite)
   the panel stays open and keeps the query, so the next search can start right away.
 
+### 5.4 Empty search: the duplicate-tab buttons
+
+> Designed and built 2026-12-21, released in version 1.1.0 (2026-12-22). What the
+> buttons do is in §3.5. Code: `ui/DuplicateButtons.ts`, the `.kz-dupes` block in
+> `sidepanel.html`, and `watchDuplicateTabs` in `sources/index.ts`.
+
+When the search box is empty, the result list has nothing to show. That space holds
+the two actions of §3.5, as two buttons **centred across the panel, one above the
+other, the first one's top edge a third of the way down the panel**:
+
+```text
+  ┌────────────────────────────────────────────┐
+  │  [ search box                           ]  │
+  │  Type to search open tabs, closed tabs, …  │
+  │                                            │
+  │                                            │
+  │                                            │  ← message line: empty until a click
+  │ ┌────────────────────────────────────────┐ │
+  │ │ Close 2 duplicate tabs in this window  │ │
+  │ └────────────────────────────────────────┘ │
+  │ ┌────────────────────────────────────────┐ │
+  │ │ Close 5 duplicate tabs in all windows  │ │
+  │ └────────────────────────────────────────┘ │
+  │                                            │
+  │                                            │
+  └────────────────────────────────────────────┘
+```
+
+**Labels** (decided 2026-12-21): each button says how many tabs it would close:
+`Close 2 duplicate tabs in this window`, `Close 5 duplicate tabs in all windows`
+(`1 duplicate tab` when there is one). The number is a preview from the panel's tab
+list; the click makes the plan again (§3.5, step 3), and the message reports how many
+actually closed. "All windows" always counts at least as many as "this window", since
+it includes it.
+
+**Placement** (changed 2026-12-22, at the user's request; first built centred in the
+free space):
+
+- **A third of the way down:** the first button's top edge is at 1/3 of the panel's
+  height, wherever the hint ends. In a panel shorter than 450 px it stays 150 px from
+  the top instead, so it never covers the search box or the hint under it.
+- **Half a button between them:** the gap between the two buttons is half the height
+  of a one-line button (13 px text on a 1.45 line plus 7 px above and below: 33 px, so
+  a 16.4 px gap). The message sits 8 px above the first button.
+- **The same width for both:** 300 px, or the panel's width less 20 px when that is
+  narrower.
+- Measured in Edge (2026-12-22): first button at 0.333 of the height from 560 to 900 px
+  tall; at 380 px tall it stays at 150 px, below the hint (which ends at 91 px).
+
+**In a narrow panel:** a label that doesn't fit on one line wraps onto a second line,
+centred, and its button grows downwards; nothing is cut off and nothing scrolls
+sideways. The gap stays 16.4 px (half of a one-line button), and the second button
+moves down with the first one's extra line. The longest label, `Close 12 duplicate
+tabs in all windows`, fits on one line down to a panel about 300 px wide; at 260 px
+and narrower both labels take two lines (measured in Edge, 2026-12-22). The message
+line wraps the same way, and grows upwards, so the buttons don't move.
+
+- **Order:** "this window" on top, the smaller and safer action; "all windows" below.
+- **When they show:** only while the search box is empty. Typing replaces them with
+  results; clearing the search (`Escape`, §6.2) brings them back. The hint line
+  ("Type to search…") under the search box is unchanged.
+- **Why here:** the empty panel is space every user already sees, so the actions are
+  easy to find without a new toolbar popup or a change to what the toolbar icon does.
+  (A toolbar popup holding the buttons was considered on 2026-12-21 and set aside
+  for this: it would change the icon's behaviour for existing users, and leave anyone
+  whose `Ctrl+Shift+F` is unassigned with no way to open the search.)
+- **Keys:** `Enter` in the empty search box never presses them. The `Tab` key reaches
+  them, unlike the row buttons of §5.1 (those are skipped to keep the cursor in the
+  search box while results are listed; here the buttons are the only thing below the
+  hint). Each button also has a key action with no default key,
+  `duplicates.closeInWindow` and `duplicates.closeInAll` (decided 2026-12-21, §6.2),
+  which works only while the search box is empty.
+- **Counting** (decided 2026-12-21): the numbers in the labels are kept current by
+  the panel itself, with its own tab listeners, whatever `sources.tabs` says (§3.5):
+  - **Only in the panel.** The listeners belong to the panel's page, so they end when
+    the panel closes. Nothing listens in the background service worker, which would
+    otherwise be woken by every tab change all day.
+  - **Only when useful:** while the search box is empty and the buttons are turned on
+    (`ui.showDuplicateButtons`). While the user types, nothing is counted; clearing
+    the search counts again at once.
+  - **What triggers a recount:** a tab opened, closed, moved to another window or
+    replaced, a switch of tab, a changed address, and a change of `pinned` or
+    `audible`. Those two decide which tabs are protected (§3.5, ranks 2 and 3), and so
+    the count. Example: a pinned tab and a background copy of the same music video.
+    While the copy plays, it is protected and nothing can close; when the song ends,
+    it can be closed again. Without listening to `audible`, the button would stay
+    hidden until some unrelated change. (`discarded` doesn't need to trigger: it
+    changes which copy is kept, never how many close, and the click plans again.)
+  - **Bursts are combined:** like the panel's reload (§4.2), events arriving together
+    give one recount, 250 ms after the last.
+  - With open tabs also searched, the panel and the counting each read the tabs after
+    an event. Sharing one read isn't worth the extra code at a few milliseconds each.
+- **The block is built once** (decided 2026-12-21): the message line and the two
+  buttons are one element of their own, outside the result list, created when the
+  panel opens and then only changed in place (label text, shown or hidden, greyed
+  out). Every reload of the panel replaces everything inside the result list (§4.2),
+  for any change of tabs, downloads or favorites. Inside it, the block would be
+  rebuilt about 250 ms after a click, which would:
+  - wipe the message after a quarter of a second instead of 2 seconds;
+  - lose the keyboard focus, since the focused button would be replaced by a new one;
+  - drop a click when a reload lands between pressing and releasing the mouse button,
+    for example as a download finishes.
+
+  The message's 2-second timer is its own and doesn't depend on reloads.
+- **A button shows only when it has something to close** (decided 2026-12-21).
+  "This window" having duplicates means "all windows" has some too, so there are
+  three states:
+
+  | This window | All windows | Shown |
+  |---|---|---|
+  | has duplicates | has duplicates | both buttons |
+  | none | has duplicates | only "all windows" |
+  | none | none | no button: the panel looks as it did before this feature |
+
+- **Fixed positions** (decided 2026-12-21): the two buttons and the message form one
+  block, placed as above. Each button has its own place in it, which stays empty while
+  the button is hidden (`visibility: hidden`, not `display: none`); nothing moves up
+  to fill it. The message sits outside the buttons' flow, so it never moves them.
+  This matters right after a click: "this window" disappears once its duplicates are
+  closed, and if "all windows" moved up to re-centre, it would slide under the mouse
+  pointer, so a quick second click would close tabs in every window.
+- **Focus** (decided 2026-12-21): when a button disappears while it has the keyboard
+  focus (it was reached with `Tab` and pressed), the cursor goes back to the search
+  box, as everywhere else in the panel, rather than being lost. Edge itself moves the
+  focus off a hidden button to the page body one frame later (checked in Edge,
+  2026-12-22), so the check is made at the moment the button is hidden, before Edge
+  moves it.
+- **A key with nothing to close** (decided 2026-12-21): the key actions work even when
+  their button is hidden. With no duplicates, they show `No duplicate tabs` in the
+  message line, so a key press always gets an answer.
+- **The message outlives the buttons:** when a click closes the last duplicates, both
+  buttons disappear as the message appears; the message keeps its line for its 2
+  seconds, then the area is empty.
+- **They can be turned off** (decided 2026-12-21): the setting
+  `ui.showDuplicateButtons` (§7), **Show duplicate-tab buttons** on the options page,
+  on by default. Off, the empty panel shows no buttons and doesn't count duplicates.
+  The two key actions (§6.2) still work, since a user who gave them a key wants them;
+  their message then shows alone in the message line.
+- **Telling users:** someone with no duplicate tabs never sees the buttons, so the
+  README, the store listing and the changelog say that they appear when there are
+  duplicate tabs (written 2026-12-21).
+- **While closing** (§3.5, step 3): both buttons are greyed out and can't be pressed,
+  from the click until the tabs are closed. That is usually too short to see; it is
+  there so that a double click doesn't start a second run. They are marked
+  `aria-disabled` and clicks are ignored, rather than using `disabled`: Edge moves the
+  keyboard focus off a button that becomes disabled, to the page body (checked in
+  Edge, 2026-12-22; with `aria-disabled` the focus stays).
+- **The message** (decided 2026-12-21) appears **8 px above the first button**,
+  centred, and **goes away after 2 seconds**. It is one line, except in a narrow panel,
+  where it wraps upwards. It says one of:
+  - `Closed 3 duplicate tabs` (or `Closed 1 duplicate tab`);
+  - `No duplicate tabs` (they were closed some other way since the panel last looked,
+    or a key action was pressed with nothing to close);
+  - `Couldn't close the tabs. Try again.` (Edge refused, for example while a tab is
+    being dragged).
+
+  The buttons never move when the message appears or goes (see "Fixed positions"
+  above). A new message replaces the old one and starts its 2 seconds again. Typing
+  hides it with the buttons. Screen readers read it out: it is a `role="status"`
+  element, which they announce politely, without interrupting.
+- **The same message twice** (added 2026-12-22): screen readers announce the line when
+  its text changes, so a message replacing an identical one ("No duplicate tabs" from
+  a key pressed twice) would be heard only once. So a message that replaces one still
+  showing appears after the line has been empty for 50 ms; its 2 seconds start then.
+  A message on an empty line appears at once.
+
 ### Options page (settings)
 
 Opened from Edge itself: right-click the Kakozenchi toolbar icon (or its entry in
@@ -711,7 +1077,8 @@ options** in `edge://extensions`. The panel has no settings button of its own (r
 
 - Sections: **Search in** (sources), **Matching** (match mode, separators, case),
   **Also search in** (URLs and paths, §3.1), **Results** (missing downloads, how many
-  results before "Show more"), **Appearance** (theme, time format), **Keys in the
+  results before "Show more"), **Appearance** (theme, time format, **Show
+  duplicate-tab buttons**, §5.4), **Keys in the
   side panel** (the key editor, §6.2), **Shortcuts to open and close Kakozenchi** (§6.1) and
   **Reset all settings** (asks first).
 - Every change is saved at once; a short "Saved" message confirms it. There is no
@@ -805,6 +1172,7 @@ The extension handles these itself, so they are **fully customizable**:
 | `result.activate` | `Enter` |
 | `result.secondary` | `Ctrl+Enter`: open a favorite in the current tab (does nothing for other types) |
 | `tab.close` | `Ctrl+Shift+Backspace` (not `Ctrl+Backspace`, which deletes a word while typing). The mouse way is the row's `×` button (§5.1) |
+| `duplicates.closeInWindow` / `duplicates.closeInAll` (§3.5) | None: the user can assign them in settings. Like the two buttons of §5.4, they close duplicate tabs in this window or in all windows, and work only while the search box is empty, when the buttons and their message are shown. They come last in the fixed order, so a key shared with another action goes to that action first |
 | `favorite.remove` | None: the user can assign one in settings. A removed favorite can't be brought back from the panel, so no key does it by default. It asks first, like the mouse way, the row's trash-can button (§3.4, §5.1) |
 | `query.focus` | `/` (when the search box does not have focus) |
 | `query.clear` | `Escape` (when the query is not empty). With an empty query, `Escape` does nothing: it never closes the side panel (§5.3) |
@@ -844,6 +1212,7 @@ interface Settings {
   ui: {
     theme: "browser" | "light" | "dark";           // default "browser" (§5.2)
     timeFormat: "smart" | "absolute";              // default "smart" (§5.1)
+    showDuplicateButtons: boolean;                 // default true (§5.4)
   };
   keymap: Record<ActionName, string[]>;            // user's changes on top of defaults
   version: number;                                 // for migrating stored settings
@@ -914,12 +1283,12 @@ kakozenchi/
 │   ├── icons/              ✓  icon sources, the only icon files to edit: icon-toolbar.svg (almost edge to edge: every icon in public/icons and the Chrome store logo) and icon-master.svg (with a margin: the Edge store logo). The store logos are made by `npm run icons` too
 │   ├── promo/              ✓  promotional tiles (small, 440 × 280)
 │   └── screenshots/        ✓  store screenshots, 1280 × 800
-├── scripts/                ✓  package.ts (`npm run package`: the store zip), icons.ts (`npm run icons`: every icon PNG from the SVGs in store/icons/; recipes in its ICONS list. CI runs `npm run icons -- --check`, which fails if a PNG doesn't match its SVG, comparing pixels so that compression differences between Node versions don't count)
+├── scripts/                ✓  package.ts (`npm run package`: the store zip), icons.ts (`npm run icons`: every icon PNG from the SVGs in store/icons/; recipes in its ICONS list. CI runs `npm run icons -- --check`, which fails if a PNG doesn't match its SVG, comparing pixels so that compression differences between Node versions don't count), screenshots.ts (`npm run screenshots`: builds, then remakes store screenshot 4 in headless Edge with demo tabs; not run by CI, since text renders differently from machine to machine)
 ├── src/
-│   ├── core/               ✓  pure logic: types, normalize, match, search, time, keymap
+│   ├── core/               ✓  pure logic: types, normalize, match, search, time, keymap, duplicates (§3.5)
 │   ├── sources/            ✓  tabs, closedTabs, downloads, favorites, index (loadAll)
 │   ├── settings/           ✓  schema, defaults, store (load, save, sanitize, watch)
-│   ├── ui/                 ✓  SearchView, ResultList, actions, icons, theme.ts, theme.css, search.css
+│   ├── ui/                 ✓  SearchView, ResultList, DuplicateButtons, actions, icons, theme.ts, theme.css, search.css
 │   ├── sidepanel/          ✓  sidepanel.html, sidepanel.css, SidePanel.ts, main.ts (replaced popup/)
 │   ├── options/            ✓  options.html, options.css, main.ts, OptionsPage.ts, KeyEditor.ts
 │   └── background/         ✓  service-worker.ts, messages.ts
@@ -956,6 +1325,8 @@ Edge, and debugging. Before a release, run the [manual test checklist](manual-te
 | **3: Side panel only** (done: version 0.3.0) | `sidepanel.html` using the shared `ui/`, replacing the popup (removed). The toolbar icon and `Alt+Shift+F` open the panel; `Alt+Shift+F` also clears the old query and puts the cursor in the search box (`ui.onRefocus`). `Escape` never closes the panel. Live updates as tabs, closed tabs, downloads and favorites change. The `ui.close` action and the popup-or-panel choice are removed |
 | **4a: Open source** (done; the repository goes public when the owner is ready) | MIT licence (decided 2026-12-05), privacy policy, contributing and security guides, CI on GitHub Actions, `npm run package` for the store zip |
 | **4b: Store launch** (in progress) | Extension icon (16, 32, 48, 128 px, and a 300 × 300 store logo; done: version 0.4.0), store description, category and search terms, screenshots, permission justifications (written in [store/listing.md](../store/listing.md)), then submission to Microsoft Edge Add-ons through Partner Center (free; review takes up to 7 business days) |
+| **5: Duplicate tabs** (done: version 1.1.0) | Close duplicate tabs in the current window or in all windows (§3.5), with two buttons in the empty panel (§5.4). A new feature, so it is released as version 1.1.0 |
+| **5.1: Duplicate tabs, next patch** (planned) | What §3.5 leaves for the next patch: web apps whose address is a fragment such as Gmail's `#inbox/…`, tabs with unsaved work, video calls during a silence, and an Undo. Released as version 1.1.1 |
 
 A phase 4c with an address-bar keyword and an accent color setting was planned and
 dropped on 2026-12-20.
@@ -1043,8 +1414,28 @@ they will also show up while building and testing phase 1.
   with an empty search it does nothing. There is no close action or key inside the
   panel; the global `Ctrl+Shift+X` closes it (§5.3, §6.1, §6.2).
 - **Keybindings:** every one can be changed at runtime (§6).
+- **Duplicate tabs** (designed and built 2026-12-21; §3.5, §5.4): two actions, one
+  for the current window and one for all windows. Tabs match by URL without its `#…`
+  fragment (kept when it starts with `#/` or `#!`). In each group the tab kept is
+  chosen by ranked rules ending with the one viewed last; the active, pinned and
+  sound-playing tabs are never closed. "Active" means the panel's window only, so in
+  "all windows" a window holding nothing but duplicates closes (decided 2026-12-21);
+  a tab visible in another window is still preferred over a background copy. All
+  closed in one call. Two buttons in the empty panel, one above the other, the first
+  a third of the way down, half a button apart (changed 2026-12-22), greyed out while
+  closing, with a message above them that goes away after 2 seconds. Each label gives the number of tabs it would close; a button shows only
+  when it has something to close, and keeps a fixed place, so nothing moves.
+  A button that disappears with the focus sends the cursor back to the search box.
+  A setting turns the buttons off; the key actions keep working.
+  The panel counts duplicates with tab listeners of its own (also on `pinned` and
+  `audible` changes), only while the search is empty; the buttons and message are one
+  element outside the result list, built once and changed in place. New Tab pages are
+  included; other non-web pages are not. Two key actions with no default key. No
+  Undo in 1.1.0. Gmail-style fragments, unsaved work, silent calls and an Undo are
+  left for the next patch (§11, phase 5.1).
 
 ### Open
 
-- None blocking. Ideas for later: filter by type by typing `tab:`, `dl:` or `fav:`
-  before the query.
+- **Duplicate tabs** (§3.5): tracking parameters (`?utm_…`) make URLs different for
+  now; revisit after use. Nothing else is open before building.
+- Ideas for later: filter by type by typing `tab:`, `dl:` or `fav:` before the query.

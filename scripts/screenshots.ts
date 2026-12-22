@@ -1,0 +1,348 @@
+// Remakes the store screenshots that come from a script (store/listing.md, "Screenshots"):
+// for now shot 4, the duplicate-tab buttons. Run it with `npm run screenshots`, which
+// builds first, then look at the PNGs and commit them. Run it before a release when the
+// side panel's look has changed (docs/manual-testing.md).
+//
+// It needs Microsoft Edge installed (set KAKOZENCHI_EDGE to its path if it isn't found).
+// It loads dist/ into a headless Edge with a new, empty profile, opens demo pages from a
+// local server (never your own tabs), captures the real side panel page and places it on
+// the same 1280 × 800 canvas as shots 1 and 2. That Edge and its profile are removed at
+// the end. Not run by CI: text renders differently from machine to machine, so pixels
+// can't be compared the way `npm run icons -- --check` compares icons.
+import { spawn, type ChildProcess } from "node:child_process";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
+import { tmpdir } from "node:os";
+import { join, relative } from "node:path";
+import { pathToFileURL } from "node:url";
+
+const root = join(import.meta.dirname, "..");
+const dist = join(root, "dist");
+const outDir = join(root, "store/screenshots");
+
+/**
+ * The canvas of shots 1, 2 and 4, measured from shot 1 (2026-12-22): the panel page at
+ * its default size on the right, a caption on the left.
+ */
+const CANVAS = { width: 1280, height: 800 } as const;
+const PANEL = { left: 770, top: 80, width: 400, height: 640 } as const;
+const KICKER = "過去全知 · KAKOZENCHI";
+
+interface Shot {
+  /** The file in store/screenshots/. */
+  file: string;
+  theme: "light" | "dark";
+  title: string;
+  text: string;
+  /** Opens the demo tabs, from an extension page (so `chrome.*` is there). */
+  setup(page: Cdp, site: string): Promise<void>;
+  /** True once the panel shows what the shot needs. */
+  ready: string;
+  /** Last touches before the capture, such as where the pointer rests. */
+  pose(page: Cdp): Promise<void>;
+}
+
+const SHOTS: Shot[] = [
+  {
+    file: "04-duplicate-tabs.png",
+    theme: "light",
+    title: "Duplicate tabs, closed in one click",
+    text:
+      "With an empty search, close the extra copies of pages open more than once, in this " +
+      "window or in all windows. The tab you're on, pinned tabs and tabs playing sound stay open.",
+    // In the panel's window: a page three times and two New Tab pages (3 duplicates).
+    // In a second window: one more copy of that page and another page twice (5 in all).
+    setup: async (page, site) => {
+      await page.evaluate(`(async () => {
+        const here = (await chrome.windows.getCurrent()).id;
+        const open = (url, windowId) => chrome.tabs.create({ url, windowId, active: false });
+        for (const url of ["${site}/docs", "${site}/docs#setup", "${site}/docs",
+                           "edge://newtab/", "edge://newtab/"]) await open(url, here);
+        const other = await chrome.windows.create({ url: "${site}/docs", focused: false });
+        for (const url of ["${site}/news", "${site}/news"]) await open(url, other.id);
+      })()`);
+    },
+    ready: `[...document.querySelectorAll(".kz-dupes-button")].map((b) => b.textContent).join("|") ===
+      "Close 3 duplicate tabs in this window|Close 5 duplicate tabs in all windows"`,
+    pose: async (page) => {
+      // The pointer rests on the first button, which shows its hover fill.
+      const [x, y] = (await page.evaluate(`(() => {
+        const r = document.querySelector(".kz-dupes-button").getBoundingClientRect();
+        return [r.x + r.width * 0.62, r.y + r.height / 2];
+      })()`)) as [number, number];
+      await page.send("Input.dispatchMouseEvent", { type: "mouseMoved", x, y });
+      // No cursor blinking in the search box.
+      await page.evaluate("document.activeElement?.blur()");
+    },
+  },
+];
+
+// ---- the canvas ---------------------------------------------------------------------
+
+function canvasHtml(shot: Shot, panelPng: Buffer): string {
+  const escape = (text: string) =>
+    text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  return `<!doctype html><meta charset="utf-8"><style>
+    html, body { margin: 0; width: ${CANVAS.width}px; height: ${CANVAS.height}px; overflow: hidden; }
+    body {
+      position: relative;
+      font-family: "Segoe UI Variable Display", "Segoe UI", sans-serif;
+      background: radial-gradient(ellipse 75% 85% at 38% 50%, #232327 0%, #1b1b1e 60%, #121214 100%);
+    }
+    .text { position: absolute; left: 110px; top: 50%; transform: translateY(-50%); width: 560px; }
+    .kicker { margin: 0 0 22px; color: #a1a1aa; font-size: 21px; letter-spacing: 0.24em; }
+    h1 {
+      margin: 0 0 26px; color: #f4f4f5; font-size: 56px; line-height: 60px;
+      font-weight: 700; letter-spacing: -0.01em;
+    }
+    .sub { margin: 0; color: #c4c4cc; font-size: 23px; line-height: 34px; text-wrap: balance; }
+    img {
+      position: absolute; left: ${PANEL.left}px; top: ${PANEL.top}px;
+      width: ${PANEL.width}px; height: ${PANEL.height}px; border-radius: 14px;
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.55), 0 2px 8px rgba(0, 0, 0, 0.35);
+    }
+  </style>
+  <div class="text">
+    <p class="kicker">${escape(KICKER)}</p>
+    <h1>${escape(shot.title)}</h1>
+    <p class="sub">${escape(shot.text)}</p>
+  </div>
+  <img src="data:image/png;base64,${panelPng.toString("base64")}">`;
+}
+
+// ---- Edge over the DevTools protocol ------------------------------------------------
+
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** Waits until `check` gives a value, or fails after `ms` with `what` in the message. */
+async function waitFor<T>(
+  what: string,
+  check: () => Promise<T | undefined>,
+  ms = 15000,
+): Promise<T> {
+  const until = Date.now() + ms;
+  for (;;) {
+    const value = await check().catch(() => undefined);
+    if (value !== undefined) return value;
+    if (Date.now() > until) throw new Error(`Timed out waiting for ${what}.`);
+    await sleep(100);
+  }
+}
+
+interface CdpReply {
+  id?: number;
+  result?: { result?: { value?: unknown }; exceptionDetails?: { text?: string }; data?: string };
+  error?: { message: string };
+}
+
+/** One page (tab) of Edge, driven over its DevTools WebSocket. */
+class Cdp {
+  private readonly ws: WebSocket;
+  private readonly pending = new Map<number, (reply: CdpReply) => void>();
+  private lastId = 0;
+
+  private constructor(ws: WebSocket) {
+    this.ws = ws;
+    ws.addEventListener("message", (event) => {
+      const reply = JSON.parse(String(event.data)) as CdpReply;
+      if (reply.id === undefined) return;
+      this.pending.get(reply.id)?.(reply);
+      this.pending.delete(reply.id);
+    });
+  }
+
+  static async open(url: string): Promise<Cdp> {
+    const ws = new WebSocket(url);
+    await new Promise((resolve, reject) => {
+      ws.addEventListener("open", resolve, { once: true });
+      ws.addEventListener("error", reject, { once: true });
+    });
+    return new Cdp(ws);
+  }
+
+  send(method: string, params: object = {}): Promise<CdpReply> {
+    const id = ++this.lastId;
+    return new Promise((resolve, reject) => {
+      this.pending.set(id, (reply) =>
+        reply.error ? reject(new Error(`${method}: ${reply.error.message}`)) : resolve(reply),
+      );
+      this.ws.send(JSON.stringify({ id, method, params }));
+    });
+  }
+
+  /** Runs JavaScript in the page and returns its (awaited) value. */
+  async evaluate(expression: string): Promise<unknown> {
+    const reply = await this.send("Runtime.evaluate", {
+      expression,
+      awaitPromise: true,
+      returnByValue: true,
+    });
+    const failure = reply.result?.exceptionDetails;
+    if (failure) throw new Error(`In the page: ${failure.text ?? "an exception"}`);
+    return reply.result?.result?.value;
+  }
+
+  async capture(): Promise<Buffer> {
+    const reply = await this.send("Page.captureScreenshot", { format: "png" });
+    return Buffer.from(reply.result?.data ?? "", "base64");
+  }
+
+  async resize(width: number, height: number, theme?: "light" | "dark"): Promise<void> {
+    await this.send("Emulation.setDeviceMetricsOverride", {
+      width,
+      height,
+      deviceScaleFactor: 1,
+      mobile: false,
+    });
+    if (theme) {
+      await this.send("Emulation.setEmulatedMedia", {
+        features: [{ name: "prefers-color-scheme", value: theme }],
+      });
+    }
+  }
+
+  close(): void {
+    this.ws.close();
+  }
+}
+
+function findEdge(): string {
+  const candidates = [
+    process.env.KAKOZENCHI_EDGE,
+    "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
+    "C:/Program Files/Microsoft/Edge/Application/msedge.exe",
+    "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge",
+    "/usr/bin/microsoft-edge",
+    "/usr/bin/microsoft-edge-stable",
+  ];
+  const found = candidates.find((path): path is string => !!path && existsSync(path));
+  if (!found) {
+    throw new Error("Microsoft Edge wasn't found. Set KAKOZENCHI_EDGE to the path of its program.");
+  }
+  return found;
+}
+
+/** A page or worker, as Edge's /json endpoints list it. */
+interface Target {
+  url: string;
+  webSocketDebuggerUrl: string;
+}
+
+interface Browser {
+  /** Opens a new tab and connects to it. */
+  open(url: string): Promise<Cdp>;
+  extensionId: string;
+  stop(): Promise<void>;
+}
+
+async function startEdge(edge: string): Promise<Browser> {
+  const profile = mkdtempSync(join(tmpdir(), "kakozenchi-shots-"));
+  // Port 0: Edge picks a free port and writes it to DevToolsActivePort in the profile.
+  const edgeProcess: ChildProcess = spawn(
+    edge,
+    [
+      "--headless=new",
+      "--remote-debugging-port=0",
+      `--user-data-dir=${profile}`,
+      `--load-extension=${dist}`,
+      `--disable-extensions-except=${dist}`,
+      "--no-first-run",
+      "--hide-scrollbars",
+      "about:blank",
+    ],
+    { stdio: "ignore" },
+  );
+  const exited = new Promise((resolve) => edgeProcess.once("exit", resolve));
+  const stop = async () => {
+    edgeProcess.kill();
+    await Promise.race([exited, sleep(5000)]);
+    rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 });
+  };
+  try {
+    const port = await waitFor("Edge to start", async () => {
+      const file = join(profile, "DevToolsActivePort");
+      return existsSync(file)
+        ? readFileSync(file, "utf8").split("\n")[0]?.trim() || undefined
+        : undefined;
+    });
+    const base = `http://127.0.0.1:${port}`;
+    const targets = async (): Promise<Target[]> =>
+      (await fetch(`${base}/json/list`)).json() as Promise<Target[]>;
+    const newTab = async (url: string): Promise<Target> =>
+      (
+        await fetch(`${base}/json/new?${encodeURIComponent(url)}`, { method: "PUT" })
+      ).json() as Promise<Target>;
+    // The extension's service worker shows that dist/ was loaded, and gives its id.
+    const worker = await waitFor("the extension to load", async () =>
+      (await targets()).find((target) => target.url.endsWith("/service-worker.js")),
+    );
+    return {
+      extensionId: new URL(worker.url).host,
+      open: async (url) => Cdp.open((await newTab(url)).webSocketDebuggerUrl),
+      stop,
+    };
+  } catch (error) {
+    await stop();
+    throw error;
+  }
+}
+
+// ---- making the shots ---------------------------------------------------------------
+
+async function makeShot(edge: string, shot: Shot): Promise<void> {
+  // Demo pages: each just shows its own address.
+  const server = createServer((request, response) => {
+    response.setHeader("content-type", "text/html");
+    response.end(`<title>${request.url}</title><p>${request.url}</p>`);
+  }).listen(0, "127.0.0.1");
+  await new Promise((resolve) => server.once("listening", resolve));
+  const site = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  const browser = await startEdge(edge);
+  try {
+    const panelUrl = `chrome-extension://${browser.extensionId}/sidepanel/sidepanel.html`;
+    const helper = await browser.open(panelUrl);
+    await waitFor("an extension page", async () =>
+      (await helper.evaluate("typeof chrome.tabs?.create")) === "function" ? true : undefined,
+    );
+    await shot.setup(helper, site);
+
+    // The panel opens last in that window, so it is the window's visible tab.
+    const panel = await browser.open(panelUrl);
+    await panel.resize(PANEL.width, PANEL.height, shot.theme);
+    await waitFor(`the panel to show what ${shot.file} needs`, async () =>
+      (await panel.evaluate(shot.ready)) === true ? true : undefined,
+    );
+    await shot.pose(panel);
+    await sleep(300); // the hover fill's transition, if any
+    const panelPng = await panel.capture();
+
+    const canvasFile = join(tmpdir(), `kakozenchi-canvas-${process.pid}.html`);
+    writeFileSync(canvasFile, canvasHtml(shot, panelPng));
+    try {
+      const canvas = await browser.open(pathToFileURL(canvasFile).href);
+      await canvas.resize(CANVAS.width, CANVAS.height);
+      await waitFor("the canvas to draw", async () =>
+        (await canvas.evaluate("document.fonts.ready.then(() => document.images[0].complete)")) ===
+        true
+          ? true
+          : undefined,
+      );
+      const out = join(outDir, shot.file);
+      writeFileSync(out, await canvas.capture());
+      console.log(`Wrote ${relative(root, out)}`);
+      for (const page of [helper, panel, canvas]) page.close();
+    } finally {
+      rmSync(canvasFile, { force: true });
+    }
+  } finally {
+    await browser.stop();
+    server.close();
+  }
+}
+
+if (!existsSync(join(dist, "manifest.json"))) {
+  throw new Error("dist/ isn't built. Run `npm run screenshots`, which builds first.");
+}
+const edge = findEdge();
+for (const shot of SHOTS) await makeShot(edge, shot);

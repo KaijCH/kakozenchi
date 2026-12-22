@@ -104,6 +104,30 @@ export async function closeTab(item: TabItem): Promise<void> {
   await chrome.tabs.remove(item.tabId);
 }
 
+/**
+ * Closes the duplicate tabs (docs/design.md §3.5, step 3) and returns how many closed.
+ * All in one call, which Edge does at once. If that fails (a tab was closed in the
+ * meantime), the tabs are closed separately, all at the same time, and those already
+ * gone are skipped. Throws only when not one tab could be closed.
+ *
+ * Edge closes the tabs listed before a missing one and stops there (checked in Edge,
+ * 2026-12-21), so after a failure some are closed and some aren't. The count is
+ * therefore of the tabs that are gone afterwards, not of the calls that worked.
+ */
+export async function closeTabs(tabIds: number[]): Promise<number> {
+  if (tabIds.length === 0) return 0;
+  try {
+    await chrome.tabs.remove(tabIds);
+    return tabIds.length;
+  } catch (error) {
+    await Promise.allSettled(tabIds.map((id) => chrome.tabs.remove(id)));
+    const open = new Set((await chrome.tabs.query({})).map((tab) => tab.id));
+    const closed = tabIds.filter((id) => !open.has(id)).length;
+    if (closed === 0) throw error;
+    return closed;
+  }
+}
+
 /** Deletes the favorite from Edge (docs/design.md §3.4). Never a folder: items are favorites only. */
 export async function removeFavorite(item: FavoriteItem): Promise<void> {
   await chrome.bookmarks.remove(item.bookmarkId);

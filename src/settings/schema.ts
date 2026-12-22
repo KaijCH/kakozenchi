@@ -24,6 +24,8 @@ export interface SourceSettings {
 export interface UiSettings {
   theme: "browser" | "light" | "dark";
   timeFormat: "smart" | "absolute";
+  /** The buttons that close duplicate tabs, in the empty side panel (docs/design.md §5.4). */
+  showDuplicateButtons: boolean;
 }
 
 export interface Settings {

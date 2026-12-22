@@ -3,6 +3,7 @@
 // worker. What touches Edge is passed in (PanelDeps), so tests can run the panel with
 // fakes.
 import { isClosePanel } from "../background/messages";
+import type { DuplicateTab } from "../core/duplicates";
 import type { Settings, SourceSettings } from "../settings/schema";
 import type { LoadResult } from "../sources";
 import { SearchView } from "../ui/SearchView";
@@ -14,6 +15,10 @@ export interface PanelDeps {
   loadAll(sources: SourceSettings): Promise<LoadResult>;
   /** Calls `onChange` when a source's items change; returns a function to stop. */
   watchSources(sources: SourceSettings, onChange: () => void): () => void;
+  /** The open tabs, for the duplicate-tab buttons (§3.5). */
+  loadDuplicateTabs(): Promise<DuplicateTab[]>;
+  /** Calls `onChange` when the duplicate-tab counts may have changed (§5.4). */
+  watchDuplicateTabs(onChange: () => void): () => void;
   /** The id of the Edge window this panel belongs to. */
   windowId(): Promise<number | undefined>;
   /** Messages from the service worker. */
@@ -44,6 +49,7 @@ export async function startPanel(root: HTMLElement, deps: PanelDeps): Promise<Se
     load: () => deps.loadAll(settings.sources),
     ...(deps.now ? { now: deps.now } : {}),
     ...(windowId !== undefined ? { windowId } : {}),
+    loadDuplicateTabs: deps.loadDuplicateTabs,
   });
 
   // Ctrl+Shift+X (§5.3): if sidePanel.close() fails, the service worker asks the panel
@@ -56,6 +62,9 @@ export async function startPanel(root: HTMLElement, deps: PanelDeps): Promise<Se
   // Live updates while the panel is open.
   const reload = () => void view.reload();
   let stopWatching = deps.watchSources(settings.sources, reload);
+  // The duplicate-tab counts have listeners of their own, whatever the search sources
+  // are (§5.4); they end with the panel's page. The view counts only when useful.
+  deps.watchDuplicateTabs(() => view.tabsChanged());
 
   deps.watchSettings((next) => {
     const sourcesChanged = JSON.stringify(next.sources) !== JSON.stringify(settings.sources);

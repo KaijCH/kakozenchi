@@ -22,7 +22,8 @@ describe("sanitizeSettings", () => {
     custom.search.matchMode = "word";
     custom.search.tabFields = ["title", "url"];
     custom.ui.theme = "dark";
-    custom.keymap = { "selection.next": ["Ctrl+N"] };
+    custom.ui.showDuplicateButtons = false;
+    custom.keymap = { "selection.next": ["Ctrl+N"], "duplicates.closeInAll": ["Ctrl+Alt+A"] };
     expect(sanitizeSettings(custom)).toEqual(custom);
   });
 
@@ -30,7 +31,7 @@ describe("sanitizeSettings", () => {
     const s = sanitizeSettings({
       sources: { tabs: "yes", favorites: false },
       search: { matchMode: "fuzzy", caseSensitive: 1 },
-      ui: { theme: "purple", timeFormat: "absolute" },
+      ui: { theme: "purple", timeFormat: "absolute", showDuplicateButtons: "no" },
     });
     expect(s.sources.tabs).toBe(true);
     expect(s.sources.favorites).toBe(false);
@@ -38,6 +39,7 @@ describe("sanitizeSettings", () => {
     expect(s.search.caseSensitive).toBe(false);
     expect(s.ui.theme).toBe("browser");
     expect(s.ui.timeFormat).toBe("absolute");
+    expect(s.ui.showDuplicateButtons).toBe(true);
   });
 
   it("always keeps the title or file name among the searched fields", () => {
@@ -78,7 +80,7 @@ describe("sanitizeSettings", () => {
       ui: { actionOpens: "popup", onRefocus: "select", theme: "dark" },
     });
     expect(s.keymap).toEqual({});
-    expect(s.ui).toEqual({ theme: "dark", timeFormat: "smart" });
+    expect(s.ui).toEqual({ theme: "dark", timeFormat: "smart", showDuplicateButtons: true });
   });
 });
 

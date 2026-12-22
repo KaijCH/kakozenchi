@@ -13,12 +13,12 @@ network requests, has no server, no account, no analytics and no ads.
 
 ## What it reads, and why
 
-Kakozenchi reads the following from Edge, only while you search, and only to show
-the matching results in its side panel:
+Kakozenchi reads the following from Edge, only while its side panel is open, and only
+to show the matching results there and to find duplicate open tabs:
 
 | Data | Used for |
 |---|---|
-| Open tabs: titles, addresses, when each was last active | Finding them, switching to them, closing them when you click `×` |
+| Open tabs: titles, addresses, when each was last active, and whether each is pinned, playing sound or asleep | Finding them, switching to them, closing them when you click `×`, and finding and closing duplicate tabs when you click a button that closes them |
 | Recently closed tabs: titles, addresses, when they were closed | Finding and reopening them |
 | Download history: file names, paths, source addresses, times, file icons | Finding and showing them. Kakozenchi never opens a downloaded file or its folder |
 | Favorites: titles, addresses, when they were added or last opened | Finding and opening them, and removing one when you click its trash-can button. Kakozenchi never adds or edits your favorites |

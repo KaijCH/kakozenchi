@@ -274,3 +274,75 @@
   color: var(--kz-fg-dim);
   white-space: pre-line;
 }
+
+/*
+ * The buttons that close duplicate tabs, with an empty search (docs/design.md §5.4):
+ * two buttons, one above the other, with the message line just above the first. Where
+ * the block sits is up to the page (sidepanel.css: a third of the way down).
+ * Their places are fixed: a hidden button keeps its space (visibility, not display),
+ * so the other never moves under the mouse pointer, and the message sits outside the
+ * buttons' flow, growing upwards, so nothing moves when a message comes or goes.
+ */
+.kz-dupes {
+  /* One button's height, when its label fits on one line: 7px padding above and below. */
+  --kz-dupes-button-height: calc(var(--kz-font-size) * 1.45 + 14px);
+
+  position: relative; /* for the message, above the first button */
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(var(--kz-dupes-button-height) / 2); /* half a button between the two (2026-12-22) */
+}
+
+.kz-dupes[hidden] {
+  display: none; /* display: flex above would otherwise override the hidden attribute */
+}
+
+.kz-dupes-message {
+  position: absolute;
+  bottom: calc(100% + 8px); /* 8px above the first button; a long message grows upwards */
+  inset-inline: 0;
+  margin: 0;
+  color: var(--kz-fg-dim);
+  text-align: center;
+}
+
+.kz-dupes-button {
+  /*
+   * The same width for both, so they line up. A label too long for one line wraps onto
+   * a second, centred; the button grows downwards and the gap stays the same.
+   */
+  width: min(100%, 300px);
+  padding: 7px 12px;
+  font: inherit;
+  line-height: 1.45; /* so --kz-dupes-button-height above is exact */
+  color: var(--kz-fg);
+  text-align: center;
+  background: var(--kz-fill-input); /* a fill, no border: the panel has no lines (§5.1) */
+  border: 0;
+  border-radius: var(--kz-radius);
+  cursor: pointer;
+}
+
+.kz-dupes-button:hover {
+  background: var(--kz-fill-selected);
+}
+
+.kz-dupes-button:focus-visible {
+  outline: 2px solid var(--kz-accent);
+  outline-offset: -1px;
+}
+
+.kz-dupes-button.is-hidden {
+  visibility: hidden; /* keeps its place; also out of reach of Tab and screen readers */
+}
+
+/* While closing: greyed out, and clicks are ignored (DuplicateButtons.run). */
+.kz-dupes-button.is-busy {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.kz-dupes-button.is-busy:hover {
+  background: var(--kz-fill-input);
+}

@@ -101,12 +101,18 @@ describe("resolveKeymap", () => {
     expect([...map.values()].flat()).not.toContain("selection.next");
   });
 
-  it("has a default for every action except removing a favorite", () => {
-    // A removed favorite can't be brought back from the panel (docs/design.md §6.2).
-    expect(DEFAULT_KEYMAP["favorite.remove"]).toEqual([]);
+  it("has a default for every action except those that remove or close for good", () => {
+    // A removed favorite can't be brought back from the panel, and closing duplicate
+    // tabs closes many at once: the user chooses keys for them (docs/design.md §6.2).
+    const noDefault = ["favorite.remove", "duplicates.closeInWindow", "duplicates.closeInAll"];
     for (const action of ACTIONS) {
-      if (action !== "favorite.remove") expect(DEFAULT_KEYMAP[action].length).toBeGreaterThan(0);
+      if (noDefault.includes(action)) expect(DEFAULT_KEYMAP[action]).toEqual([]);
+      else expect(DEFAULT_KEYMAP[action].length).toBeGreaterThan(0);
     }
+  });
+
+  it("tries the duplicate-tab actions last when a key is shared", () => {
+    expect(ACTIONS.slice(-2)).toEqual(["duplicates.closeInWindow", "duplicates.closeInAll"]);
   });
 });
 

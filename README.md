@@ -8,8 +8,8 @@ shows up in one list: switch to the tab, reopen the closed tab, or open the favo
 and the panel stays open for the next search. Everything runs on your computer;
 nothing is sent anywhere.
 
-**Status:** version 1.0.0, the first version for the Microsoft Edge Add-ons store
-(not listed there yet). See the [changelog](CHANGELOG.md) for what each version added.
+**Status:** version 1.1.0, which adds closing duplicate tabs. Version 1.0.0 was the
+first for the Microsoft Edge Add-ons store (not listed there yet). See the [changelog](CHANGELOG.md) for what each version added.
 
 ## The name
 
@@ -34,10 +34,12 @@ open, closed, downloaded or saved in Edge is one search away.
 - **Keyboard first.** `Ctrl+Shift+F` opens the panel with an empty search box from
   anywhere in Edge, and `Ctrl+Shift+X` closes it; every key inside the panel can be
   changed.
-- **Settings** for sources, matching, theme, time format and keys, saved with your
-  Edge account.
+- **Settings** for sources, matching, theme, time format, the duplicate-tab buttons
+  and keys, saved with your Edge account.
 - **Follows Edge's light or dark appearance.**
 - **Downloads are display-only.** Download rows never open the file or its folder.
+- **Closes duplicate tabs.** With an empty search, buttons close the extra copies of
+  pages open more than once, in this window or in all windows.
 
 ## Install
 
@@ -87,6 +89,23 @@ and then `Tab`. Inside the panel, `/` always brings the cursor back to the searc
 | `/` | Back to the search box (when the cursor is elsewhere in the panel) |
 | `Esc` | Clear the search (it never closes the panel) |
 
+**Duplicate tabs:** with an empty search box, the panel shows **Close 2 duplicate tabs
+in this window** and **Close 5 duplicate tabs in all windows** when you have pages open
+more than once. A button appears only when it has something to close, and the number
+on it is how many tabs it would close.
+
+- Tabs are duplicates when their addresses match. The `#…` part at the end doesn't
+  count, except app addresses like `#/inbox`. Empty New Tab pages count too.
+- Of each page, it never closes the tab you're looking at, a pinned tab or a tab
+  playing sound. Otherwise it keeps the copy showing in another window, then the one in
+  this window, then the one you viewed last.
+- **All windows** can close another window's visible tab, and a window that held
+  nothing but duplicates closes with it.
+- A short message above the buttons says how many tabs closed. They can be reopened
+  from Edge's recently closed list, or by searching for them in the panel.
+- The buttons can be hidden in the settings (**Show duplicate-tab buttons**), and both
+  actions can be given keys there; they have none by default.
+
 **Settings:** right-click the Kakozenchi icon in the toolbar (or its entry in the
 Extensions menu) and choose **Extension options**. Everything above can be changed
 there, including every key, and changes are saved at once.
@@ -101,7 +120,7 @@ Kakozenchi.
 
 | Permission | Used for |
 |---|---|
-| `tabs` | Read tab titles; switch to and close tabs |
+| `tabs` | Read tab titles; switch to and close tabs; find and close duplicate tabs |
 | `sessions` | List and reopen recently closed tabs |
 | `downloads` | Read the download list and file icons. The extension can't open files: it doesn't request the permission for that |
 | `bookmarks` | Read favorites, and remove one when you click its trash-can button and confirm. It never adds or edits them |
@@ -127,6 +146,8 @@ npm run format     # format every file (npm run format:check only reports)
 npm run package    # build, then zip dist/ into release/kakozenchi-<version>.zip
 npm run icons      # remake every icon PNG from the SVGs in store/icons/ (after editing one)
                    # (npm run icons -- --check only reports; CI runs it)
+npm run screenshots # build, then remake the scripted store screenshots in store/screenshots/
+                    # (needs Microsoft Edge; run it when the side panel's look changes)
 ```
 
 The same checks run on GitHub for every push and pull request
@@ -154,9 +175,9 @@ the automated tests can't cover Edge itself.
 
 ```text
 src/
-  core/        matching, ranking, times, key handling: plain logic, fully unit tested
+  core/        matching, ranking, times, key handling, duplicate tabs: plain logic, fully unit tested
   sources/     reads tabs, closed tabs, downloads and favorites from Edge
-  ui/          the search view: results, actions, icons, theme
+  ui/          the search view: results, actions, duplicate-tab buttons, icons, theme
   sidepanel/   the side panel page
   options/     the settings page
   background/  the service worker: global shortcuts

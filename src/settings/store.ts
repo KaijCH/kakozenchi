@@ -96,6 +96,7 @@ export function sanitizeSettings(raw: unknown): Settings {
     ui: {
       theme: oneOf(ui, "theme", ["browser", "light", "dark"], d.ui.theme),
       timeFormat: oneOf(ui, "timeFormat", ["smart", "absolute"], d.ui.timeFormat),
+      showDuplicateButtons: bool(ui, "showDuplicateButtons", d.ui.showDuplicateButtons),
     },
     keymap: keymap(root.keymap),
     version: d.version,

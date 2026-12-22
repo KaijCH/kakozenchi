@@ -16,7 +16,7 @@ to the manifest, the background script or anything that calls `chrome.*`.
    open to `Ctrl+Shift+F`, close to `Ctrl+Shift+X`.
 4. Have some test data ready: a few open tabs in two windows, a recently closed tab,
    a closed window, a few favorites, a finished download, and a download whose file
-   you deleted.
+   you deleted. For "Duplicate tabs", some pages open more than once.
 
 ## Checklist
 
@@ -94,6 +94,31 @@ to the manifest, the background script or anything that calls `chrome.*`.
 | 43 | Click **Change in Edge…** | Edge's shortcuts page opens (or the page says how to get there) |
 | 44 | Change either shortcut there, then come back to the settings tab | The new shortcut shows without reloading |
 | 45 | **Reset all settings**, then confirm | Everything is back to the defaults |
+
+### Duplicate tabs
+
+Have two windows open. Close the panel's search first: the buttons show only with an
+empty search (design §3.5, §5.4).
+
+| # | Do this | Expected |
+|---|---|---|
+| 46 | Open each page once, no duplicates | No buttons: the panel looks as before, with only the hint |
+| 47 | In this window, open the same page three times (one of them with `#something` at the end), and two `edge://newtab/` pages | **Close 3 duplicate tabs in this window** and **… in all windows** appear, one above the other and half a button apart, the first one's top edge a third of the way down the panel. Make the panel narrower: a label too long for one line wraps onto a second, and nothing is cut off |
+| 48 | Open a copy of one of those pages in the other window too | Within a moment, only the "all windows" number goes up |
+| 49 | Click **Close … in this window** | The copies in this window close at once (not one after another), except the tab you were on; "Closed 3 duplicate tabs" shows above the buttons for 2 seconds. The "this window" button disappears; the "all windows" button stays exactly where it was. The closed tabs are listed when you search for them |
+| 50 | Pin one copy, play sound in another (a video), then click **… in all windows** | The pinned tab and the one playing sound stay open; the other window's copies close. A window that held nothing but duplicates closes; note whether its entry in Edge's recently closed list (and the panel's) brings back the whole window |
+| 51 | Reach a button with `Tab` and press `Enter` | Its tabs close; when the button disappears, the cursor is back in the search box |
+| 52 | Type in the search box, then press `Esc` | The buttons hide while there is text, and come back with the right numbers |
+| 53 | Turn off **Show duplicate-tab buttons**, then on again | The buttons disappear from the open panel, then come back |
+| 54 | Give **Close duplicate tabs in this window** a key in the settings; press it with duplicates, then with none | It closes them, then shows "No duplicate tabs"; with text in the search box it does nothing |
+
+## Screenshots
+
+If the side panel's look changed in this release (colours, spacing, the duplicate-tab
+buttons), run `npm run screenshots`. It remakes store shot 4 from the new build; look
+at `store/screenshots/04-duplicate-tabs.png` before committing it. Shots 1 to 3 were
+made by hand: if they no longer match the panel, remake them as
+[store/listing.md](../store/listing.md) describes.
 
 ## Recording results
 

@@ -1,5 +1,6 @@
 // The search UI shown in the side panel (docs/design.md §4, §5.3). The page it is
 // mounted in supplies the sources (`load`) and settings; everything else lives here.
+import type { DuplicateTab } from "../core/duplicates";
 import { comboFromEvent, resolveKeymap, type ActionName } from "../core/keymap";
 import { search } from "../core/search";
 import type { FavoriteItem, MatchResult, SearchItem } from "../core/types";
@@ -10,8 +11,10 @@ import {
   activateNextToCurrent,
   activateSecondary,
   closeTab,
+  closeTabs,
   removeFavorite,
 } from "./actions";
+import { DuplicateButtons } from "./DuplicateButtons";
 import { renderRow, rowId, type RenderOptions } from "./ResultList";
 
 export interface SearchViewOptions {
@@ -23,6 +26,11 @@ export interface SearchViewOptions {
   now?: () => number;
   /** The Edge window this view is in, to tell its own current tab from other windows'. */
   windowId?: number;
+  /**
+   * Reads the open tabs for the duplicate-tab buttons (docs/design.md §5.4). They are
+   * there only when this is given and the page has a `.kz-dupes` block.
+   */
+  loadDuplicateTabs?(): Promise<DuplicateTab[]>;
 }
 
 const SOURCE_NAMES: Record<SourceError["source"], string> = {
@@ -36,6 +44,7 @@ export class SearchView {
   private readonly input: HTMLInputElement;
   private readonly list: HTMLElement;
   private readonly status: HTMLElement;
+  private readonly duplicates: DuplicateButtons | undefined;
   private settings: Settings;
   private keymap: Map<string, ActionName[]>;
 
@@ -64,6 +73,17 @@ export class SearchView {
     this.status = query(root, ".kz-status");
     this.settings = options.settings;
     this.keymap = resolveKeymap(options.settings.keymap);
+    const block = root.querySelector<HTMLElement>(".kz-dupes");
+    const loadDuplicateTabs = options.loadDuplicateTabs;
+    this.duplicates =
+      block && loadDuplicateTabs
+        ? new DuplicateButtons(block, {
+            load: loadDuplicateTabs,
+            close: closeTabs,
+            windowId: options.windowId,
+            focusSearch: () => this.input.focus(),
+          })
+        : undefined;
 
     this.input.addEventListener("input", () => this.update());
     root.addEventListener("keydown", (event) => this.onKeyDown(event));
@@ -102,6 +122,11 @@ export class SearchView {
     this.settings = settings;
     this.keymap = resolveKeymap(settings.keymap);
     if (this.loaded) this.update();
+  }
+
+  /** The open tabs changed: the duplicate-tab buttons count again (docs/design.md §5.4). */
+  tabsChanged(): void {
+    this.duplicates?.tabsChanged();
   }
 
   /** Empties the search box and the results. */
@@ -167,6 +192,14 @@ export class SearchView {
 
     this.status.textContent = this.statusText();
     this.status.hidden = this.status.textContent === "";
+
+    // The duplicate-tab buttons have their own block, outside the list (§5.4).
+    this.duplicates?.setState(this.searchIsEmpty, this.settings.ui.showDuplicateButtons);
+  }
+
+  /** No search typed (spaces alone count as none, as for the hint). */
+  private get searchIsEmpty(): boolean {
+    return this.input.value.trim() === "";
   }
 
   private statusText(): string {
@@ -279,6 +312,13 @@ export class SearchView {
         // With an empty query, Escape does nothing: it never closes the side panel.
         if (this.input.value === "") return false;
         this.clear();
+        return true;
+      case "duplicates.closeInWindow":
+      case "duplicates.closeInAll":
+        // Only with an empty search, when the buttons and their message are shown (§5.4).
+        // They work with the buttons turned off too: the user gave them a key.
+        if (!this.duplicates || !this.searchIsEmpty) return false;
+        void this.duplicates.run(action === "duplicates.closeInWindow" ? "window" : "all");
         return true;
     }
   }

@@ -24,6 +24,12 @@
       />
       <div class="kz-list" id="kz-results" role="listbox" aria-label="Results" hidden></div>
       <p class="kz-status" role="status" hidden></p>
+      <!-- Closing duplicate tabs, with an empty search (docs/design.md §5.4) -->
+      <div class="kz-dupes" hidden>
+        <p class="kz-dupes-message" role="status"></p>
+        <button type="button" class="kz-dupes-button is-hidden" data-scope="window"></button>
+        <button type="button" class="kz-dupes-button is-hidden" data-scope="all"></button>
+      </div>
     </main>
     <script type="module" src="./main.ts"></script>
   </body>

@@ -15,6 +15,7 @@ export const DEFAULT_SETTINGS: Settings = {
   ui: {
     theme: "browser",
     timeFormat: "smart",
+    showDuplicateButtons: true,
   },
   keymap: {},
   version: 1,

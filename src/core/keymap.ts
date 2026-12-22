@@ -13,6 +13,9 @@ export const ACTIONS = [
   "favorite.remove",
   "query.focus",
   "query.clear",
+  // Last, so that a key shared with another action goes to that action first.
+  "duplicates.closeInWindow",
+  "duplicates.closeInAll",
 ] as const;
 
 export type ActionName = (typeof ACTIONS)[number];
@@ -29,6 +32,14 @@ export const ACTION_INFO: Record<ActionName, { label: string; when?: string }> =
   "favorite.remove": { label: "Remove the selected favorite", when: "on a favorite" },
   "query.focus": { label: "Go back to the search box", when: "when the cursor is elsewhere" },
   "query.clear": { label: "Clear the search", when: "when there is text" },
+  "duplicates.closeInWindow": {
+    label: "Close duplicate tabs in this window",
+    when: "when the search box is empty",
+  },
+  "duplicates.closeInAll": {
+    label: "Close duplicate tabs in all windows",
+    when: "when the search box is empty",
+  },
 };
 
 /**
@@ -49,6 +60,9 @@ export const DEFAULT_KEYMAP: Record<ActionName, string[]> = {
   "favorite.remove": [],
   "query.focus": ["/"],
   "query.clear": ["Escape"],
+  // No defaults: they close tabs, so the user chooses keys for them (docs/design.md §6.2).
+  "duplicates.closeInWindow": [],
+  "duplicates.closeInAll": [],
 };
 
 const MODIFIER_ORDER = ["Ctrl", "Alt", "Shift", "Meta"] as const;

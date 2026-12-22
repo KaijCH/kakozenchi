@@ -77,9 +77,10 @@ describe("settings page", () => {
         tabFields: ["title", "url"],
         maxResults: 250,
       },
-      ui: { ...DEFAULT_SETTINGS.ui, theme: "dark" },
+      ui: { ...DEFAULT_SETTINGS.ui, theme: "dark", showDuplicateButtons: false },
     });
     expect(setting("sources.tabs").checked).toBe(true);
+    expect(setting("ui.showDuplicateButtons").checked).toBe(false);
     expect(setting("sources.downloads").checked).toBe(false);
     expect(setting("search.matchMode", "word").checked).toBe(true);
     expect(setting("search.matchMode", "substring").checked).toBe(false);
@@ -108,6 +109,10 @@ describe("settings page", () => {
     change(setting<HTMLSelectElement>("ui.timeFormat"), "absolute");
     await flush();
     expect(saved().ui.timeFormat).toBe("absolute");
+
+    change(setting("ui.showDuplicateButtons"), false);
+    await flush();
+    expect(saved().ui.showDuplicateButtons).toBe(false);
     expect($(".opt-saved").textContent).toBe("Saved");
   });
 
