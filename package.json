@@ -1,6 +1,6 @@
 {
   "name": "kakozenchi",
-  "version": "0.4.2",
+  "version": "0.4.3",
   "private": true,
   "description": "Microsoft Edge extension: keyword search over open tabs, recently closed tabs, downloads and favorites.",
   "license": "MIT",
@@ -21,10 +21,12 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "package": "npm run build && node scripts/package.ts"
+    "package": "npm run build && node scripts/package.ts",
+    "icons": "node scripts/icons.ts"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@resvg/resvg-js": "^2.6.2",
     "@types/chrome": "^0.3.9",
     "@types/node": "^26.6.11",
     "eslint": "^10.16.0",

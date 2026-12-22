@@ -24,7 +24,7 @@ the same change, as for [PRIVACY.md](../PRIVACY.md).
 | 2 | Make the GitHub repository public, so the privacy policy and website links below work | To do |
 | 3 | Use one spelling: "favorites" everywhere (decided 2026-12-20; the panel and settings page changed from "favourite") | Done |
 | 4 | Run the [manual test checklist](../docs/manual-testing.md) on the packaged build | To do |
-| 5 | Take the screenshots (see [Screenshots](#screenshots)) | To do |
+| 5 | Take the screenshots (see [Screenshots](#screenshots)) | Done: 3 shots in `store/screenshots/`; 3 more are optional |
 | 6 | `npm run package`, then upload `release/kakozenchi-<version>.zip` | To do |
 
 ---
@@ -206,7 +206,7 @@ instead (17 words):
 
 ### Extension logo
 
-[`store-edge-300.png`](store-edge-300.png): 300 × 300 px (1:1 required, at least
+[`icons/store-edge-300.png`](icons/store-edge-300.png): 300 × 300 px (1:1 required, at least
 128 × 128).
 
 ### Promotional tiles
@@ -215,7 +215,7 @@ Optional: a small tile (440 × 280 px) and a large one (1400 × 560 px, PNG).
 
 | Tile | File |
 |---|---|
-| Small, 440 × 280 | [`store-promo-small-440x280.png`](store-promo-small-440x280.png) |
+| Small, 440 × 280 | [`promo/store-promo-small-440x280.png`](promo/store-promo-small-440x280.png) |
 | Large, 1400 × 560 | Left out for the first submission |
 
 ### Screenshots
@@ -223,34 +223,29 @@ Optional: a small tile (440 × 280 px) and a large one (1400 × 560 px, PNG).
 Optional, but they are most of what a visitor looks at: at most **6**, each exactly
 **1280 × 800 px** (or 640 × 480). Save them here as `store/screenshots/NN-name.png`.
 
-**Setup:**
-
-- Use a **separate Edge profile** with made-up data, never your own: no real names,
-  email addresses, accounts or company sites may appear. Use well-known public sites
-  for the site icons.
-- Load the packaged build (unzip `release/kakozenchi-<version>.zip`, then **Load
-  unpacked**), so no development build shows.
-- Size the Edge window so it captures at 1280 × 800 (or capture larger at a 16:10
-  shape and scale down). Keep the panel at its default width.
-- Use one demo keyword that hits all four sources, such as `report`:
-
-| Source | Example titles |
-|---|---|
-| Open tabs | "Q4 sales report - Sheets", "Weekly report draft - Docs" |
-| Downloads | `report-2026-q4.pdf`, `Expense_Report_Nov.xlsx`, one deleted file (greyed out) |
-| Favorites | "Bug report form", "Annual report archive" |
-| Closed tabs | "Climate report 2026 - News" |
-
-**Shot list:**
+**Made (2026-12-21, version 0.4.2):**
 
 | # | File | Shows | Theme |
 |---|---|---|---|
-| 1 | `01-search-everything.png` | The panel beside a page, `report` typed: all four sources in one list with highlights and times | Light |
-| 2 | `02-forgiving-matching.png` | `inv-2026` finding `INV_2026_114.pdf`, `inv.2026 draft` and `INV2026 summary` | Light |
-| 3 | `03-dark.png` | Shot 1 again in Dark | Dark |
-| 4 | `04-row-actions.png` | A hovered open tab with its ×, and a favorite greyed out under the red Remove and Cancel buttons | Light |
-| 5 | `05-settings.png` | The settings page: sources, matching and theme | Light |
-| 6 | `06-keys.png` | The settings page's keys section, with the two Edge shortcuts | Light |
+| 1 | [`01-search-everything.png`](screenshots/01-search-everything.png) | `report` typed: open tabs, downloads, favorites and closed tabs in one list, with highlights and times | Light panel |
+| 2 | [`02-forgiving-matching.png`](screenshots/02-forgiving-matching.png) | `inv-2026` finding `INV_2026_114.pdf`, "INV2026 summary" and "inv.2026 draft" | Dark panel |
+| 3 | [`03-settings.png`](screenshots/03-settings.png) | The settings page: sources and matching | Light |
+
+How they were made: headless Edge with a throwaway profile and the packaged build.
+The demo data is real: two open public pages (Wikipedia, MDN), three closed ones,
+three downloaded demo files and four favorites. Shots 1 and 2 are the real side
+panel page at its default size (400 × 640), placed on a dark 1280 × 800 canvas with a
+caption in the promo tile's style; headless Edge has no docked sidebar to capture.
+Shot 3 is the settings page captured as is.
+
+**Possible later additions** (taken by hand in a separate Edge profile with made-up
+data, never your own, from the packaged build):
+
+| # | Shows |
+|---|---|
+| 4 | The panel docked beside a page in a real Edge window |
+| 5 | A hovered open tab with its ×, and a favorite under the Remove and Cancel buttons |
+| 6 | The settings page's keys section, with the two Edge shortcuts |
 
 ## 6. Submission
 

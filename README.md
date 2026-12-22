@@ -8,13 +8,13 @@ shows up in one list: switch to the tab, reopen the closed tab, or open the favo
 and the panel stays open for the next search. Everything runs on your computer;
 nothing is sent anywhere.
 
-**Status:** version 0.4.2, in development, not yet in the Microsoft Edge Add-ons
+**Status:** version 0.4.3, in development, not yet in the Microsoft Edge Add-ons
 store. See the [changelog](CHANGELOG.md) for what each version added.
 
 ## The name
 
-Kakozenchi is named after the Japanese term **éŽåŽ»å…¨çŸ¥** (*kako zenchi*): éŽåŽ» (*kako*)
-means "the past" and å…¨çŸ¥ (*zenchi*) means "omniscience". Together it reads as "past
+Kakozenchi is named after the Japanese term **過去全知** (*kako zenchi*): 過去 (*kako*)
+means "the past" and 全知 (*zenchi*) means "omniscience". Together it reads as "past
 omniscience", or "knowing everything about the past", a power often seen in fiction
 and anime. The extension aims for a small, everyday version of it: anything you had
 open, closed, downloaded or saved in Edge is one search away.
@@ -74,14 +74,14 @@ and then `Tab`. Inside the panel, `/` always brings the cursor back to the searc
 
 | Result | `Enter` or click |
 |---|---|
-| Open tab | Switch to it. The `Ã—` on the row closes it instead |
+| Open tab | Switch to it. The `×` on the row closes it instead |
 | Closed tab | Reopen it (`Ctrl+click`: right after the current tab, in the background) |
 | Favorite | Open it in a new tab (`Ctrl+click`: right after the current tab, in the background; `Ctrl+Enter`: in the current tab). The trash-can button on the row removes it from your favorites, after you confirm with **Remove** (or `Enter`; **Cancel** or `Esc` keeps it) |
 | Download | Nothing: downloads are shown, never opened |
 
 | Key | Action |
 |---|---|
-| `â†‘` `â†“`, `Ctrl+J` `Ctrl+K` | Move through the results |
+| `↑` `↓`, `Ctrl+J` `Ctrl+K` | Move through the results |
 | `Ctrl+Home` / `Ctrl+End` | First / last result |
 | `Ctrl+Shift+Backspace` | Close the selected open tab |
 | `/` | Back to the search box (when the cursor is elsewhere in the panel) |
@@ -125,6 +125,8 @@ npm run typecheck
 npm run lint
 npm run format     # format every file (npm run format:check only reports)
 npm run package    # build, then zip dist/ into release/kakozenchi-<version>.zip
+npm run icons      # remake every icon PNG from the SVGs in store/icons/ (after editing one)
+                   # (npm run icons -- --check only reports; CI runs it)
 ```
 
 The same checks run on GitHub for every push and pull request
@@ -160,8 +162,8 @@ src/
   background/  the service worker: global shortcuts
   settings/    settings types, defaults, saving and loading
 public/        copied into dist/ as is (manifest.json, notices)
-scripts/       release helpers (package.ts builds the store zip)
-store/         store listing text, logos and screenshots (not part of the extension)
+scripts/       release helpers (package.ts builds the store zip, icons.ts makes the icons)
+store/         store listing text, icon sources and logos, promo tiles, screenshots (not shipped)
 tests/         Vitest tests
 docs/          design and testing documents
 ```

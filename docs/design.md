@@ -908,8 +908,13 @@ kakozenchi/
 ├── public/                 ✓  copied to dist/ as is
 │   ├── manifest.json       ✓
 │   ├── THIRD_PARTY_NOTICES.md ✓  MIT notice for the Fluent icons
-│   └── icons/              ✓  toolbar and extension icons (16, 32, 48, 128 px)
-├── store/                  ✓  store listing (listing.md), icon source (SVG) and listing images, not shipped
+│   └── icons/              ✓  toolbar and extension icons (16, 32, 48, 128 px), made by `npm run icons`
+├── store/                  ✓  for the store listing, not shipped
+│   ├── listing.md          ✓  what to enter in Partner Center
+│   ├── icons/              ✓  icon sources, the only icon files to edit: icon-toolbar.svg (almost edge to edge: every icon in public/icons and the Chrome store logo) and icon-master.svg (with a margin: the Edge store logo). The store logos are made by `npm run icons` too
+│   ├── promo/              ✓  promotional tiles (small, 440 × 280)
+│   └── screenshots/        ✓  store screenshots, 1280 × 800
+├── scripts/                ✓  package.ts (`npm run package`: the store zip), icons.ts (`npm run icons`: every icon PNG from the SVGs in store/icons/; recipes in its ICONS list. CI runs `npm run icons -- --check`, which fails if a PNG doesn't match its SVG, comparing pixels so that compression differences between Node versions don't count)
 ├── src/
 │   ├── core/               ✓  pure logic: types, normalize, match, search, time, keymap
 │   ├── sources/            ✓  tabs, closedTabs, downloads, favorites, index (loadAll)

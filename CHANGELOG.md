@@ -10,6 +10,28 @@ features are added, the last one for fixes. The version is kept in both
 
 ## [Unreleased]
 
+## [0.4.3] - 2026-12-21
+
+Getting the store listing ready; the extension itself works as in 0.4.2.
+
+### Added
+
+- **Store screenshots** in `store/screenshots/`: searching all four sources, forgiving
+  matching in the dark theme, and the settings page.
+- `npm run icons` makes every icon from the two drawings in `store/icons/`, and CI
+  checks that the icons match them.
+
+### Changed
+
+- The extension's icons are now made by that script. They look the same, and the
+  files are smaller.
+- The `store/` folder is sorted into `icons/`, `promo/` and `screenshots/`.
+
+### Fixed
+
+- Garbled characters in the README and this changelog, introduced in 0.4.1: every
+  `×`, arrow and the Japanese name showed as strings of odd characters.
+
 ## [0.4.2] - 2026-12-21
 
 ### Fixed
@@ -29,10 +51,10 @@ features are added, the last one for fixes. The version is kept in both
   grey **Cancel** button at its right end. Nothing is removed until you click
   **Remove** or press `Enter`; **Cancel**, `Esc`, typing or picking another result
   keeps the favorite. **Cancel** sits right where the trash can was, so a quick
-  double-click cancels instead of removing. Closing an open tab with its `Ã—` still
+  double-click cancels instead of removing. Closing an open tab with its `×` still
   happens at once.
-- The `Ã—` on open tabs and the trash can on favorites are 10% larger and now the same
-  size as each other; the `Ã—` used to look smaller.
+- The `×` on open tabs and the trash can on favorites are 10% larger and now the same
+  size as each other; the `×` used to look smaller.
 - **Kakozenchi now needs Microsoft Edge 159 or newer**, the first version checked to
   put the cursor in the search box when `Ctrl+Shift+F` opens the panel; older
   versions can't install it.
@@ -53,8 +75,8 @@ store.
 
 - **Kakozenchi has its own icon** in the Edge toolbar and on the extensions page,
   instead of Edge's generic placeholder. It comes in 16, 32, 48 and 128 px.
-- **Store listing images** in the new `store/` folder: a 300 Ã— 300 logo for the
-  Microsoft Edge Add-ons store and a 128 Ã— 128 one for the Chrome Web Store, with the
+- **Store listing images** in the new `store/` folder: a 300 × 300 logo for the
+  Microsoft Edge Add-ons store and a 128 × 128 one for the Chrome Web Store, with the
   SVG source they're made from. They aren't part of the installed extension.
 
 ## [0.3.8] - 2026-12-14
@@ -105,7 +127,7 @@ store.
 
 ### Added
 
-- Favorite rows have a trash-can button, in the place where open tabs have their `Ã—`,
+- Favorite rows have a trash-can button, in the place where open tabs have their `×`,
   that removes the favorite from Edge. The matching key action, "Remove the selected
   favourite", has no key until you assign one in settings.
 
@@ -114,7 +136,7 @@ store.
 ### Changed
 
 - Failed downloads are greyed out like downloads whose file was deleted, and show
-  when they started before "Failed" (for example "5 min ago Â· Failed") instead of
+  when they started before "Failed" (for example "5 min ago · Failed") instead of
   only "Failed".
 
 ## [0.3.4] - 2026-12-06
@@ -141,7 +163,7 @@ store.
   and when the panel is already open, but Edge often leaves the cursor in the web
   page: Edge doesn't hand keyboard focus to the panel when it asks (a Chromium
   limitation). A future version will resolve this. Until then, click into the search
-  box, or press `Ctrl+F6` and then `Tab`. The README and the design (Â§5.3) say more.
+  box, or press `Ctrl+F6` and then `Tab`. The README and the design (§5.3) say more.
 
 ## [0.3.3] - 2026-12-05
 
@@ -177,7 +199,7 @@ store.
 
 ### Changed
 
-- Result titles take at most two lines; longer ones end with "â€¦". Rows now keep a
+- Result titles take at most two lines; longer ones end with "…". Rows now keep a
   steady height at any panel width. Hover a row to see the whole title, which is
   now the first line of its tooltip.
 
@@ -255,7 +277,7 @@ The first version: a toolbar popup.
 - Actions: switch to an open tab, reopen a closed tab, open a favorite in a new tab
   (`Ctrl+Enter`: in the current tab). Download rows are display-only: they never open
   the file or its folder.
-- A `Ã—` button on open-tab rows, and `Ctrl+Shift+Backspace`, to close a tab without
+- A `×` button on open-tab rows, and `Ctrl+Shift+Backspace`, to close a tab without
   leaving the popup.
 - Keyboard navigation: arrow keys, `Ctrl+J`/`Ctrl+K`, `Ctrl+Home`/`Ctrl+End`, `Esc`
   to clear the search and then close.
@@ -269,7 +291,8 @@ The first version: a toolbar popup.
 - The keys inside the popup can't be changed yet (a settings page is planned).
 - The toolbar icon is Edge's default letter icon.
 
-[Unreleased]: https://github.com/KaijCH/kakozenchi/compare/v0.4.2...HEAD
+[Unreleased]: https://github.com/KaijCH/kakozenchi/compare/v0.4.3...HEAD
+[0.4.3]: https://github.com/KaijCH/kakozenchi/compare/v0.4.2...v0.4.3
 [0.4.2]: https://github.com/KaijCH/kakozenchi/compare/v0.4.1...v0.4.2
 [0.4.1]: https://github.com/KaijCH/kakozenchi/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/KaijCH/kakozenchi/compare/v0.3.8...v0.4.0
