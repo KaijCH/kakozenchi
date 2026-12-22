@@ -3,12 +3,18 @@
 All notable changes to Kakozenchi are listed here, newest first.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
-version numbers follow [Semantic Versioning](https://semver.org/). While the version
-is `0.x`, the extension is still taking shape: the middle number goes up when
-features are added, the last one for fixes. The version is kept in both
-`package.json` and `public/manifest.json`.
+version numbers follow [Semantic Versioning](https://semver.org/). From 1.0.0 the
+first number goes up when something people rely on changes or goes away (a key,
+a setting that doesn't carry over), the middle one when features are added, the last
+one for fixes. Before 1.0.0 the extension was still taking shape. The version is kept
+in both `package.json` and `public/manifest.json`.
 
 ## [Unreleased]
+
+## [1.0.0] - 2026-12-21
+
+The first version for the Microsoft Edge Add-ons store. The extension works as in
+0.4.3; the new number says it is ready for everyday use.
 
 ## [0.4.3] - 2026-12-21
 
@@ -291,7 +297,8 @@ The first version: a toolbar popup.
 - The keys inside the popup can't be changed yet (a settings page is planned).
 - The toolbar icon is Edge's default letter icon.
 
-[Unreleased]: https://github.com/KaijCH/kakozenchi/compare/v0.4.3...HEAD
+[Unreleased]: https://github.com/KaijCH/kakozenchi/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/KaijCH/kakozenchi/compare/v0.4.3...v1.0.0
 [0.4.3]: https://github.com/KaijCH/kakozenchi/compare/v0.4.2...v0.4.3
 [0.4.2]: https://github.com/KaijCH/kakozenchi/compare/v0.4.1...v0.4.2
 [0.4.1]: https://github.com/KaijCH/kakozenchi/compare/v0.4.0...v0.4.1
