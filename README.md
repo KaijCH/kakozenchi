@@ -8,8 +8,12 @@ shows up in one list: switch to the tab, reopen the closed tab, or open the favo
 and the panel stays open for the next search. Everything runs on your computer;
 nothing is sent anywhere.
 
-**Status:** version 1.1.0, which adds closing duplicate tabs. Version 1.0.0 was the
-first for the Microsoft Edge Add-ons store (not listed there yet). See the [changelog](CHANGELOG.md) for what each version added.
+It is made for Microsoft Edge, and also installs in Google Chrome, where favorites
+are called bookmarks (see [In Chrome](#in-chrome)).
+
+**Status:** version 1.2.0, which adds `Ctrl+Shift+Insert` to go back to the tab used
+last. Version 1.0.0 was the first for the Microsoft Edge Add-ons store (not listed
+there yet). See the [changelog](CHANGELOG.md) for what each version added.
 
 ## The name
 
@@ -30,16 +34,21 @@ open, closed, downloaded or saved in Edge is one search away.
 - **Grouped by source:** open tabs, then downloads, favorites and closed tabs. Within
   each, exact matches come first, then newest first.
 - **Stays open, stays current.** The side panel keeps your search while you work, and
-  the list updates as tabs open and close or downloads finish.
+  the list updates as tabs open and close, downloads finish or favorites change.
 - **Keyboard first.** `Ctrl+Shift+F` opens the panel with an empty search box from
   anywhere in Edge, and `Ctrl+Shift+X` closes it; every key inside the panel can be
   changed.
-- **Settings** for sources, matching, theme, time format, the duplicate-tab buttons
-  and keys, saved with your Edge account.
+- **Tidy up from the list.** Close an open tab with the `×` on its row, or remove a
+  favorite with its trash-can button, after you confirm.
+- **Settings** for sources, matching, what else is searched (web addresses, download
+  folders), deleted downloads, the number of results, theme, time format, the
+  duplicate-tab buttons and keys. They sync with your Edge account if sync is on.
 - **Follows Edge's light or dark appearance.**
 - **Downloads are display-only.** Download rows never open the file or its folder.
 - **Closes duplicate tabs.** With an empty search, buttons close the extra copies of
   pages open more than once, in this window or in all windows.
+- **Back to the last tab.** `Ctrl+Shift+Insert` switches to the tab you used last in
+  this window; press it again to go back.
 
 ## Install
 
@@ -56,6 +65,28 @@ Edge will say the extension can read your browsing history, manage your download
 and read and change your favorites. It only reads them, except that it closes a tab or
 removes a favorite when you click that row's button; see
 [Permissions](#permissions-and-privacy).
+
+### In Chrome
+
+Requires **Google Chrome 159 or newer** (`chrome://settings/help`). Install it the same
+way at `chrome://extensions`: turn on **Developer mode**, click **Load unpacked** and
+choose the `dist` folder. Kakozenchi is developed and tested in Edge. It uses only
+extension features Chrome has too, but it hasn't been through the
+[manual checks](docs/manual-testing.md) in Chrome yet. Where this README uses Edge's
+names, Chrome's are:
+
+| In Edge, and in this README | In Chrome |
+|---|---|
+| Favorites | Bookmarks |
+| InPrivate window | Incognito window |
+| `edge://extensions/shortcuts` | `chrome://extensions/shortcuts` |
+| **Extension options** (in the toolbar icon's menu) | **Options** |
+| Sleeping tabs | Inactive tabs (Memory Saver) |
+| Sync with your Edge account | Sync with your Google Account |
+
+The extension's own text uses Edge's words: the panel and settings page say
+"favorites", and the settings page says **Shortcuts in Edge** and **Same as Edge**
+(meaning the browser's own light or dark theme).
 
 ## Use
 
@@ -106,21 +137,38 @@ on it is how many tabs it would close.
 - The buttons can be hidden in the settings (**Show duplicate-tab buttons**), and both
   actions can be given keys there; they have none by default.
 
+**The tab you used last:** press `Ctrl+Shift+Insert` anywhere in Edge, with or without
+the panel open, to switch to the tab you had in front before this one in the same
+window. Press it again to go back, like a single `Alt+Tab` for tabs. It goes back one
+step only.
+
+- It only looks in the window you're in and never changes window; to go back to
+  another window, use Windows' own `Alt+Tab`. In a window with only one tab it does
+  nothing.
+- Links you opened in the background from the current tab and haven't looked at yet
+  are skipped.
+- Edge only records when a tab came to the front, so one case can go wrong: you
+  opened a link in the background, moved to another tab, then pressed the key. Then
+  it goes to that background tab instead.
+- On a Mac there is no default key (Macs have no Insert key): choose one on Edge's
+  shortcuts page.
+
 **Settings:** right-click the Kakozenchi icon in the toolbar (or its entry in the
 Extensions menu) and choose **Extension options**. Everything above can be changed
-there, including every key, and changes are saved at once.
+there, including every key inside the panel, and changes are saved at once. Edge's
+own shortcuts are the exception: see below.
 
-**Changing `Ctrl+Shift+F` or `Ctrl+Shift+X`:** only Edge can change them. The
-settings page shows both shortcuts and has a button to Edge's shortcuts page
+**Changing `Ctrl+Shift+F`, `Ctrl+Shift+X` or `Ctrl+Shift+Insert`:** only Edge can
+change them. The settings page shows all three and has a button to Edge's shortcuts page
 (`edge://extensions/shortcuts`). If one shows *Not set*, another extension already had
-the key when Kakozenchi was installed or updated: clear it there and assign it to
-Kakozenchi.
+the key when Kakozenchi was installed or updated (clear it there and assign it to
+Kakozenchi), or, on a Mac, there is no default key for it.
 
 ## Permissions and privacy
 
 | Permission | Used for |
 |---|---|
-| `tabs` | Read tab titles; switch to and close tabs; find and close duplicate tabs |
+| `tabs` | Read tab titles; switch to and close tabs; find and close duplicate tabs; find the tab you used last when you press its shortcut |
 | `sessions` | List and reopen recently closed tabs |
 | `downloads` | Read the download list and file icons. The extension can't open files: it doesn't request the permission for that |
 | `bookmarks` | Read favorites, and remove one when you click its trash-can button and confirm. It never adds or edits them |
@@ -146,8 +194,9 @@ npm run format     # format every file (npm run format:check only reports)
 npm run package    # build, then zip dist/ into release/kakozenchi-<version>.zip
 npm run icons      # remake every icon PNG from the SVGs in store/icons/ (after editing one)
                    # (npm run icons -- --check only reports; CI runs it)
-npm run screenshots # build, then remake the scripted store screenshots in store/screenshots/
-                    # (needs Microsoft Edge; run it when the side panel's look changes)
+npm run screenshots # build, then remake the store screenshots in store/screenshots/edge/
+                    # and store/screenshots/chrome/ (needs Microsoft Edge; run it when the
+                    # side panel's look changes)
 ```
 
 The same checks run on GitHub for every push and pull request
@@ -175,12 +224,12 @@ the automated tests can't cover Edge itself.
 
 ```text
 src/
-  core/        matching, ranking, times, key handling, duplicate tabs: plain logic, fully unit tested
+  core/        matching, ranking, times, key handling, duplicate tabs, the last tab: plain logic, fully unit tested
   sources/     reads tabs, closed tabs, downloads and favorites from Edge
   ui/          the search view: results, actions, duplicate-tab buttons, icons, theme
   sidepanel/   the side panel page
   options/     the settings page
-  background/  the service worker: global shortcuts
+  background/  the service worker: global shortcuts, including switching to the last tab
   settings/    settings types, defaults, saving and loading
 public/        copied into dist/ as is (manifest.json, notices)
 scripts/       release helpers (package.ts builds the store zip, icons.ts makes the icons)
@@ -194,7 +243,9 @@ docs/          design and testing documents
 - [Design](docs/design.md): how it works and why: matching rules, ranking, keys,
   architecture, roadmap.
 - [Manual testing](docs/manual-testing.md): what to check in Edge before a release.
-- [Store listing](store/listing.md): what to enter in Partner Center when submitting.
+- Store listings: what to enter when submitting, for the
+  [Microsoft Edge Add-ons store](store/listing-edge.md) (Partner Center) and the
+  [Chrome Web Store](store/listing-chrome.md).
 - [Changelog](CHANGELOG.md): what changed in each version.
 - [Contributing](CONTRIBUTING.md): how to report a bug or send a change.
 - [Security](SECURITY.md): how to report a vulnerability privately.

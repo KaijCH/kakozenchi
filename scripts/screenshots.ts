@@ -1,16 +1,24 @@
-// Remakes the store screenshots that come from a script (store/listing.md, "Screenshots"):
-// for now shot 4, the duplicate-tab buttons. Run it with `npm run screenshots`, which
-// builds first, then look at the PNGs and commit them. Run it before a release when the
-// side panel's look has changed (docs/manual-testing.md).
+// Makes the store screenshots, one set per store: store/screenshots/edge/ and
+// store/screenshots/chrome/ (store/listing-edge.md and store/listing-chrome.md,
+// "Screenshots"). The sets differ only in their captions, which use each browser's
+// words; the panel is the same page in both browsers. Run it with `npm run screenshots`,
+// which builds first, then look at the PNGs and commit them. Run it before a release
+// when the side panel's look has changed (docs/manual-testing.md).
 //
-// It needs Microsoft Edge installed (set KAKOZENCHI_EDGE to its path if it isn't found).
-// It loads dist/ into a headless Edge with a new, empty profile, opens demo pages from a
-// local server (never your own tabs), captures the real side panel page and places it on
-// the same 1280 × 800 canvas as shots 1 and 2. That Edge and its profile are removed at
-// the end. Not run by CI: text renders differently from machine to machine, so pixels
-// can't be compared the way `npm run icons -- --check` compares icons.
+// It needs Microsoft Edge installed (set KAKOZENCHI_EDGE to its path if it isn't found);
+// both sets are drawn in Edge. It loads dist/ into a headless Edge with a new, empty
+// profile, and for each shot:
+// - a live panel: opens demo pages from a local server (never your own tabs) and
+//   captures the real side panel page (shot 4);
+// - a saved panel: cuts the panel out of a hand-made shot in store/screenshots/source/,
+//   made with real demo data (shots 1 and 2, version 0.4.2);
+// - a page: captures an extension page as it is (shot 3, the settings page).
+// Panels are placed on a 1280 × 800 canvas with a caption on the left. That Edge and its
+// profile are removed at the end. Not run by CI: text renders differently from machine
+// to machine, so pixels can't be compared the way `npm run icons -- --check` compares
+// icons.
 import { spawn, type ChildProcess } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
@@ -19,7 +27,12 @@ import { pathToFileURL } from "node:url";
 
 const root = join(import.meta.dirname, "..");
 const dist = join(root, "dist");
-const outDir = join(root, "store/screenshots");
+const shotsDir = join(root, "store/screenshots");
+const sourceDir = join(shotsDir, "source");
+
+/** One set of screenshots per store, in store/screenshots/<store>/. */
+const STORES = ["edge", "chrome"] as const;
+type Store = (typeof STORES)[number];
 
 /**
  * The canvas of shots 1, 2 and 4, measured from shot 1 (2026-12-22): the panel page at
@@ -29,12 +42,16 @@ const CANVAS = { width: 1280, height: 800 } as const;
 const PANEL = { left: 770, top: 80, width: 400, height: 640 } as const;
 const KICKER = "過去全知 · KAKOZENCHI";
 
-interface Shot {
-  /** The file in store/screenshots/. */
-  file: string;
-  theme: "light" | "dark";
+interface Caption {
   title: string;
   text: string;
+  /** Shown as keys under the text. */
+  keys?: readonly string[];
+}
+
+/** The real side panel, with demo tabs opened for it. */
+interface LivePanel {
+  theme: "light" | "dark";
   /** Opens the demo tabs, from an extension page (so `chrome.*` is there). */
   setup(page: Cdp, site: string): Promise<void>;
   /** True once the panel shows what the shot needs. */
@@ -43,46 +60,125 @@ interface Shot {
   pose(page: Cdp): Promise<void>;
 }
 
+type Shot =
+  | {
+      /** The file name, the same in each store's folder. */
+      file: string;
+      kind: "canvas";
+      caption: Record<Store, Caption>;
+      /** A live panel, or a hand-made shot in store/screenshots/source/ to cut it from. */
+      panel: LivePanel | { savedIn: string };
+    }
+  | {
+      file: string;
+      kind: "page";
+      /** The extension page, captured at the canvas size as it is. */
+      path: string;
+      theme: "light" | "dark";
+      ready: string;
+    };
+
+/** The same caption for both stores. */
+const both = (caption: Caption): Record<Store, Caption> => ({ edge: caption, chrome: caption });
+
 const SHOTS: Shot[] = [
   {
-    file: "04-duplicate-tabs.png",
-    theme: "light",
-    title: "Duplicate tabs, closed in one click",
-    text:
-      "With an empty search, close the extra copies of pages open more than once, in this " +
-      "window or in all windows. The tab you're on, pinned tabs and tabs playing sound stay open.",
-    // In the panel's window: a page three times and two New Tab pages (3 duplicates).
-    // In a second window: one more copy of that page and another page twice (5 in all).
-    setup: async (page, site) => {
-      await page.evaluate(`(async () => {
-        const here = (await chrome.windows.getCurrent()).id;
-        const open = (url, windowId) => chrome.tabs.create({ url, windowId, active: false });
-        for (const url of ["${site}/docs", "${site}/docs#setup", "${site}/docs",
-                           "edge://newtab/", "edge://newtab/"]) await open(url, here);
-        const other = await chrome.windows.create({ url: "${site}/docs", focused: false });
-        for (const url of ["${site}/news", "${site}/news"]) await open(url, other.id);
-      })()`);
+    file: "01-search-everything.png",
+    kind: "canvas",
+    caption: {
+      edge: {
+        title: "Everything you had open, in one search",
+        text: "Open tabs, recently closed tabs, downloads and favorites, side by side in Edge's side panel.",
+        keys: ["Ctrl+Shift+F", "Enter to open"],
+      },
+      chrome: {
+        title: "Everything you had open, in one search",
+        text: "Open tabs, recently closed tabs, downloads and bookmarks, side by side in Chrome's side panel.",
+        keys: ["Ctrl+Shift+F", "Enter to open"],
+      },
     },
-    ready: `[...document.querySelectorAll(".kz-dupes-button")].map((b) => b.textContent).join("|") ===
-      "Close 3 duplicate tabs in this window|Close 5 duplicate tabs in all windows"`,
-    pose: async (page) => {
-      // The pointer rests on the first button, which shows its hover fill.
-      const [x, y] = (await page.evaluate(`(() => {
-        const r = document.querySelector(".kz-dupes-button").getBoundingClientRect();
-        return [r.x + r.width * 0.62, r.y + r.height / 2];
-      })()`)) as [number, number];
-      await page.send("Input.dispatchMouseEvent", { type: "mouseMoved", x, y });
-      // No cursor blinking in the search box.
-      await page.evaluate("document.activeElement?.blur()");
+    panel: { savedIn: "01-search-everything.png" },
+  },
+  {
+    file: "02-forgiving-matching.png",
+    kind: "canvas",
+    // \u2011 is a hyphen the line can't break at, so "inv-2026" stays on one line.
+    caption: {
+      edge: {
+        title: "Type it any way you remember it",
+        text: "Case and separators don't matter: inv\u20112026 finds INV_2026, inv.2026 and INV2026. Light, dark or Edge's own theme.",
+        keys: ["inv-2026"],
+      },
+      chrome: {
+        title: "Type it any way you remember it",
+        text: "Case and separators don't matter: inv\u20112026 finds INV_2026, inv.2026 and INV2026. Light, dark or Chrome's own theme.",
+        keys: ["inv-2026"],
+      },
+    },
+    panel: { savedIn: "02-forgiving-matching.png" },
+  },
+  {
+    file: "03-settings.png",
+    kind: "page",
+    path: "options/options.html",
+    theme: "light",
+    ready: `document.querySelector('[data-setting="sources.tabs"]')?.checked === true`,
+  },
+  {
+    file: "04-duplicate-tabs.png",
+    kind: "canvas",
+    caption: both({
+      title: "Duplicate tabs, closed in one click",
+      text:
+        "With an empty search, close the extra copies of pages open more than once, in this " +
+        "window or in all windows. The tab you're on, pinned tabs and tabs playing sound stay open.",
+    }),
+    panel: {
+      theme: "light",
+      // In the panel's window: a page three times and two New Tab pages (3 duplicates).
+      // In a second window: one more copy of that page and another page twice (5 in all).
+      setup: async (page, site) => {
+        await page.evaluate(`(async () => {
+          const here = (await chrome.windows.getCurrent()).id;
+          const open = (url, windowId) => chrome.tabs.create({ url, windowId, active: false });
+          for (const url of ["${site}/docs", "${site}/docs#setup", "${site}/docs",
+                             "edge://newtab/", "edge://newtab/"]) await open(url, here);
+          const other = await chrome.windows.create({ url: "${site}/docs", focused: false });
+          for (const url of ["${site}/news", "${site}/news"]) await open(url, other.id);
+        })()`);
+      },
+      ready: `[...document.querySelectorAll(".kz-dupes-button")].map((b) => b.textContent).join("|") ===
+        "Close 3 duplicate tabs in this window|Close 5 duplicate tabs in all windows"`,
+      pose: async (page) => {
+        // The pointer rests on the first button, which shows its hover fill.
+        const [x, y] = (await page.evaluate(`(() => {
+          const r = document.querySelector(".kz-dupes-button").getBoundingClientRect();
+          return [r.x + r.width * 0.62, r.y + r.height / 2];
+        })()`)) as [number, number];
+        await page.send("Input.dispatchMouseEvent", { type: "mouseMoved", x, y });
+        // No cursor blinking in the search box.
+        await page.evaluate("document.activeElement?.blur()");
+      },
     },
   },
 ];
 
 // ---- the canvas ---------------------------------------------------------------------
 
-function canvasHtml(shot: Shot, panelPng: Buffer): string {
-  const escape = (text: string) =>
-    text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const escapeHtml = (text: string) =>
+  text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+/** A page showing one PNG at its own size in the top left corner, to cut a part out. */
+function imageHtml(png: Buffer): string {
+  return `<!doctype html><style>html, body { margin: 0; overflow: hidden; } img { display: block; }</style>
+  <img src="data:image/png;base64,${png.toString("base64")}">`;
+}
+
+function canvasHtml(caption: Caption, panelPng: Buffer): string {
+  const escape = escapeHtml;
+  const keys = caption.keys?.length
+    ? `<p class="keys">${caption.keys.map((key) => `<kbd>${escape(key)}</kbd>`).join("")}</p>`
+    : "";
   return `<!doctype html><meta charset="utf-8"><style>
     html, body { margin: 0; width: ${CANVAS.width}px; height: ${CANVAS.height}px; overflow: hidden; }
     body {
@@ -97,6 +193,12 @@ function canvasHtml(shot: Shot, panelPng: Buffer): string {
       font-weight: 700; letter-spacing: -0.01em;
     }
     .sub { margin: 0; color: #c4c4cc; font-size: 23px; line-height: 34px; text-wrap: balance; }
+    .keys { display: flex; gap: 12px; margin: 28px 0 0; }
+    kbd {
+      padding: 5px 14px; border: 1px solid #5b5b62; border-radius: 8px;
+      background: rgba(255, 255, 255, 0.03); color: #e4e4e7;
+      font: 18px/24px "Cascadia Mono", Consolas, monospace;
+    }
     img {
       position: absolute; left: ${PANEL.left}px; top: ${PANEL.top}px;
       width: ${PANEL.width}px; height: ${PANEL.height}px; border-radius: 14px;
@@ -105,8 +207,9 @@ function canvasHtml(shot: Shot, panelPng: Buffer): string {
   </style>
   <div class="text">
     <p class="kicker">${escape(KICKER)}</p>
-    <h1>${escape(shot.title)}</h1>
-    <p class="sub">${escape(shot.text)}</p>
+    <h1>${escape(caption.title)}</h1>
+    <p class="sub">${escape(caption.text)}</p>
+    ${keys}
   </div>
   <img src="data:image/png;base64,${panelPng.toString("base64")}">`;
 }
@@ -183,8 +286,12 @@ class Cdp {
     return reply.result?.result?.value;
   }
 
-  async capture(): Promise<Buffer> {
-    const reply = await this.send("Page.captureScreenshot", { format: "png" });
+  /** The page as a PNG, or only the part `clip` gives (in CSS pixels). */
+  async capture(clip?: { x: number; y: number; width: number; height: number }): Promise<Buffer> {
+    const reply = await this.send("Page.captureScreenshot", {
+      format: "png",
+      ...(clip && { clip: { ...clip, scale: 1 } }),
+    });
     return Buffer.from(reply.result?.data ?? "", "base64");
   }
 
@@ -254,8 +361,20 @@ async function startEdge(edge: string): Promise<Browser> {
     { stdio: "ignore" },
   );
   const exited = new Promise((resolve) => edgeProcess.once("exit", resolve));
+  let base: string | undefined;
   const stop = async () => {
-    edgeProcess.kill();
+    // Killing the main process leaves Edge's helper processes running and the profile
+    // locked; asking Edge to close ends them all.
+    try {
+      if (!base) throw new Error("Edge never answered");
+      const { webSocketDebuggerUrl } = (await (await fetch(`${base}/json/version`)).json()) as {
+        webSocketDebuggerUrl: string;
+      };
+      const browser = await Cdp.open(webSocketDebuggerUrl);
+      void browser.send("Browser.close").catch(() => {});
+    } catch {
+      edgeProcess.kill();
+    }
     await Promise.race([exited, sleep(5000)]);
     rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 });
   };
@@ -266,7 +385,7 @@ async function startEdge(edge: string): Promise<Browser> {
         ? readFileSync(file, "utf8").split("\n")[0]?.trim() || undefined
         : undefined;
     });
-    const base = `http://127.0.0.1:${port}`;
+    base = `http://127.0.0.1:${port}`;
     const targets = async (): Promise<Target[]> =>
       (await fetch(`${base}/json/list`)).json() as Promise<Target[]>;
     const newTab = async (url: string): Promise<Target> =>
@@ -290,16 +409,51 @@ async function startEdge(edge: string): Promise<Browser> {
 
 // ---- making the shots ---------------------------------------------------------------
 
-async function makeShot(edge: string, shot: Shot): Promise<void> {
+/** Writes one store's copy of a shot. */
+function save(store: Store, file: string, png: Buffer): void {
+  const dir = join(shotsDir, store);
+  mkdirSync(dir, { recursive: true });
+  const out = join(dir, file);
+  writeFileSync(out, png);
+  console.log(`Wrote ${relative(root, out)}`);
+}
+
+/** Shows `html` in a new tab at `size` and returns the tab once fonts and images are in. */
+async function openHtml(
+  browser: Browser,
+  html: string,
+  size: { width: number; height: number },
+): Promise<{ page: Cdp; done(): void }> {
+  const file = join(tmpdir(), `kakozenchi-shot-${process.pid}-${Date.now()}.html`);
+  writeFileSync(file, html);
+  const page = await browser.open(pathToFileURL(file).href);
+  await page.resize(size.width, size.height);
+  await waitFor("the page to draw", async () =>
+    (await page.evaluate(
+      "document.fonts.ready.then(() => [...document.images].every((i) => i.complete))",
+    )) === true
+      ? true
+      : undefined,
+  );
+  return {
+    page,
+    done: () => {
+      page.close();
+      rmSync(file, { force: true });
+    },
+  };
+}
+
+/** Captures the real side panel after opening the shot's demo tabs. */
+async function capturePanel(browser: Browser, shot: LivePanel, file: string): Promise<Buffer> {
   // Demo pages: each just shows its own address.
   const server = createServer((request, response) => {
     response.setHeader("content-type", "text/html");
     response.end(`<title>${request.url}</title><p>${request.url}</p>`);
   }).listen(0, "127.0.0.1");
   await new Promise((resolve) => server.once("listening", resolve));
-  const site = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
-  const browser = await startEdge(edge);
   try {
+    const site = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
     const panelUrl = `chrome-extension://${browser.extensionId}/sidepanel/sidepanel.html`;
     const helper = await browser.open(panelUrl);
     await waitFor("an extension page", async () =>
@@ -310,34 +464,69 @@ async function makeShot(edge: string, shot: Shot): Promise<void> {
     // The panel opens last in that window, so it is the window's visible tab.
     const panel = await browser.open(panelUrl);
     await panel.resize(PANEL.width, PANEL.height, shot.theme);
-    await waitFor(`the panel to show what ${shot.file} needs`, async () =>
+    await waitFor(`the panel to show what ${file} needs`, async () =>
       (await panel.evaluate(shot.ready)) === true ? true : undefined,
     );
     await shot.pose(panel);
     await sleep(300); // the hover fill's transition, if any
-    const panelPng = await panel.capture();
+    const png = await panel.capture();
+    helper.close();
+    panel.close();
+    return png;
+  } finally {
+    server.close();
+  }
+}
 
-    const canvasFile = join(tmpdir(), `kakozenchi-canvas-${process.pid}.html`);
-    writeFileSync(canvasFile, canvasHtml(shot, panelPng));
-    try {
-      const canvas = await browser.open(pathToFileURL(canvasFile).href);
-      await canvas.resize(CANVAS.width, CANVAS.height);
-      await waitFor("the canvas to draw", async () =>
-        (await canvas.evaluate("document.fonts.ready.then(() => document.images[0].complete)")) ===
-        true
-          ? true
-          : undefined,
+/** Cuts the panel out of a hand-made shot: it sits where PANEL says, as on every canvas. */
+async function cutPanel(browser: Browser, savedIn: string): Promise<Buffer> {
+  const png = readFileSync(join(sourceDir, savedIn));
+  const { page, done } = await openHtml(browser, imageHtml(png), CANVAS);
+  try {
+    return await page.capture({
+      x: PANEL.left,
+      y: PANEL.top,
+      width: PANEL.width,
+      height: PANEL.height,
+    });
+  } finally {
+    done();
+  }
+}
+
+async function makeShot(edge: string, shot: Shot): Promise<void> {
+  const browser = await startEdge(edge);
+  try {
+    if (shot.kind === "page") {
+      const page = await browser.open(`chrome-extension://${browser.extensionId}/${shot.path}`);
+      await page.resize(CANVAS.width, CANVAS.height, shot.theme);
+      await waitFor(`${shot.path} to load`, async () =>
+        (await page.evaluate(shot.ready)) === true ? true : undefined,
       );
-      const out = join(outDir, shot.file);
-      writeFileSync(out, await canvas.capture());
-      console.log(`Wrote ${relative(root, out)}`);
-      for (const page of [helper, panel, canvas]) page.close();
-    } finally {
-      rmSync(canvasFile, { force: true });
+      await page.evaluate("document.activeElement?.blur()");
+      const png = await page.capture();
+      page.close();
+      for (const store of STORES) save(store, shot.file, png);
+      return;
+    }
+    const panelPng =
+      "savedIn" in shot.panel
+        ? await cutPanel(browser, shot.panel.savedIn)
+        : await capturePanel(browser, shot.panel, shot.file);
+    for (const store of STORES) {
+      const { page, done } = await openHtml(
+        browser,
+        canvasHtml(shot.caption[store], panelPng),
+        CANVAS,
+      );
+      try {
+        save(store, shot.file, await page.capture());
+      } finally {
+        done();
+      }
     }
   } finally {
     await browser.stop();
-    server.close();
   }
 }
 

@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Kakozenchi",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Search open tabs, recently closed tabs, downloads and favorites by keyword.",
   "minimum_chrome_version": "159",
   "icons": {
@@ -31,6 +31,14 @@
     "close-panel": {
       "suggested_key": { "default": "Ctrl+Shift+X" },
       "description": "Close the Kakozenchi side panel"
+    },
+    "last-tab": {
+      "suggested_key": {
+        "windows": "Ctrl+Shift+Insert",
+        "linux": "Ctrl+Shift+Insert",
+        "chromeos": "Ctrl+Shift+Insert"
+      },
+      "description": "Switch to the tab you used last in this window"
     }
   }
 }

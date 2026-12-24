@@ -12,8 +12,9 @@ to the manifest, the background script or anything that calls `chrome.*`.
 2. In `edge://extensions`, load `dist/` with **Load unpacked**, or click **Reload** on
    the Kakozenchi card if it's already loaded. Close and reopen the side panel after
    a reload.
-3. In `edge://extensions/shortcuts`, check that Kakozenchi's two commands are set:
-   open to `Ctrl+Shift+F`, close to `Ctrl+Shift+X`.
+3. In `edge://extensions/shortcuts`, check that Kakozenchi's three commands are set:
+   open to `Ctrl+Shift+F`, close to `Ctrl+Shift+X`, and switch to the tab used last
+   to `Ctrl+Shift+Insert`.
 4. Have some test data ready: a few open tabs in two windows, a recently closed tab,
    a closed window, a few favorites, a finished download, and a download whose file
    you deleted. For "Duplicate tabs", some pages open more than once.
@@ -90,7 +91,7 @@ to the manifest, the background script or anything that calls `chrome.*`.
 | 39 | Set the theme to the opposite of Edge's | The settings page and the panel both switch |
 | 40 | Add `Ctrl+N` to **Next result**, then try it in the panel | It moves the selection |
 | 41 | Try to add plain `J` to **Next result** | Refused, with a message saying why |
-| 42 | Look at the **Shortcuts to open and close Kakozenchi** section | It shows `Ctrl+Shift+F` to open (or refocus) and `Ctrl+Shift+X` to close, and says what to do if Edge leaves the cursor in the page |
+| 42 | Look at the **Shortcuts in Edge** section | It shows `Ctrl+Shift+F` to open (or refocus), `Ctrl+Shift+X` to close and `Ctrl+Shift+Insert` to switch to the tab used last, and says what to do if Edge leaves the cursor in the page |
 | 43 | Click **Change in Edge…** | Edge's shortcuts page opens (or the page says how to get there) |
 | 44 | Change either shortcut there, then come back to the settings tab | The new shortcut shows without reloading |
 | 45 | **Reset all settings**, then confirm | Everything is back to the defaults |
@@ -112,13 +113,37 @@ empty search (design §3.5, §5.4).
 | 53 | Turn off **Show duplicate-tab buttons**, then on again | The buttons disappear from the open panel, then come back |
 | 54 | Give **Close duplicate tabs in this window** a key in the settings; press it with duplicates, then with none | It closes them, then shows "No duplicate tabs"; with text in the search box it does nothing |
 
+### Switching to the tab used last
+
+New in version 1.2.0 (design §3.6, §6.1). The shortcut only looks in the window it
+is pressed in (revised 2026-12-23). Have two windows with a few tabs each. Checks
+marked **note** decide a "(to verify)" in the design: write the answer there.
+
+| # | Do this | Expected |
+|---|---|---|
+| 55 | **Fresh install:** load `dist/` in a new Edge profile and open `edge://extensions/shortcuts` | **Switch to the tab you used last in this window** is set to `Ctrl+Shift+Insert` (headless Edge 159 set the key, 2026-12-22, when the description still said "in any window") |
+| 56 | In a web page, then in Gmail or Outlook on the web while writing a message, press `Ctrl+Shift+Insert` with the extension turned off | Nothing happens: no paste, no menu (**note** anything that does) |
+| 57 | In one window, go from tab A to tab B, then press the key 5 times quickly | It swaps A, B, A, B, A, and never reaches a third tab |
+| 58 | In window 1 go from tab A to tab C. Then use tab B in window 2, click back into window 1 and press the key | It goes to A in window 1; window 2 stays where it is, though B was used more recently |
+| 59 | A window with only one tab, while other windows have several: press the key there | Nothing happens and the window doesn't change; the service worker's log has one "Kakozenchi:" line saying there's no other tab |
+| 60 | On tab A, go to tab C. Middle-click a link in C to open it in a background tab, don't look at it, press the key. Then: on A, middle-click a link, go to C, press the key | First: back to A (the background tab is skipped). Second: it goes to the background tab, the known weakness (design §3.6) |
+| 61 | Drag a tab from window 2 into window 1, look at it, switch to another tab of window 1, press the key | **Note:** it goes to the dragged tab |
+| 62 | Allow Kakozenchi in InPrivate, open an InPrivate window, and go between it and a normal window; press the key in each. Then disallow InPrivate and press it in the InPrivate window | Each press stays in its own window, so it never switches between an InPrivate tab and a normal one. **Note** whether the key does anything at all when InPrivate isn't allowed |
+| 63 | The previous tab is asleep, or in a collapsed tab group | It wakes and reloads; the group opens |
+| 64 | Press the key while the cursor is in the side panel, then in DevTools | It switches as from that window's current tab |
+| 65 | Use Edge's split screen with two tabs side by side, and press the key; then restart Edge and press it before changing tab | **Note** what happens in split screen, and whether after the restart it switches or does nothing (all reopened tabs skipped, design §3.6) |
+| 66 | **Update:** load the 1.1.x build unpacked, then put the new build in the same folder and click **Reload**; open `edge://extensions/shortcuts` | **Note** whether the key is set or "Not set" (design §6.1). This is only the closest test before release: confirm with the real store update |
+| 67 | Look at the settings page's **Shortcuts in Edge** section, then change the key in Edge and come back | It shows `Ctrl+Shift+Insert` ("Not set" if none), then the new key without reloading |
+
 ## Screenshots
 
 If the side panel's look changed in this release (colours, spacing, the duplicate-tab
-buttons), run `npm run screenshots`. It remakes store shot 4 from the new build; look
-at `store/screenshots/04-duplicate-tabs.png` before committing it. Shots 1 to 3 were
-made by hand: if they no longer match the panel, remake them as
-[store/listing.md](../store/listing.md) describes.
+buttons, the settings page), run `npm run screenshots`. It remakes the store shots in
+`store/screenshots/edge/` and `store/screenshots/chrome/` from the new build; look at
+them before committing. Shots 3 (settings) and 4 (duplicate tabs) come from the build
+itself. The panels of shots 1 and 2 are cut from hand-made shots in
+`store/screenshots/source/`: if the panel no longer looks like them, take those again
+by hand, as [store/listing-edge.md](../store/listing-edge.md#screenshots) describes.
 
 ## Recording results
 

@@ -26,6 +26,7 @@ async function mount(initial: Partial<Settings> = {}, extra: Partial<OptionsDeps
     globalShortcuts: vi.fn(async () => ({
       "focus-search": "Ctrl+Shift+F",
       "close-panel": "Ctrl+Shift+X",
+      "last-tab": "Ctrl+Shift+Insert",
       _execute_action: "",
     })),
     openShortcutsPage: vi.fn(async () => {}),
@@ -247,10 +248,11 @@ describe("key editor", () => {
 describe("global shortcuts", () => {
   const shown = (command: string) => $(`.opt-global[data-command="${command}"]`).textContent;
 
-  it("shows the current shortcuts to open and to close the panel", async () => {
+  it("shows the current shortcuts: open and close the panel, switch to the last tab", async () => {
     await mount();
     expect(shown("focus-search")).toBe("Ctrl+Shift+F");
     expect(shown("close-panel")).toBe("Ctrl+Shift+X");
+    expect(shown("last-tab")).toBe("Ctrl+Shift+Insert");
     expect($(".opt-global-unset").hidden).toBe(true);
   });
 

@@ -37,7 +37,7 @@ const ICONS: Icon[] = [
   { svg: "icon-toolbar", out: "public/icons/icon-32.png", size: 32, art: 32 },
   { svg: "icon-toolbar", out: "public/icons/icon-48.png", size: 48, art: 46 },
   { svg: "icon-toolbar", out: "public/icons/icon-128.png", size: 128, art: 112 },
-  // Store logos, uploaded by hand (store/listing.md).
+  // Store logos, uploaded by hand (store/listing-chrome.md, store/listing-edge.md).
   { svg: "icon-toolbar", out: "store/icons/store-chrome-128.png", size: 128, art: 100 },
   { svg: "icon-master", out: "store/icons/store-edge-300.png", size: 300, art: 300 },
 ];

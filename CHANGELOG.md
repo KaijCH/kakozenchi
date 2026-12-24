@@ -11,6 +11,40 @@ in both `package.json` and `public/manifest.json`.
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-23
+
+### Added
+
+- **Switch to the tab you used last.** `Ctrl+Shift+Insert`, anywhere in Edge and with
+  or without the side panel open, switches to the tab you had in front before the
+  current one in the same window. Press it again to go back. It never changes
+  window, so it never switches between InPrivate and normal tabs, and in a window
+  with only one tab it does nothing. Links opened in the background and not looked
+  at yet are skipped.
+  - Nothing is kept between presses: the window's tabs are read when you press the
+    key.
+  - Macs get no default key (they have no Insert key); choose one on Edge's
+    shortcuts page, where any of the three shortcuts can be changed.
+  - If you update from 1.1.x, Edge may not assign the new key: check
+    `edge://extensions/shortcuts`.
+- **A store listing for the Chrome Web Store** (`store/listing-chrome.md`), written
+  with Chrome's words (bookmarks, Incognito, `chrome://`), next to the Edge one, now
+  `store/listing-edge.md`.
+- **Store screenshots for each store**, in `store/screenshots/edge/` and
+  `store/screenshots/chrome/`, with captions in each browser's words.
+  `npm run screenshots` now makes all four shots for both stores.
+- The README says how to install Kakozenchi in Chrome, and which names differ there.
+
+### Changed
+
+- The settings page's shortcut section is now **Shortcuts in Edge**, and shows the new
+  shortcut too.
+- The privacy policy says that tabs are also read at the moment you press the new
+  shortcut.
+- The store listings describe every feature and setting, the new shortcut included.
+- `npm run screenshots` closes its headless Edge properly, leaving no Edge processes
+  running behind.
+
 ## [1.1.0] - 2026-12-22
 
 ### Added
@@ -322,7 +356,8 @@ The first version: a toolbar popup.
 - The keys inside the popup can't be changed yet (a settings page is planned).
 - The toolbar icon is Edge's default letter icon.
 
-[Unreleased]: https://github.com/KaijCH/kakozenchi/compare/v1.1.0...HEAD
+[Unreleased]: https://github.com/KaijCH/kakozenchi/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/KaijCH/kakozenchi/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/KaijCH/kakozenchi/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/KaijCH/kakozenchi/compare/v0.4.3...v1.0.0
 [0.4.3]: https://github.com/KaijCH/kakozenchi/compare/v0.4.2...v0.4.3

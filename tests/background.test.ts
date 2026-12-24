@@ -112,6 +112,13 @@ describe("service worker: Ctrl+Shift+F opens the panel, Ctrl+Shift+X closes it (
       runtime: {
         sendMessage: vi.fn<(message: unknown) => Promise<unknown>>(async () => undefined),
       },
+      tabs: {
+        query: vi.fn<(query: object) => Promise<object[]>>(async () => []),
+        update: vi.fn<(id: number, change: object) => Promise<object>>(async () => ({})),
+      },
+      windows: {
+        update: vi.fn<(id: number, change: object) => Promise<object>>(async () => ({})),
+      },
     };
     vi.stubGlobal("chrome", api);
     await import("../src/background/service-worker");
@@ -200,5 +207,120 @@ describe("service worker: Ctrl+Shift+F opens the panel, Ctrl+Shift+X closes it (
     expect(api.sidePanel.open).not.toHaveBeenCalled();
     expect(api.sidePanel.close).not.toHaveBeenCalled();
     expect(api.runtime.sendMessage).not.toHaveBeenCalled();
+    expect(api.tabs.query).not.toHaveBeenCalled();
+  });
+
+  describe("Ctrl+Shift+Insert switches to the tab used last in this window (§3.6)", () => {
+    const tab = (id: number, windowId: number, lastAccessed: number, incognito = false) => ({
+      id,
+      windowId,
+      lastAccessed,
+      incognito,
+      active: false,
+    });
+
+    /**
+     * Loads the service worker with these open tabs; `current` is the one Edge sends.
+     * Like Edge, a query with a `windowId` returns only that window's tabs.
+     */
+    async function withTabs(tabs: ReturnType<typeof tab>[]) {
+      const loaded = await load();
+      loaded.api.tabs.query.mockImplementation(
+        async (query: { active?: boolean; windowId?: number }) =>
+          tabs.filter(
+            (t) =>
+              (!query.active || t.active) &&
+              (query.windowId === undefined || t.windowId === query.windowId),
+          ),
+      );
+      return loaded;
+    }
+
+    it("switches to the latest other tab of the current window", async () => {
+      const current = { ...tab(3, 1, 300), active: true };
+      const { api, press } = await withTabs([tab(1, 1, 100), tab(2, 1, 200), current]);
+      press("last-tab", current);
+      await flush();
+      expect(api.tabs.query).toHaveBeenCalledWith({ windowId: 1, windowType: "normal" });
+      expect(api.tabs.update).toHaveBeenCalledWith(2, { active: true });
+      expect(api.windows.update).not.toHaveBeenCalled();
+      expect(api.sidePanel.open).not.toHaveBeenCalled();
+    });
+
+    it("stays in this window when another window's tab was used more recently", async () => {
+      const current = { ...tab(3, 1, 300), active: true };
+      const { api, press } = await withTabs([
+        tab(1, 1, 100),
+        { ...tab(2, 2, 200), active: true },
+        tab(4, 2, 250),
+        current,
+      ]);
+      press("last-tab", current);
+      await flush();
+      expect(api.tabs.update).toHaveBeenCalledWith(1, { active: true });
+      expect(api.windows.update).not.toHaveBeenCalled();
+    });
+
+    it("does nothing in a window with one tab, even when other windows have tabs", async () => {
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+      const current = { ...tab(3, 1, 300), active: true };
+      const { api, press } = await withTabs([current, { ...tab(2, 2, 200), active: true }]);
+      press("last-tab", current);
+      await flush();
+      expect(api.tabs.update).not.toHaveBeenCalled();
+      expect(api.windows.update).not.toHaveBeenCalled();
+      expect(warn).not.toHaveBeenCalled();
+    });
+
+    it("never switches between InPrivate and normal tabs", async () => {
+      const current = { ...tab(3, 1, 300), active: true };
+      const { api, press } = await withTabs([tab(1, 1, 100), tab(2, 2, 200, true), current]);
+      press("last-tab", current);
+      await flush();
+      expect(api.tabs.update).toHaveBeenCalledWith(1, { active: true });
+    });
+
+    it("finds the current tab itself when Edge doesn't send one", async () => {
+      const current = { ...tab(3, 1, 300), active: true };
+      const { api, press } = await withTabs([tab(1, 1, 100), current]);
+      press("last-tab", undefined);
+      await flush();
+      expect(api.tabs.query).toHaveBeenCalledWith({ active: true, lastFocusedWindow: true });
+      expect(api.tabs.update).toHaveBeenCalledWith(1, { active: true });
+    });
+
+    it("does nothing, without a warning, when there is no other tab", async () => {
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+      const current = { ...tab(3, 1, 300), active: true };
+      const { api, press } = await withTabs([current]);
+      press("last-tab", current);
+      press("last-tab", undefined);
+      await flush();
+      expect(api.tabs.update).not.toHaveBeenCalled();
+      expect(warn).not.toHaveBeenCalled();
+    });
+
+    it("does nothing when Edge sends no tab and no tab is active", async () => {
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+      const { api, press } = await withTabs([]);
+      press("last-tab", undefined);
+      await flush();
+      expect(api.tabs.query).toHaveBeenCalledTimes(1); // only the current-tab query
+      expect(api.tabs.update).not.toHaveBeenCalled();
+      expect(warn).not.toHaveBeenCalled();
+    });
+
+    it("warns when Edge refuses the switch", async () => {
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+      const current = { ...tab(3, 1, 300), active: true };
+      const { api, press } = await withTabs([tab(1, 1, 100), current]);
+      api.tabs.update.mockRejectedValueOnce(new Error("No tab with id: 1."));
+      press("last-tab", current);
+      await flush();
+      expect(warn).toHaveBeenCalledWith(
+        "Kakozenchi: couldn't switch to the tab used last",
+        expect.any(Error),
+      );
+    });
   });
 });

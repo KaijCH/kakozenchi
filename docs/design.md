@@ -23,6 +23,8 @@ the [README](../README.md); for what changed in each version, see the
   was deleted, clicking one does nothing. No file or folder is ever opened (§3.4).
 - Close duplicate tabs, in the current window or in all windows, with two buttons in
   the empty panel (§3.5, §5.4). Since version 1.1.0 (2026-12-22).
+- Switch back to the tab used last in the current window, with a shortcut that works
+  anywhere in Edge (§3.6). Since version 1.2.0 (2026-12-23).
 - Work entirely on the local machine: no network calls, no telemetry.
 - **Every keybinding can be changed at runtime** by the user: none are fixed in code
   (§6).
@@ -53,6 +55,7 @@ APIs. Everything this extension needs is a public, documented API. Edge calls th
 | List open tabs with titles, URLs and last-active time | `chrome.tabs.query({})` | `tabs` |
 | Switch to or close a tab | `chrome.tabs.update / remove`, `chrome.windows.update` | `tabs` |
 | Close duplicate tabs, several in one call (§3.5) | `chrome.tabs.query({ windowType: "normal" })`, `chrome.tabs.remove([…])` | `tabs` (no new permission) |
+| Switch to the tab used last in the current window, from a shortcut (§3.6; version 1.2.0) | `chrome.tabs.query({ windowId, windowType: "normal" })` in the service worker, `chrome.tabs.update` | `tabs` (no new permission) |
 | List recently closed tabs and windows | `chrome.sessions.getRecentlyClosed()` | `sessions` (plus `tabs` for titles and URLs) |
 | Reopen a closed tab | `chrome.sessions.restore(sessionId)` | `sessions` |
 | Open a tab next to the current one (`Ctrl+click`, §3.4) | `chrome.tabs.create({ index, active: false })` | none |
@@ -470,6 +473,157 @@ first version on purpose):
   find the closed tabs in Edge's recently closed list and restore them
   (`sessions.restore`), within that list's 25 entries.
 
+### 3.6 Switching to the tab used last
+
+> Designed and built 2026-12-22, released in version 1.2.0 (2026-12-23; §11, phase
+> 6). **Revised 2026-12-23:** narrowed from all windows to the current window
+> (see "Why only the current window" below), and the code changed to match the same
+> day.
+
+A global shortcut, `last-tab` (`Ctrl+Shift+Insert` by default, §6.1), switches to the
+tab the user had in front before the current one, **in the same window**. Pressed again, it
+goes back, so two presses swap between the same two tabs, like one `Alt+Tab` in
+Windows. It goes back **one step only**: pressing it a third time doesn't reach the
+tab before those two.
+
+Edge has nothing like it: `Ctrl+Tab` moves to the next tab in the tab strip, not to
+the one used last, and extensions can't take `Ctrl+Tab` over.
+
+#### How the tab is chosen
+
+When the shortcut is pressed, the service worker:
+
+1. **Takes the current tab** from Edge, which sends it with the shortcut. If Edge
+   doesn't (for example while DevTools has the focus), it asks for the active tab of
+   the last focused window (`tabs.query({ active: true, lastFocusedWindow: true })`).
+   With none, it does nothing.
+2. **Reads the tabs of the current tab's window once**:
+   `tabs.query({ windowId: current.windowId, windowType: "normal" })`. Other windows
+   aren't read. Popup windows, installed apps and DevTools give no tabs, so the
+   shortcut does nothing there.
+3. **Keeps the candidates:** every tab of that window except the current one. The
+   picker also drops any tab from another window and any tab on the other side of
+   InPrivate, so these rules don't rest only on what was read (see the rules below).
+   It **skips tabs never looked at** (decided 2026-12-22): a background tab whose time
+   is later than that of the tab in front of the window. Such a tab can't have been
+   active since it was opened, because the tab in front would then have come to the
+   front after it, with a later time. This catches the common case of links opened
+   in the background from the current tab (see "Known weaknesses").
+4. **Picks the latest:** the candidate with the highest `lastAccessed`, in two passes
+   (one to find when the window's front tab came to the front) with no sorting. On a
+   tie (tabs restored together can share a time) the highest tab id wins, as in §3.5.
+   A tab without a `lastAccessed` comes last, and is never skipped.
+5. **Switches:** `tabs.update(id, { active: true })`. The window stays the same, so no
+   window is focused, restored or moved. With no candidate (the window has only one
+   tab), it does nothing and writes one line to the service worker's log; it doesn't
+   look in other windows instead.
+
+| Rule | Decision |
+|---|---|
+| Scope | **The current window only** (2026-12-23; all normal windows before that). Search still covers every window (§3.1) |
+| One tab in the window | **Nothing happens** (2026-12-23). No fall back to other windows: a key that sometimes changes window is harder to predict |
+| Choosing the scope in the settings | **Not offered** (2026-12-23). It can be added later if people ask for it |
+| InPrivate | **Never crossed** (2026-12-22). A window is either InPrivate or not, so with one window this can't come up; the picker still checks it, so a mistake elsewhere can't bring an InPrivate tab on screen unexpectedly (for example while sharing the screen) |
+| Non-web pages | Count like any tab: New Tab, `edge://` pages and Kakozenchi's own settings page are tabs the user used |
+| Sleeping tabs | Switched to like any tab; Edge wakes and reloads it |
+| Side panel | No change: no button and no in-panel action. The shortcut works with the panel closed |
+
+#### Why only the current window
+
+Decided 2026-12-23, replacing the all-windows scope decided the day before:
+
+- **Fewer wrong guesses.** Edge records only when a tab became active **in its
+  window**, not when a window got the focus (see below). Across windows that left a
+  known wrong case (clicking between windows without changing tabs). Within one
+  window there is no such gap.
+- **Less to go wrong.** No window has to be brought to the front, so minimized
+  windows, other Windows virtual desktops and other screens no longer matter.
+- **Less to read.** One window's tabs instead of every tab.
+- **Simple to explain:** like `Alt+Tab`, but for the tabs of this window. Going back
+  to another window is what Windows' own `Alt+Tab` does.
+- **Given up:** jumping back to a tab in another window. If the tab used last is in
+  another window, the shortcut goes to the latest tab of this window instead.
+
+Nothing had been released with the all-windows scope, so no user loses anything: the
+command id `last-tab` and its key stay the same, and only the description Edge shows
+on its shortcuts page changes.
+
+#### Nothing is kept between presses
+
+Decided 2026-12-22: the extension keeps **no history of its own**. It doesn't listen
+to tab or window events and stores nothing; everything it needs is read when the key
+is pressed, and dropped once the tab is switched. The cost is one read of the current
+window's tabs per press, and finding the latest tab is two passes over them: the
+picker takes well under a millisecond even with thousands of tabs. (How long Edge
+takes to hand over a very large window hasn't been measured.) The first press after a while may
+take a little longer, because Edge has to wake the service worker.
+
+`lastAccessed` is the only clue Edge gives: a tab's `index` is its place in the tab
+strip, and its `id` follows the order tabs were opened in. Going back more than one
+step would need a history of our own, so it isn't planned.
+
+#### What `lastAccessed` does in Edge
+
+`lastAccessed` is documented as "the last time the tab became active in its window".
+Checked in headless Edge 159 on 2026-12-22 (tabs made with `chrome.tabs`):
+
+- A tab opened **in the background** gets the time it was opened, later than the tab
+  in front.
+- A background tab's time **doesn't change** when it loads another page or reloads.
+- It changes **every time a tab becomes active**, also when the user comes back to it.
+- **Focusing a window** (`windows.update(…, { focused: true })`) didn't change the
+  time of the tab in front of it. Headless Edge has no real window focus, so this
+  wasn't settled. It mattered while the shortcut looked in every window, and is one
+  reason it no longer does.
+
+#### Known weaknesses
+
+Left as it is rather than fixed with a history of our own:
+
+- **Tabs opened in the background before moving on.** Links opened in the background
+  from the current tab are skipped (step 3). Not caught: on tab A the user opens a
+  link in the background (B), then goes to a third tab C and presses the key. B is
+  older than C, so it isn't skipped, and it is newer than A, so the shortcut goes to
+  B, a tab never looked at, instead of A. Edge's `lastAccessed` can't tell B from a
+  tab that was looked at.
+
+Also to verify: that a tab dragged in from another window and looked at counts as
+used in this window; what happens in Edge's split screen, where two tabs show side
+by side in one window; that Edge doesn't send the shortcut from an InPrivate window
+when the extension isn't allowed there; what the skip rule does right after Edge
+restarts and reopens its tabs (if they all get a time later than the tab in front,
+they are all skipped until the user changes tab once). The checks are listed in
+[manual-testing.md](manual-testing.md) under "Switching to the tab used last".
+
+#### Code
+
+- `pickLastTab(tabs, current)` in `core/lastTab.ts` (no `chrome.*`, §4) returns the
+  tab to switch to, or none, so every rule above is unit tested with made-up tabs
+  (`tests/lastTab.test.ts`). It takes Edge's tab objects as they come.
+- `background/service-worker.ts` has a third branch for `last-tab`
+  (`switchToLastTab`), tested in `tests/background.test.ts`. It calls `tabs.query`
+  itself rather than using the panel's reader in `sources/tabs.ts`, so the service
+  worker shares no code with the panel and stays one small file (about 2 KB). The
+  rule that nothing is awaited before `sidePanel.open()` (§5.3) concerns only
+  `focus-search` and stays as it is. Switching to a tab in the same window is one
+  call (`tabs.update`), so the service worker makes it itself rather than importing
+  the panel's `ui/actions.ts`; it never calls `windows.update`. A
+  failure (for example the tab closed in that moment) is logged as a warning and not
+  retried.
+- **The manifest** gives the key per platform (`windows`, `linux`, `chromeos`) with no
+  `default`, which is how Mac gets no key. Edge 159 accepts this and sets
+  `Ctrl+Shift+Insert` on a new install (checked in headless Edge on Windows,
+  2026-12-22). The command's description, shown on Edge's shortcuts page, is "Switch
+  to the tab you used last in this window".
+- **The settings page** describes it as switching to the tab used last in this
+  window ("Options page" in §5).
+- **Privacy:** this is the first time anything reads tabs outside the open panel.
+  The privacy policy said tabs were read "only while its side panel is open"; it now
+  also names the moment the key is pressed, when the tabs of the current window are
+  read. The store's `tabs` justification
+  gains this use (`store/listing-edge.md`, `store/listing-chrome.md`). No new permission, so no new warning at
+  install or update.
+
 ---
 
 ## 4. Architecture
@@ -490,6 +644,8 @@ background/service-worker.ts
                                reopened as a new, empty panel
               Ctrl+Shift+X ──▶ sidePanel.close() (or "close-panel" message ──▶ panel closes itself)
               toolbar icon ──▶ opens the panel too (setPanelBehavior)
+              Ctrl+Shift+Insert ──▶ tabs.query (this window) + tabs.update: switch to
+                               the tab used last in this window (§3.6, version 1.2.0)
 ```
 
 - **`core/`**: plain TypeScript with no `chrome.*` calls: matching, sorting,
@@ -504,7 +660,9 @@ background/service-worker.ts
 - **`ui/`**: the search UI, mounted in the side panel. It knows nothing about where
   it is mounted, so the surface only supplies the layout.
 - **`background/`**: the service worker. It handles the global shortcuts: one opens
-  the side panel, the other closes it (§5.3).
+  the side panel, the other closes it (§5.3). From version 1.2.0 a third
+  switches to the tab used last in the current window (§3.6); it reads that window's
+  tabs when pressed and keeps nothing.
 
 ### 4.1 Data model
 
@@ -1080,7 +1238,9 @@ options** in `edge://extensions`. The panel has no settings button of its own (r
   results before "Show more"), **Appearance** (theme, time format, **Show
   duplicate-tab buttons**, §5.4), **Keys in the
   side panel** (the key editor, §6.2), **Shortcuts to open and close Kakozenchi** (§6.1) and
-  **Reset all settings** (asks first).
+  **Reset all settings** (asks first). From version 1.2.0 the shortcuts
+  section also shows the `last-tab` shortcut (§3.6), and its title becomes
+  **Shortcuts in Edge**, since it no longer only opens and closes the panel.
 - Every change is saved at once; a short "Saved" message confirms it. There is no
   Save button.
 - Phase 3 added `ui.onRefocus` (what the shortcut did to the old query in an open
@@ -1104,10 +1264,12 @@ These are declared under `commands` in `manifest.json`:
 |---|---|---|
 | `focus-search` | `Ctrl+Shift+F` | **Open the side panel with an empty search, wherever the cursor is**, with the cursor in the search box. If the panel is already open, close and reopen it: it comes back new and empty, with the cursor in the search box (§5.3) |
 | `close-panel` | `Ctrl+Shift+X` | **Close the side panel**, wherever the cursor is. Does nothing if it isn't open (§5.3) |
+| `last-tab` (version 1.2.0) | `Ctrl+Shift+Insert`; none on Mac | **Switch to the tab used last in this window** (§3.6) |
 | `_execute_action` | none (user can assign) | The same as clicking the toolbar icon: opens the panel |
 
-`focus-search` and `close-panel` are the only shortcuts with a default key. Each acts
-on the side panel of the window where it is pressed (§5.3). (In versions 0.1 and 0.2
+`focus-search` and `close-panel` are the only shortcuts with a default key until
+`last-tab` arrives. Each of the two acts on the side panel of the window where it is
+pressed (§5.3), and `last-tab` acts on that window's tabs. (In versions 0.1 and 0.2
 `focus-search` opened the popup with `chrome.action.openPopup()`.) The id
 `focus-search` stays as it is: Edge stores the user's key under the id, so renaming
 it would silently drop a key the user chose. `Ctrl+Shift+X` did nothing in Edge or
@@ -1117,6 +1279,36 @@ Edge gives a command its default key only if no other extension already has that
 key. (To verify: whether someone updating from version 0.3.6 or earlier gets
 `Ctrl+Shift+X` for the new `close-panel` command, or has to set it in Edge's
 shortcuts page.)
+
+**The `last-tab` key** (decided 2026-12-22). An extension's shortcut reaches Edge
+before the web page, so a key the shortcut takes stops working in every page. So the
+default must be one that neither Edge nor common web apps use. Considered and
+dropped:
+
+| Key | Why not |
+|---|---|
+| `Ctrl+I` | Italic in almost every web editor (Gmail, Outlook and Word on the web, Google Docs) |
+| `Ctrl+Shift+Y` | Edge's Collections; "Define word" in Google Docs |
+| `Ctrl+Shift+B` | Shows or hides Edge's favorites bar |
+| `Ctrl+Shift+Q` | Quits Chrome; if the key ever weren't ours, a press could close every window |
+| `Ctrl+Shift+L` | Edge's "paste and go"; filters in Excel, align left in Google Docs |
+| `Ctrl+Shift+/`, `Ctrl+Shift+'` | Not allowed: an extension shortcut can only use letters, digits, Comma, Period, Home, End, Page Up, Page Down, Space, Insert, Delete, the arrows and media keys |
+| `Alt+Q` | Free as far as known, and easy to press; not chosen |
+
+The uses above come from Edge's and those apps' published shortcut lists, not from
+checking each one in Edge.
+
+`Ctrl+Shift+Insert` was chosen: no clash is known in Edge or common web apps. Its
+costs, accepted: many laptops have Insert only behind `Fn`, it's a two-hand reach,
+and `Shift+Insert` without `Ctrl` pastes in Windows. Macs have no Insert key, so the
+manifest gives Mac no default. Anyone can choose another key on Edge's shortcuts page
+(below). It is the third of the 4 commands that may have a default key, so one is
+left.
+
+Edge gives `Ctrl+Shift+Insert` to the extension on a new install (checked in headless
+Edge 159 on Windows, 2026-12-22). (To verify: that Edge and common web apps do
+nothing else with the key; and, as for `close-panel` above, whether someone updating
+from 1.1.x gets it, or has to set it on Edge's shortcuts page.)
 
 `_execute_action` is the browser's built-in "click the toolbar icon" command.
 Chromium handles it itself and doesn't notify the extension. Kakozenchi keeps its own
@@ -1279,13 +1471,14 @@ kakozenchi/
 │   ├── THIRD_PARTY_NOTICES.md ✓  MIT notice for the Fluent icons
 │   └── icons/              ✓  toolbar and extension icons (16, 32, 48, 128 px), made by `npm run icons`
 ├── store/                  ✓  for the store listing, not shipped
-│   ├── listing.md          ✓  what to enter in Partner Center
+│   ├── listing-edge.md     ✓  what to enter in Partner Center (Microsoft Edge Add-ons)
+│   ├── listing-chrome.md   ✓  what to enter in the Chrome Web Store dashboard
 │   ├── icons/              ✓  icon sources, the only icon files to edit: icon-toolbar.svg (almost edge to edge: every icon in public/icons and the Chrome store logo) and icon-master.svg (with a margin: the Edge store logo). The store logos are made by `npm run icons` too
 │   ├── promo/              ✓  promotional tiles (small, 440 × 280)
-│   └── screenshots/        ✓  store screenshots, 1280 × 800
-├── scripts/                ✓  package.ts (`npm run package`: the store zip), icons.ts (`npm run icons`: every icon PNG from the SVGs in store/icons/; recipes in its ICONS list. CI runs `npm run icons -- --check`, which fails if a PNG doesn't match its SVG, comparing pixels so that compression differences between Node versions don't count), screenshots.ts (`npm run screenshots`: builds, then remakes store screenshot 4 in headless Edge with demo tabs; not run by CI, since text renders differently from machine to machine)
+│   └── screenshots/        ✓  store screenshots, 1280 × 800: edge/ and chrome/ (captions in each browser's words, made by `npm run screenshots`), source/ (hand-made shots the panels of shots 1 and 2 are cut from)
+├── scripts/                ✓  package.ts (`npm run package`: the store zip), icons.ts (`npm run icons`: every icon PNG from the SVGs in store/icons/; recipes in its ICONS list. CI runs `npm run icons -- --check`, which fails if a PNG doesn't match its SVG, comparing pixels so that compression differences between Node versions don't count), screenshots.ts (`npm run screenshots`: builds, then remakes the four store screenshots for each store, in store/screenshots/edge/ and chrome/, in headless Edge with demo tabs; not run by CI, since text renders differently from machine to machine)
 ├── src/
-│   ├── core/               ✓  pure logic: types, normalize, match, search, time, keymap, duplicates (§3.5)
+│   ├── core/               ✓  pure logic: types, normalize, match, search, time, keymap, duplicates (§3.5), lastTab (§3.6)
 │   ├── sources/            ✓  tabs, closedTabs, downloads, favorites, index (loadAll)
 │   ├── settings/           ✓  schema, defaults, store (load, save, sanitize, watch)
 │   ├── ui/                 ✓  SearchView, ResultList, DuplicateButtons, actions, icons, theme.ts, theme.css, search.css
@@ -1324,9 +1517,10 @@ Edge, and debugging. Before a release, run the [manual test checklist](manual-te
 | **2: Settings** (done: version 0.2.0) | Options page, settings store, keybinding editor and recorder, global shortcut info and link, match-mode and source settings |
 | **3: Side panel only** (done: version 0.3.0) | `sidepanel.html` using the shared `ui/`, replacing the popup (removed). The toolbar icon and `Alt+Shift+F` open the panel; `Alt+Shift+F` also clears the old query and puts the cursor in the search box (`ui.onRefocus`). `Escape` never closes the panel. Live updates as tabs, closed tabs, downloads and favorites change. The `ui.close` action and the popup-or-panel choice are removed |
 | **4a: Open source** (done; the repository goes public when the owner is ready) | MIT licence (decided 2026-12-05), privacy policy, contributing and security guides, CI on GitHub Actions, `npm run package` for the store zip |
-| **4b: Store launch** (in progress) | Extension icon (16, 32, 48, 128 px, and a 300 × 300 store logo; done: version 0.4.0), store description, category and search terms, screenshots, permission justifications (written in [store/listing.md](../store/listing.md)), then submission to Microsoft Edge Add-ons through Partner Center (free; review takes up to 7 business days) |
+| **4b: Store launch** (in progress) | Extension icon (16, 32, 48, 128 px, and a 300 × 300 store logo; done: version 0.4.0), store description, category and search terms, screenshots, permission justifications (written in [store/listing-edge.md](../store/listing-edge.md); the Chrome Web Store's in [store/listing-chrome.md](../store/listing-chrome.md), split on 2026-12-23), then submission to Microsoft Edge Add-ons through Partner Center (free; review takes up to 7 business days) |
 | **5: Duplicate tabs** (done: version 1.1.0) | Close duplicate tabs in the current window or in all windows (§3.5), with two buttons in the empty panel (§5.4). A new feature, so it is released as version 1.1.0 |
-| **5.1: Duplicate tabs, next patch** (planned) | What §3.5 leaves for the next patch: web apps whose address is a fragment such as Gmail's `#inbox/…`, tabs with unsaved work, video calls during a silence, and an Undo. Released as version 1.1.1 |
+| **5.1: Duplicate tabs, next patch** (planned) | What §3.5 leaves for the next patch: web apps whose address is a fragment such as Gmail's `#inbox/…`, tabs with unsaved work, video calls during a silence, and an Undo. Released as the next patch after 1.2.0 |
+| **6: Switch to the tab used last** (done: version 1.2.0) | A global shortcut, `last-tab` (`Ctrl+Shift+Insert`), that switches to the tab used before the current one in the same window, keeping nothing between presses (§3.6; narrowed from all windows on 2026-12-23). The settings page shows it; the privacy policy and store listing say the service worker now reads tabs. A new feature, so it was released as version 1.2.0 (2026-12-23), before the duplicate-tab patch of phase 5.1 |
 
 A phase 4c with an address-bar keyword and an accent color setting was planned and
 dropped on 2026-12-20.
@@ -1433,6 +1627,20 @@ they will also show up while building and testing phase 1.
   included; other non-web pages are not. Two key actions with no default key. No
   Undo in 1.1.0. Gmail-style fragments, unsaved work, silent calls and an Undo are
   left for the next patch (§11, phase 5.1).
+- **Switch to the tab used last** (designed and built 2026-12-22; §3.6, §6.1): a
+  global shortcut, `last-tab`, `Ctrl+Shift+Insert` by default (none on Mac), that
+  switches to the tab with the latest `lastAccessed` other than the current one, in
+  the current window only, never between InPrivate and normal tabs, skipping
+  background tabs newer than the tab in front of the window (never looked at). One
+  step back only; a second press swaps back. With one tab in the window it does
+  nothing. No history is kept and no events are listened to: the window's tabs are
+  read when the key is pressed. One known weakness is accepted (a background tab
+  opened before moving on to another tab). The side panel doesn't change. Released in
+  version 1.2.0 (2026-12-23), before the duplicate-tab patch.
+  - **Scope narrowed** (2026-12-23): from all windows to the current window, with no
+    fall back to other windows and no setting to choose (§3.6, "Why only the current
+    window"). It removes the weakness of switching windows without switching tabs,
+    and the need to bring another window to the front.
 
 ### Open
 

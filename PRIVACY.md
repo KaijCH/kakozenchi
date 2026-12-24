@@ -1,6 +1,6 @@
 # Privacy policy
 
-Last updated: 2026-12-05.
+Last updated: 2026-12-23.
 
 Kakozenchi is a Microsoft Edge extension that searches your open tabs, recently
 closed tabs, downloads and favorites. This policy explains what it reads and what
@@ -13,19 +13,23 @@ network requests, has no server, no account, no analytics and no ads.
 
 ## What it reads, and why
 
-Kakozenchi reads the following from Edge, only while its side panel is open, and only
-to show the matching results there and to find duplicate open tabs:
+Kakozenchi reads the following from Edge only while its side panel is open, or at the
+moment you press its shortcut for the tab you used last. It reads them only to show
+the matching results in the panel, to find duplicate open tabs, and to find the tab
+you used last:
 
 | Data | Used for |
 |---|---|
-| Open tabs: titles, addresses, when each was last active, and whether each is pinned, playing sound or asleep | Finding them, switching to them, closing them when you click `×`, and finding and closing duplicate tabs when you click a button that closes them |
+| Open tabs: titles, addresses, when each was last active, and whether each is pinned, playing sound or asleep | Finding them, switching to them, closing them when you click `×`, finding and closing duplicate tabs when you click a button that closes them, and switching to the tab you used last when you press its shortcut |
 | Recently closed tabs: titles, addresses, when they were closed | Finding and reopening them |
 | Download history: file names, paths, source addresses, times, file icons | Finding and showing them. Kakozenchi never opens a downloaded file or its folder |
 | Favorites: titles, addresses, when they were added or last opened | Finding and opening them, and removing one when you click its trash-can button. Kakozenchi never adds or edits your favorites |
 | Site icons, from Edge's own icon cache | Showing a site's icon next to its result, without contacting the site |
 
 This data is read when needed and kept only in the side panel's memory. It isn't
-written anywhere, and it's gone when the panel closes.
+written anywhere, and it's gone when the panel closes. For the tab you used last,
+the extension's background script reads the open tabs of the window you're in when
+you press the shortcut, switches to one of them, and keeps nothing afterwards.
 
 ## What it stores
 
