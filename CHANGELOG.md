@@ -11,8 +11,15 @@ in both `package.json` and `public/manifest.json`.
 
 ## [Unreleased]
 
+## [1.2.1] - 2026-12-24
+
 ### Changed
 
+- **Closed tabs are greyed out**, like downloads whose file was deleted, so the open
+  tabs and favorites in a list stand out from what is gone. They still reopen on a
+  click or `Enter`, as before.
+- Greyed-out rows (closed tabs, deleted and failed downloads) fade their content but
+  not the hover and selection fill, so the selected row stays easy to see.
 - The `store/` folder has one folder per store, `edge/` and `chrome/`, each with its
   listing (`listing.md`), logo and screenshots, and `shared/` for what both use: the
   icon drawings, the promo tile and the hand-made screenshot sources.
@@ -365,7 +372,8 @@ The first version: a toolbar popup.
 - The keys inside the popup can't be changed yet (a settings page is planned).
 - The toolbar icon is Edge's default letter icon.
 
-[Unreleased]: https://github.com/KaijCH/kakozenchi/compare/v1.2.0...HEAD
+[Unreleased]: https://github.com/KaijCH/kakozenchi/compare/v1.2.1...HEAD
+[1.2.1]: https://github.com/KaijCH/kakozenchi/compare/v1.2.0...v1.2.1
 [1.2.0]: https://github.com/KaijCH/kakozenchi/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/KaijCH/kakozenchi/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/KaijCH/kakozenchi/compare/v0.4.3...v1.0.0

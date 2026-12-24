@@ -265,7 +265,7 @@ describe("SearchView", () => {
       ]);
       type(input, "abc");
       expect(rows().some((r) => r.classList.contains("is-actionable"))).toBe(false);
-      const dimmed = rows().filter((r) => r.classList.contains("is-missing"));
+      const dimmed = rows().filter((r) => r.classList.contains("is-dimmed"));
       expect(dimmed.map((r) => r.querySelector(".kz-title")?.textContent)).toEqual([
         "abc-gone.zip",
         "abc-failed.zip",
@@ -279,6 +279,19 @@ describe("SearchView", () => {
       expect("open" in api.downloads).toBe(false);
       expect("show" in api.downloads).toBe(false);
     });
+  });
+
+  it("greys out closed tabs too (docs/design.md §3.3), which stay clickable; open tabs and favorites don't", async () => {
+    const { input } = await mount([
+      tab("abc tab"),
+      favorite("abc favorite"),
+      closedTab("abc closed", { sessionId: "s1" }),
+    ]);
+    type(input, "abc");
+    const closed = rows().find((r) => r.textContent?.includes("abc closed"));
+    expect(closed?.classList.contains("is-dimmed")).toBe(true);
+    expect(closed?.classList.contains("is-actionable")).toBe(true);
+    expect(rows().filter((r) => r.classList.contains("is-dimmed"))).toHaveLength(1);
   });
 
   it("Escape clears the query, and does nothing when it is empty (never closes)", async () => {

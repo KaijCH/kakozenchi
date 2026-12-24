@@ -83,6 +83,12 @@ function tooltip(item: SearchItem, options: RenderOptions): string {
   return lines.join("\n");
 }
 
+/** Things that are no longer there: a closed tab, a deleted or failed download. */
+function isDimmed(item: SearchItem): boolean {
+  if (item.kind === "closedTab") return true;
+  return item.kind === "download" && (!item.exists || item.state === "interrupted");
+}
+
 export function rowId(index: number): string {
   return `kz-row-${index}`;
 }
@@ -104,10 +110,8 @@ export function renderRow(
   row.setAttribute("aria-selected", String(selected));
   if (selected) row.classList.add("is-selected");
   if (isActionable(item)) row.classList.add("is-actionable");
-  // Missing files and failed downloads are greyed out alike (docs/design.md §3.3).
-  if (item.kind === "download" && (!item.exists || item.state === "interrupted")) {
-    row.classList.add("is-missing");
-  }
+  // Closed tabs, missing files and failed downloads are greyed out alike (docs/design.md §3.3).
+  if (isDimmed(item)) row.classList.add("is-dimmed");
   row.title = tooltip(item, options);
 
   const type = document.createElement("span");

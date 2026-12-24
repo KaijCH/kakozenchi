@@ -199,10 +199,17 @@ Steps:
   `core/search.ts`, and it is unit tested.
 - History: until 2026-12-06 the four sources were mixed in one list, ranked only by
   exact match and then time, so an old favorite could sit between two open tabs.
-- Downloads whose file is missing (`exists: false`) and downloads that failed
-  (`state: "interrupted"`, decided 2026-12-07) are shown greyed out, the same way.
-  The setting `showMissingDownloads: "hide"` removes missing files from the results;
-  failed downloads stay.
+- **Greyed out: things that are no longer there.** Recently closed tabs (decided
+  2026-12-24), downloads whose file is missing (`exists: false`) and downloads that
+  failed (`state: "interrupted"`, decided 2026-12-07) are all shown greyed out, the
+  same way, so open tabs and favorites stand out from what is gone. Greyed out means
+  "no longer there", not "can't be used": a closed tab still reopens on a click or
+  `Enter` (§3.4), and its row looks clickable as before. The row's cells are faded
+  (half opacity), not the row itself, so the hover and selection fills keep their
+  strength and the selected row stays easy to see. The setting
+  `showMissingDownloads: "hide"` removes missing files from the results; failed
+  downloads and closed tabs stay. Until version 1.2.1 closed tabs were drawn like
+  open tabs, and the whole row was faded, fills included.
 - The matched text is highlighted.
 - At most `maxResults` results are shown (default 100), with a "show more" option.
 
@@ -775,7 +782,7 @@ button.
   │        5 min ago                                                       │
   │  ⤓  ▤  abc123-backup.zip                                               │
   │        Downloading 45%                                                 │
-  │  ↺  ◉  abc.123 build #42 – CI pipeline                                 │
+  │  ↺  ◉  abc.123 build #42 – CI pipeline                                 │  ← greyed out: tab closed
   │        Yesterday 18:20                                                 │
   └────────────────────────────────────────────────────────────────────────┘
 ```
@@ -1594,8 +1601,8 @@ they will also show up while building and testing phase 1.
   make one term (§3.2).
 - **Fields:** titles and download file names by default; URLs and full paths can be
   added in settings (§3.1).
-- **Missing files and failed downloads:** shown greyed out; missing files can be
-  hidden in settings (§3.3).
+- **Closed tabs, missing files and failed downloads:** shown greyed out; missing
+  files can be hidden in settings (§3.3). Closed tabs since 2026-12-24.
 - **Downloads are display-only:** whether the file exists or was deleted, clicking a
   download or pressing `Enter` does nothing: no file and no folder is opened. The
   `downloads.open` permission is not requested (§3.4).

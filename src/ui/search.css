@@ -91,7 +91,12 @@
   background: var(--kz-fill-selected); /* A soft fill, never a line. */
 }
 
-.kz-row.is-missing {
+/*
+ * Greyed out (docs/design.md §3.3): closed tabs, deleted and failed downloads. The cells
+ * fade, not the row, so the hover and selection fills keep their full strength: at half
+ * opacity the light theme's selection grey would barely show on a closed tab.
+ */
+.kz-row.is-dimmed > * {
   opacity: 0.5;
 }
 

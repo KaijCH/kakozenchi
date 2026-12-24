@@ -11,8 +11,8 @@ nothing is sent anywhere.
 It is made for Microsoft Edge, and also installs in Google Chrome, where favorites
 are called bookmarks (see [In Chrome](#in-chrome)).
 
-**Status:** version 1.2.0, which adds `Ctrl+Shift+Insert` to go back to the tab used
-last. Version 1.0.0 was the first for the Microsoft Edge Add-ons store (not listed
+**Status:** version 1.2.1, which greys out closed tabs in the results. Version 1.2.0
+added `Ctrl+Shift+Insert` to go back to the tab used last. Version 1.0.0 was the first for the Microsoft Edge Add-ons store (not listed
 there yet). See the [changelog](CHANGELOG.md) for what each version added.
 
 ## The name
@@ -32,7 +32,8 @@ open, closed, downloaded or saved in Edge is one search away.
   `abc123`, `abc.123` and `ABC_123`. Several words must all match; quotes keep words
   together.
 - **Grouped by source:** open tabs, then downloads, favorites and closed tabs. Within
-  each, exact matches come first, then newest first.
+  each, exact matches come first, then newest first. Closed tabs and deleted
+  downloads are greyed out, so what is still open stands out.
 - **Stays open, stays current.** The side panel keeps your search while you work, and
   the list updates as tabs open and close, downloads finish or favorites change.
 - **Keyboard first.** `Ctrl+Shift+F` opens the panel with an empty search box from
