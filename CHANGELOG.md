@@ -11,6 +11,15 @@ in both `package.json` and `public/manifest.json`.
 
 ## [Unreleased]
 
+### Changed
+
+- The `store/` folder has one folder per store, `edge/` and `chrome/`, each with its
+  listing (`listing.md`), logo and screenshots, and `shared/` for what both use: the
+  icon drawings, the promo tile and the hand-made screenshot sources.
+- The README and the design document describe a known problem: `Ctrl+Shift+F` on an
+  open side panel doesn't give a new panel with the cursor in the search box in
+  Chrome, and not always in Edge. They say what to press instead until it's fixed.
+
 ## [1.2.0] - 2026-12-23
 
 ### Added

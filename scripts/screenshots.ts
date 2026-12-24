@@ -1,5 +1,5 @@
-// Makes the store screenshots, one set per store: store/screenshots/edge/ and
-// store/screenshots/chrome/ (store/listing-edge.md and store/listing-chrome.md,
+// Makes the store screenshots, one set per store: store/edge/screenshots/ and
+// store/chrome/screenshots/ (store/edge/listing.md and store/chrome/listing.md,
 // "Screenshots"). The sets differ only in their captions, which use each browser's
 // words; the panel is the same page in both browsers. Run it with `npm run screenshots`,
 // which builds first, then look at the PNGs and commit them. Run it before a release
@@ -10,7 +10,7 @@
 // profile, and for each shot:
 // - a live panel: opens demo pages from a local server (never your own tabs) and
 //   captures the real side panel page (shot 4);
-// - a saved panel: cuts the panel out of a hand-made shot in store/screenshots/source/,
+// - a saved panel: cuts the panel out of a hand-made shot in store/shared/screenshot-sources/,
 //   made with real demo data (shots 1 and 2, version 0.4.2);
 // - a page: captures an extension page as it is (shot 3, the settings page).
 // Panels are placed on a 1280 × 800 canvas with a caption on the left. That Edge and its
@@ -27,10 +27,10 @@ import { pathToFileURL } from "node:url";
 
 const root = join(import.meta.dirname, "..");
 const dist = join(root, "dist");
-const shotsDir = join(root, "store/screenshots");
-const sourceDir = join(shotsDir, "source");
+const storeDir = join(root, "store");
+const sourceDir = join(storeDir, "shared/screenshot-sources");
 
-/** One set of screenshots per store, in store/screenshots/<store>/. */
+/** One set of screenshots per store, in store/<store>/screenshots/. */
 const STORES = ["edge", "chrome"] as const;
 type Store = (typeof STORES)[number];
 
@@ -66,7 +66,7 @@ type Shot =
       file: string;
       kind: "canvas";
       caption: Record<Store, Caption>;
-      /** A live panel, or a hand-made shot in store/screenshots/source/ to cut it from. */
+      /** A live panel, or a hand-made shot in store/shared/screenshot-sources/ to cut it from. */
       panel: LivePanel | { savedIn: string };
     }
   | {
@@ -411,7 +411,7 @@ async function startEdge(edge: string): Promise<Browser> {
 
 /** Writes one store's copy of a shot. */
 function save(store: Store, file: string, png: Buffer): void {
-  const dir = join(shotsDir, store);
+  const dir = join(storeDir, store, "screenshots");
   mkdirSync(dir, { recursive: true });
   const out = join(dir, file);
   writeFileSync(out, png);

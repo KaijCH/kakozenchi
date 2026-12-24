@@ -27,7 +27,7 @@ to the manifest, the background script or anything that calls `chrome.*`.
 |---|---|---|
 | 1 | Panel closed: click into a web page and press `Ctrl+Shift+F`, then type | The side panel opens with an empty search box, and the typing goes into it (Edge 159.0.8154.59: every time). Note the Edge version and how many of about 10 presses work (design §5.3). `Ctrl+F6` then `Tab` should reach the box |
 | 2 | Panel closed: click the toolbar icon | The side panel opens |
-| 3 | Panel open with some text in the search: click into a web page, press `Ctrl+Shift+F` and type; then press `Ctrl+Shift+X`, then `Ctrl+Shift+F` | The first `Ctrl+Shift+F` briefly closes and reopens the panel (design §5.3): it comes back empty, with the cursor in the search box, so the typing goes there. The panel must end up open, not closed. `Ctrl+Shift+X` closes the panel; `Ctrl+Shift+F` then opens it with an empty search. `Ctrl+Shift+X` with the panel closed does nothing. Note how visible the flicker and the page's jump are. If a press doesn't work, open the **service worker** link on the extension's card in `edge://extensions` and copy the lines starting with "Kakozenchi:" |
+| 3 | Panel open with some text in the search: click into a web page, press `Ctrl+Shift+F` and type; then press `Ctrl+Shift+X`, then `Ctrl+Shift+F` | The first `Ctrl+Shift+F` briefly closes and reopens the panel (design §5.3): it comes back empty, with the cursor in the search box, so the typing goes there. The panel must end up open, not closed. `Ctrl+Shift+X` closes the panel; `Ctrl+Shift+F` then opens it with an empty search. `Ctrl+Shift+X` with the panel closed does nothing. Note how visible the flicker and the page's jump are. If a press doesn't work, open the **service worker** link on the extension's card in `edge://extensions` and copy the lines starting with "Kakozenchi:". **Known problem** (design §5.3, 2026-12-23): in Chrome the first `Ctrl+Shift+F` keeps the old search and the box loses the cursor, and in Edge the cursor sometimes doesn't arrive or the panel is slow to come back. Note what happens, but it isn't a new failure |
 | 4 | Open the panel before typing | Hint text: "Type to search …" |
 | 5 | Open the panel, leave Edge alone for 2 minutes (the extension's background script goes to sleep), then press `Ctrl+Shift+X` | The panel closes, as in #3 |
 | 6 | Type something, click into the page, then click into the search box | The text is kept |
@@ -139,11 +139,11 @@ marked **note** decide a "(to verify)" in the design: write the answer there.
 
 If the side panel's look changed in this release (colours, spacing, the duplicate-tab
 buttons, the settings page), run `npm run screenshots`. It remakes the store shots in
-`store/screenshots/edge/` and `store/screenshots/chrome/` from the new build; look at
+`store/edge/screenshots/` and `store/chrome/screenshots/` from the new build; look at
 them before committing. Shots 3 (settings) and 4 (duplicate tabs) come from the build
 itself. The panels of shots 1 and 2 are cut from hand-made shots in
-`store/screenshots/source/`: if the panel no longer looks like them, take those again
-by hand, as [store/listing-edge.md](../store/listing-edge.md#screenshots) describes.
+`store/shared/screenshot-sources/`: if the panel no longer looks like them, take those again
+by hand, as [store/edge/listing.md](../store/edge/listing.md#screenshots) describes.
 
 ## Recording results
 

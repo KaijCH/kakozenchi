@@ -3,7 +3,7 @@
 Everything to enter in the
 [Chrome Web Store developer dashboard](https://chrome.google.com/webstore/devconsole)
 when submitting Kakozenchi, tab by tab. Text in code blocks is ready to paste as is.
-The Microsoft Edge Add-ons store has its own file, [listing-edge.md](listing-edge.md).
+The Microsoft Edge Add-ons store has its own file, [edge/listing.md](../edge/listing.md).
 
 The text here uses Chrome's words: **bookmarks** (Edge says favorites), **Incognito**
 (Edge says InPrivate), `chrome://` pages, and syncing with a **Google Account**.
@@ -16,7 +16,7 @@ pages don't give a limit or a list, this file says so: check it in the dashboard
 itself before each submission.
 
 **Keep this file in step with the extension**, together with
-[listing-edge.md](listing-edge.md) and [PRIVACY.md](../PRIVACY.md): the description
+[edge/listing.md](../edge/listing.md) and [PRIVACY.md](../../PRIVACY.md): the description
 must cover what the extension does, and the privacy answers must match it.
 
 ---
@@ -31,10 +31,10 @@ Edge, and Chrome users would see it.
 | 1 | Register a Chrome Web Store developer account: accept the developer agreement and pay the one-time registration fee (the amount is shown when registering). The account's email **can't be changed later**, so use one you check often | To do |
 | 2 | Make the GitHub repository public, so the privacy policy and homepage links below work | To do |
 | 3 | **The extension's own wording.** Chrome users see Edge's terms in places: the settings page says **Shortcuts in Edge**, **Same as Edge** (theme) and **Change in Edge…**; the panel, the settings page, the toolbar tooltip and the manifest's `description` (shown as the store summary, see below) say **favorites**. Either make that text follow the browser it runs in, or accept it and keep the line in the description that explains it | To decide |
-| 4 | **The privacy policy** ([PRIVACY.md](../PRIVACY.md)) calls Kakozenchi "a Microsoft Edge extension" and speaks of Edge throughout. Google's reviewers check the policy against the extension, so make it name both browsers first | To do |
+| 4 | **The privacy policy** ([PRIVACY.md](../../PRIVACY.md)) calls Kakozenchi "a Microsoft Edge extension" and speaks of Edge throughout. Google's reviewers check the policy against the extension, so make it name both browsers first | To do |
 | 5 | **Chrome's version.** The manifest asks for version 159 or newer (`minimum_chrome_version`). Check that Chrome's stable release has reached it; until then Chrome users can't install Kakozenchi | To check |
-| 6 | **Run it in Chrome.** Run the [manual test checklist](../docs/manual-testing.md) in Chrome on the packaged build. It was written in Edge, so note any difference, especially: that Chrome gives the three shortcuts their keys and nothing else in Chrome uses them; what `lastAccessed` does in Chrome (the shortcut for the tab used last relies on it, design §3.6); closing duplicate tabs; the theme | To do |
-| 7 | Screenshots with Chrome's words in their captions (see [Screenshots](#screenshots)) | Done: 4 shots in `store/screenshots/chrome/` |
+| 6 | **Run it in Chrome.** Run the [manual test checklist](../../docs/manual-testing.md) in Chrome on the packaged build. It was written in Edge, so note any difference, especially: that Chrome gives the three shortcuts their keys and nothing else in Chrome uses them; what `lastAccessed` does in Chrome (the shortcut for the tab used last relies on it, design §3.6); closing duplicate tabs; the theme. Found so far (2026-12-23): `Ctrl+Shift+F` on an open panel doesn't give a new panel with the cursor in the search box; what to do about it is open (design §5.3, §12) | In progress |
+| 7 | Screenshots with Chrome's words in their captions (see [Screenshots](#screenshots)) | Done: 4 shots in `store/chrome/screenshots/` |
 | 8 | `npm run package`, then upload `release/kakozenchi-<version>.zip` | To do |
 
 ---
@@ -133,27 +133,27 @@ Google requires only the store icon and at least one screenshot.
 
 | Asset | Size | File |
 |---|---|---|
-| Store icon | 128 × 128 px PNG. Google suggests 96 × 96 px of artwork with 16 px of transparent space on each side | [`icons/store-chrome-128.png`](icons/store-chrome-128.png) (made by `npm run icons`; its artwork is 100 px wide) |
+| Store icon | 128 × 128 px PNG. Google suggests 96 × 96 px of artwork with 16 px of transparent space on each side | [`icon-128.png`](icon-128.png) (made by `npm run icons`; its artwork is 100 px wide) |
 | Screenshots | 1280 × 800 px (or 640 × 400), square corners, no padding; at least 1, at most **5** | See below |
-| Small promo tile | 440 × 280 px, PNG or JPEG; optional, but items without one are shown after those with one | [`promo/store-promo-small-440x280.png`](promo/store-promo-small-440x280.png). It says "favorites" (step 3) |
+| Small promo tile | 440 × 280 px, PNG or JPEG; optional, but items without one are shown after those with one | [`../shared/promo-small-440x280.png`](../shared/promo-small-440x280.png). It says "favorites" (step 3) |
 | Marquee promo tile | 1400 × 560 px; optional, needed only to be featured | Left out |
 | Promo video | A YouTube link; optional | None |
 
 ### Screenshots
 
-Upload the files in [`screenshots/chrome/`](screenshots/chrome/), at most 5. Their
+Upload the files in [`screenshots/`](screenshots/), at most 5. Their
 captions use Chrome's words; the Edge set is in
-[`screenshots/edge/`](screenshots/edge/) ([listing-edge.md](listing-edge.md#screenshots)).
+[`../edge/screenshots/`](../edge/screenshots/) ([edge/listing.md](../edge/listing.md#screenshots)).
 
 | # | File | Shows |
 |---|---|---|
-| 1 | [`01-search-everything.png`](screenshots/chrome/01-search-everything.png) | `report` typed: open tabs, downloads, bookmarks and closed tabs in one list; caption "…downloads and bookmarks, side by side in Chrome's side panel" |
-| 2 | [`02-forgiving-matching.png`](screenshots/chrome/02-forgiving-matching.png) | `inv-2026` finding a download and two bookmarks, in the dark theme; caption "…Light, dark or Chrome's own theme" |
-| 3 | [`03-settings.png`](screenshots/chrome/03-settings.png) | The settings page: sources and matching. It shows the word "Favorites" (step 3) |
-| 4 | [`04-duplicate-tabs.png`](screenshots/chrome/04-duplicate-tabs.png) | The two duplicate-tab buttons; caption "Duplicate tabs, closed in one click". The panel's own text says "favorites" (step 3) |
+| 1 | [`01-search-everything.png`](screenshots/01-search-everything.png) | `report` typed: open tabs, downloads, bookmarks and closed tabs in one list; caption "…downloads and bookmarks, side by side in Chrome's side panel" |
+| 2 | [`02-forgiving-matching.png`](screenshots/02-forgiving-matching.png) | `inv-2026` finding a download and two bookmarks, in the dark theme; caption "…Light, dark or Chrome's own theme" |
+| 3 | [`03-settings.png`](screenshots/03-settings.png) | The settings page: sources and matching. It shows the word "Favorites" (step 3) |
+| 4 | [`04-duplicate-tabs.png`](screenshots/04-duplicate-tabs.png) | The two duplicate-tab buttons; caption "Duplicate tabs, closed in one click". The panel's own text says "favorites" (step 3) |
 
 `npm run screenshots` makes both sets in headless Edge (how, in
-[listing-edge.md](listing-edge.md#screenshots)). The panel is the same page in
+[edge/listing.md](../edge/listing.md#screenshots)). The panel is the same page in
 Chrome, so only the captions differ. The extension's own text in the panels and the
 settings page is as the extension shows it, Edge's words included (step 3).
 
@@ -245,7 +245,7 @@ read the dashboard's own wording:
   only handled on the device, "Web history" fits. Record the choice here.
 - **Certifications:** tick all of them. Kakozenchi sells, transfers and shares no
   data, and uses it only for its single purpose. This matches
-  [PRIVACY.md](../PRIVACY.md).
+  [PRIVACY.md](../../PRIVACY.md).
 
 ### Privacy policy URL
 

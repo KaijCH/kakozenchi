@@ -72,8 +72,9 @@ Requires **Google Chrome 159 or newer** (`chrome://settings/help`). Install it t
 way at `chrome://extensions`: turn on **Developer mode**, click **Load unpacked** and
 choose the `dist` folder. Kakozenchi is developed and tested in Edge. It uses only
 extension features Chrome has too, but it hasn't been through the
-[manual checks](docs/manual-testing.md) in Chrome yet. Where this README uses Edge's
-names, Chrome's are:
+[manual checks](docs/manual-testing.md) in Chrome yet. One difference is known:
+`Ctrl+Shift+F` on an open panel doesn't give a new, empty panel (see [Use](#use)).
+Where this README uses Edge's names, Chrome's are:
 
 | In Edge, and in this README | In Chrome |
 |---|---|
@@ -96,14 +97,23 @@ opens with an empty search box, and the cursor in it. Start typing.
 If the panel is already open, `Ctrl+Shift+F` gives you a new, empty panel with the
 cursor in the search box. To do that, Kakozenchi briefly closes and reopens the panel,
 because Edge only moves the cursor into a panel when it opens it: the panel flickers,
-and the page beside it may jump. Press `Ctrl+Shift+X` to close the panel; Edge's close button
+and the page beside it may jump.
+
+**Known problem:** this doesn't work in Chrome, where the old search stays and the
+search box loses the cursor, and it doesn't always work in Edge either (see the
+[design](docs/design.md), §5.3). Until it's fixed, press `Ctrl+Shift+X` and then
+`Ctrl+Shift+F` for a new panel, or move the cursor into the open panel as described
+below.
+
+Press `Ctrl+Shift+X` to close the panel; Edge's close button
 on the panel works too. `Esc` never closes it: it clears the search. While the panel
 is open, your search stays as it is when you switch tabs or open a result.
 
 **If the cursor stays in the web page:** Kakozenchi asks Edge to put it in the search
 box, and Edge does when opening the panel. If it ever stays in the page, click into
 the box, or press `Ctrl+F6` (Edge's key to move between the page and the side panel)
-and then `Tab`. Inside the panel, `/` always brings the cursor back to the search box.
+and then `Tab`. In Chrome, press `F6` until the cursor reaches the search box. Inside
+the panel, `/` always brings the cursor back to the search box.
 
 | Result | `Enter` or click |
 |---|---|
@@ -192,10 +202,10 @@ npm run typecheck
 npm run lint
 npm run format     # format every file (npm run format:check only reports)
 npm run package    # build, then zip dist/ into release/kakozenchi-<version>.zip
-npm run icons      # remake every icon PNG from the SVGs in store/icons/ (after editing one)
+npm run icons      # remake every icon PNG from the SVGs in store/shared/icons/ (after editing one)
                    # (npm run icons -- --check only reports; CI runs it)
-npm run screenshots # build, then remake the store screenshots in store/screenshots/edge/
-                    # and store/screenshots/chrome/ (needs Microsoft Edge; run it when the
+npm run screenshots # build, then remake the store screenshots in store/edge/screenshots/
+                    # and store/chrome/screenshots/ (needs Microsoft Edge; run it when the
                     # side panel's look changes)
 ```
 
@@ -233,7 +243,8 @@ src/
   settings/    settings types, defaults, saving and loading
 public/        copied into dist/ as is (manifest.json, notices)
 scripts/       release helpers (package.ts builds the store zip, icons.ts makes the icons)
-store/         store listing text, icon sources and logos, promo tiles, screenshots (not shipped)
+store/         not shipped: edge/ and chrome/ (each store's listing, logo and screenshots),
+               shared/ (icon drawings, promo tile, hand-made screenshot sources)
 tests/         Vitest tests
 docs/          design and testing documents
 ```
@@ -244,8 +255,8 @@ docs/          design and testing documents
   architecture, roadmap.
 - [Manual testing](docs/manual-testing.md): what to check in Edge before a release.
 - Store listings: what to enter when submitting, for the
-  [Microsoft Edge Add-ons store](store/listing-edge.md) (Partner Center) and the
-  [Chrome Web Store](store/listing-chrome.md).
+  [Microsoft Edge Add-ons store](store/edge/listing.md) (Partner Center) and the
+  [Chrome Web Store](store/chrome/listing.md).
 - [Changelog](CHANGELOG.md): what changed in each version.
 - [Contributing](CONTRIBUTING.md): how to report a bug or send a change.
 - [Security](SECURITY.md): how to report a vulnerability privately.

@@ -621,7 +621,7 @@ they are all skipped until the user changes tab once). The checks are listed in
   The privacy policy said tabs were read "only while its side panel is open"; it now
   also names the moment the key is pressed, when the tabs of the current window are
   read. The store's `tabs` justification
-  gains this use (`store/listing-edge.md`, `store/listing-chrome.md`). No new permission, so no new warning at
+  gains this use (`store/edge/listing.md`, `store/chrome/listing.md`). No new permission, so no new warning at
   install or update.
 
 ---
@@ -934,7 +934,9 @@ shape.
   - **Already open:** the same key closes and reopens the panel, which comes back new
     and empty, with the cursor in the search box (decided 2026-12-12; verified in
     Edge 159.0.8154.59 the same day). Like versions 0.3.0 to 0.3.6 it clears the search and puts the cursor in
-    the box. See "Refocusing by reopening" below for why, and what it costs.
+    the box. See "Refocusing by reopening" below for why, and what it costs. **Not
+    solved:** this doesn't work in Chrome, and not always in Edge (found
+    2026-12-23; see "Refocusing an open panel: not solved" below).
   - **Close:** `close-panel` (`Ctrl+Shift+X` by default) closes the panel. With no
     panel open in that window it does nothing. (Verified in Edge 159.0.8154.59 on
     2026-12-12.)
@@ -979,6 +981,36 @@ shape.
   - **Verified in Edge 159.0.8154.59** (2026-12-12): Edge carries out the `close()`
     and `open()` in that order, the panel ends up open, and the cursor is in the
     search box after every press, also when it was in a web page.
+- **Refocusing an open panel: not solved** (found 2026-12-23, in Chrome
+  159.0.8154.108 while checking Kakozenchi in Chrome; what to do is open, §12).
+  - **In Chrome**, opening a closed panel works as in Edge: after `Ctrl+Shift+F` or a
+    click on the toolbar icon, typing goes into the search box. On an open panel,
+    `Ctrl+Shift+F` doesn't give a new panel: the old search stays, and the search box
+    loses the cursor, also when it had it. The cause: the `open()` sent right after
+    `close()` cancels the close while its animation is still running, so the same
+    page stays (its DevTools window stayed connected). A close left to finish does
+    end the page.
+  - **In Edge**, on the same day, the reopened panel sometimes didn't get the cursor,
+    or came back only after a noticeable delay (the Edge version wasn't noted).
+  - **Tried in Chrome** (2026-12-23, a temporary diagnostic build, never committed).
+    None worked:
+    - **Waiting for the close to finish, then opening** (after 400 ms, and after
+      0 ms): Chrome refused the `open()` ("may only be called in response to a user
+      gesture"), so the panel stayed closed. Chrome's `close()` also reports success
+      when no panel is open (Edge's fails), so with this way the key couldn't open a
+      closed panel either.
+    - **Closing and opening at once, then asking the panel** to clear its search and
+      take the cursor (a message from the service worker): the cursor didn't move.
+    - **Only opening** (which leaves an open panel as it is), then the same message:
+      the same.
+    - **Opening the panel from a new address** (`sidePanel.setOptions` with another
+      `path`, then `open()`), to force a new page: the cursor didn't move.
+  - **What works meanwhile:** `Ctrl+Shift+X`, then `Ctrl+Shift+F` once the panel has
+    finished closing, gives a new panel with the cursor in the search box. In Chrome,
+    pressing `F6` a few times moves the cursor into the open panel's search box; in
+    Edge, `Ctrl+F6` then `Tab`.
+  - **The code is unchanged:** `Ctrl+Shift+F` still closes and reopens the panel, as
+    decided on 2026-12-12.
 - **How closing works.** Nothing about the panel is stored in the service worker; on
   `close-panel`:
   1. It calls `chrome.sidePanel.close({ windowId })` (Chromium 141+) at once.
@@ -1470,13 +1502,11 @@ kakozenchi/
 │   ├── manifest.json       ✓
 │   ├── THIRD_PARTY_NOTICES.md ✓  MIT notice for the Fluent icons
 │   └── icons/              ✓  toolbar and extension icons (16, 32, 48, 128 px), made by `npm run icons`
-├── store/                  ✓  for the store listing, not shipped
-│   ├── listing-edge.md     ✓  what to enter in Partner Center (Microsoft Edge Add-ons)
-│   ├── listing-chrome.md   ✓  what to enter in the Chrome Web Store dashboard
-│   ├── icons/              ✓  icon sources, the only icon files to edit: icon-toolbar.svg (almost edge to edge: every icon in public/icons and the Chrome store logo) and icon-master.svg (with a margin: the Edge store logo). The store logos are made by `npm run icons` too
-│   ├── promo/              ✓  promotional tiles (small, 440 × 280)
-│   └── screenshots/        ✓  store screenshots, 1280 × 800: edge/ and chrome/ (captions in each browser's words, made by `npm run screenshots`), source/ (hand-made shots the panels of shots 1 and 2 are cut from)
-├── scripts/                ✓  package.ts (`npm run package`: the store zip), icons.ts (`npm run icons`: every icon PNG from the SVGs in store/icons/; recipes in its ICONS list. CI runs `npm run icons -- --check`, which fails if a PNG doesn't match its SVG, comparing pixels so that compression differences between Node versions don't count), screenshots.ts (`npm run screenshots`: builds, then remakes the four store screenshots for each store, in store/screenshots/edge/ and chrome/, in headless Edge with demo tabs; not run by CI, since text renders differently from machine to machine)
+├── store/                  ✓  for the store listings, not shipped; one folder per store, and what both use
+│   ├── edge/               ✓  Microsoft Edge Add-ons: listing.md (what to enter in Partner Center), logo-300.png, screenshots/ (captions in Edge's words)
+│   ├── chrome/             ✓  Chrome Web Store: listing.md (what to enter in the developer dashboard), icon-128.png, screenshots/ (captions in Chrome's words)
+│   └── shared/             ✓  used by both: icons/ (icon sources, the only icon files to edit: icon-toolbar.svg, almost edge to edge, for every icon in public/icons and the Chrome store icon; icon-master.svg, with a margin, for the Edge store logo. Every PNG is made by `npm run icons`), promo-small-440x280.png (the small promotional tile), screenshot-sources/ (hand-made shots the panels of screenshots 1 and 2 are cut from). Screenshots are made by `npm run screenshots`
+├── scripts/                ✓  package.ts (`npm run package`: the store zip), icons.ts (`npm run icons`: every icon PNG from the SVGs in store/shared/icons/; recipes in its ICONS list. CI runs `npm run icons -- --check`, which fails if a PNG doesn't match its SVG, comparing pixels so that compression differences between Node versions don't count), screenshots.ts (`npm run screenshots`: builds, then remakes the four store screenshots for each store, in store/edge/screenshots/ and store/chrome/screenshots/, in headless Edge with demo tabs; not run by CI, since text renders differently from machine to machine)
 ├── src/
 │   ├── core/               ✓  pure logic: types, normalize, match, search, time, keymap, duplicates (§3.5), lastTab (§3.6)
 │   ├── sources/            ✓  tabs, closedTabs, downloads, favorites, index (loadAll)
@@ -1517,10 +1547,11 @@ Edge, and debugging. Before a release, run the [manual test checklist](manual-te
 | **2: Settings** (done: version 0.2.0) | Options page, settings store, keybinding editor and recorder, global shortcut info and link, match-mode and source settings |
 | **3: Side panel only** (done: version 0.3.0) | `sidepanel.html` using the shared `ui/`, replacing the popup (removed). The toolbar icon and `Alt+Shift+F` open the panel; `Alt+Shift+F` also clears the old query and puts the cursor in the search box (`ui.onRefocus`). `Escape` never closes the panel. Live updates as tabs, closed tabs, downloads and favorites change. The `ui.close` action and the popup-or-panel choice are removed |
 | **4a: Open source** (done; the repository goes public when the owner is ready) | MIT licence (decided 2026-12-05), privacy policy, contributing and security guides, CI on GitHub Actions, `npm run package` for the store zip |
-| **4b: Store launch** (in progress) | Extension icon (16, 32, 48, 128 px, and a 300 × 300 store logo; done: version 0.4.0), store description, category and search terms, screenshots, permission justifications (written in [store/listing-edge.md](../store/listing-edge.md); the Chrome Web Store's in [store/listing-chrome.md](../store/listing-chrome.md), split on 2026-12-23), then submission to Microsoft Edge Add-ons through Partner Center (free; review takes up to 7 business days) |
+| **4b: Store launch** (in progress) | Extension icon (16, 32, 48, 128 px, and a 300 × 300 store logo; done: version 0.4.0), store description, category and search terms, screenshots, permission justifications (written in [store/edge/listing.md](../store/edge/listing.md); the Chrome Web Store's in [store/chrome/listing.md](../store/chrome/listing.md), split on 2026-12-23), then submission to Microsoft Edge Add-ons through Partner Center (free; review takes up to 7 business days) |
 | **5: Duplicate tabs** (done: version 1.1.0) | Close duplicate tabs in the current window or in all windows (§3.5), with two buttons in the empty panel (§5.4). A new feature, so it is released as version 1.1.0 |
 | **5.1: Duplicate tabs, next patch** (planned) | What §3.5 leaves for the next patch: web apps whose address is a fragment such as Gmail's `#inbox/…`, tabs with unsaved work, video calls during a silence, and an Undo. Released as the next patch after 1.2.0 |
 | **6: Switch to the tab used last** (done: version 1.2.0) | A global shortcut, `last-tab` (`Ctrl+Shift+Insert`), that switches to the tab used before the current one in the same window, keeping nothing between presses (§3.6; narrowed from all windows on 2026-12-23). The settings page shows it; the privacy policy and store listing say the service worker now reads tabs. A new feature, so it was released as version 1.2.0 (2026-12-23), before the duplicate-tab patch of phase 5.1 |
+| **7: Refocusing an open panel** (to decide) | What `Ctrl+Shift+F` does when the panel is already open: closing and reopening it fails in Chrome and isn't reliable in Edge (§5.3, found 2026-12-23). Choose one of the ways in §12 "Open", then build it, and update the README, the manual tests and the store listings. Should be settled before the Chrome Web Store submission |
 
 A phase 4c with an address-bar keyword and an accent color setting was planned and
 dropped on 2026-12-20.
@@ -1645,5 +1676,19 @@ they will also show up while building and testing phase 1.
 ### Open
 
 - **Duplicate tabs** (§3.5): tracking parameters (`?utm_…`) make URLs different for
-  now; revisit after use. Nothing else is open before building.
+  now; revisit after use.
+- **What `Ctrl+Shift+F` does to an open panel** (§5.3, "Refocusing an open panel:
+  not solved", found 2026-12-23). Closing and reopening fails in Chrome and isn't
+  reliable in Edge, and every other way tried left the cursor out of the panel.
+  The choices:
+  1. **Leave an open panel as it is:** no reopening, so no flicker, and the search is
+     kept. For a new panel, `Ctrl+Shift+X` then `Ctrl+Shift+F`; to reach the open
+     panel, `F6` in Chrome or `Ctrl+F6` then `Tab` in Edge. The simplest, and less
+     code than now.
+  2. **A toggle:** `Ctrl+Shift+F` closes an open panel, and the next press opens a new
+     one with the cursor. It goes against the decision that the open key never closes
+     the panel (2026-12-12), and a second press during the close animation runs into
+     the same problem in Chrome.
+  3. **Keep reopening in Edge only,** and do choice 1 in Chrome. It needs the code to
+     tell the browsers apart, and Edge is no longer reliable either.
 - Ideas for later: filter by type by typing `tab:`, `dl:` or `fav:` before the query.

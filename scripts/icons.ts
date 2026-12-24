@@ -1,5 +1,6 @@
-// Makes every icon PNG from the two SVG sources in store/icons/ (docs/design.md §9):
-// the extension's own icons in public/icons/ and the store logos in store/icons/.
+// Makes every icon PNG from the two SVG sources in store/shared/icons/ (docs/design.md
+// §9): the extension's own icons in public/icons/ and the store logos in store/edge/ and
+// store/chrome/.
 // Run it with `npm run icons` after changing an SVG, then commit the SVG and the PNGs.
 // `npm run icons -- --check` (run by CI) changes nothing: it fails if a PNG doesn't
 // match its SVG, for example when an SVG was edited and the PNGs weren't remade.
@@ -21,7 +22,7 @@ const check = process.argv.includes("--check");
 const TOLERANCE = 2;
 
 interface Icon {
-  /** The SVG in store/icons/: "icon-toolbar" (almost edge to edge) or "icon-master" (with a margin). */
+  /** The SVG in store/shared/icons/: "icon-toolbar" (almost edge to edge) or "icon-master" (with a margin). */
   svg: "icon-toolbar" | "icon-master";
   /** Where the PNG goes, from the project root. */
   out: string;
@@ -37,9 +38,9 @@ const ICONS: Icon[] = [
   { svg: "icon-toolbar", out: "public/icons/icon-32.png", size: 32, art: 32 },
   { svg: "icon-toolbar", out: "public/icons/icon-48.png", size: 48, art: 46 },
   { svg: "icon-toolbar", out: "public/icons/icon-128.png", size: 128, art: 112 },
-  // Store logos, uploaded by hand (store/listing-chrome.md, store/listing-edge.md).
-  { svg: "icon-toolbar", out: "store/icons/store-chrome-128.png", size: 128, art: 100 },
-  { svg: "icon-master", out: "store/icons/store-edge-300.png", size: 300, art: 300 },
+  // Store logos, uploaded by hand (store/chrome/listing.md, store/edge/listing.md).
+  { svg: "icon-toolbar", out: "store/chrome/icon-128.png", size: 128, art: 100 },
+  { svg: "icon-master", out: "store/edge/logo-300.png", size: 300, art: 300 },
 ];
 
 /** Draws at least this many pixels wide before averaging down. */
@@ -48,7 +49,7 @@ const DRAW_AT_LEAST = 1024;
 const stale: string[] = [];
 
 for (const icon of ICONS) {
-  const svg = readFileSync(join(root, "store/icons", `${icon.svg}.svg`), "utf8");
+  const svg = readFileSync(join(root, "store/shared/icons", `${icon.svg}.svg`), "utf8");
   const scale = Math.ceil(DRAW_AT_LEAST / icon.art);
   const big = new Resvg(svg, { fitTo: { mode: "width", value: icon.art * scale } }).render();
   if (big.width !== icon.art * scale || big.height !== icon.art * scale) {
@@ -78,7 +79,7 @@ for (const icon of ICONS) {
 if (check) {
   if (stale.length > 0) {
     console.error(
-      `These icons don't match their SVG in store/icons/:\n  ${stale.join("\n  ")}\n` +
+      `These icons don't match their SVG in store/shared/icons/:\n  ${stale.join("\n  ")}\n` +
         "Run `npm run icons` and commit the PNGs together with the SVG.",
     );
     process.exit(1);

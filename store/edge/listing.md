@@ -3,7 +3,7 @@
 Everything to enter in [Partner Center](https://partner.microsoft.com/dashboard/microsoftedge/overview)
 when submitting Kakozenchi, page by page, in the order Partner Center asks for it.
 Text in code blocks is ready to paste as is. The Chrome Web Store has its own file,
-[listing-chrome.md](listing-chrome.md): its fields differ, and its text uses Chrome's
+[chrome/listing.md](../chrome/listing.md): its fields differ, and its text uses Chrome's
 words (bookmarks, Incognito, `chrome://`).
 
 Field names and limits are from Microsoft's
@@ -14,8 +14,8 @@ submission: Partner Center changes from time to time.
 **Keep this file in step with the extension.** The store requires the description to
 cover the full functionality and the privacy answers to match what the extension
 does. When a feature, a permission or the data handled changes, update this file and
-[listing-chrome.md](listing-chrome.md) in the same change, as for
-[PRIVACY.md](../PRIVACY.md).
+[chrome/listing.md](../chrome/listing.md) in the same change, as for
+[PRIVACY.md](../../PRIVACY.md).
 
 ---
 
@@ -26,8 +26,8 @@ does. When a feature, a permission or the data handled changes, update this file
 | 1 | Register a Partner Center developer account (free) | To do |
 | 2 | Make the GitHub repository public, so the privacy policy and website links below work | To do |
 | 3 | Use one spelling: "favorites" everywhere (decided 2026-12-20; the panel and settings page changed from "favourite") | Done |
-| 4 | Run the [manual test checklist](../docs/manual-testing.md) on the packaged build | To do |
-| 5 | Take the screenshots (see [Screenshots](#screenshots)) | Done: 4 shots in `store/screenshots/edge/` (shot 4 is for 1.1.0 and later); 2 more are optional |
+| 4 | Run the [manual test checklist](../../docs/manual-testing.md) on the packaged build | To do |
+| 5 | Take the screenshots (see [Screenshots](#screenshots)) | Done: 4 shots in `store/edge/screenshots/` (shot 4 is for 1.1.0 and later); 2 more are optional |
 | 6 | `npm run package`, then upload `release/kakozenchi-<version>.zip` | To do |
 
 ---
@@ -117,7 +117,7 @@ The extension's search interface is a side panel. The toolbar icon and a keyboar
 Tick **no data types as collected**. Kakozenchi reads tabs, closed tabs, downloads
 and favorites only on the user's computer, to show search results, find duplicate
 tabs and find the tab used last; nothing leaves the browser, and it makes no network
-requests. This matches [PRIVACY.md](../PRIVACY.md).
+requests. This matches [PRIVACY.md](../../PRIVACY.md).
 Read Partner Center's wording when filling this in: if it asks about data *handled*
 rather than *collected* (sent off the device), "web history" may apply.
 
@@ -218,7 +218,7 @@ instead (17 words):
 
 ### Extension logo
 
-[`icons/store-edge-300.png`](icons/store-edge-300.png): 300 × 300 px (1:1 required, at least
+[`logo-300.png`](logo-300.png): 300 × 300 px (1:1 required, at least
 128 × 128).
 
 ### Promotional tiles
@@ -227,23 +227,23 @@ Optional: a small tile (440 × 280 px) and a large one (1400 × 560 px, PNG).
 
 | Tile | File |
 |---|---|
-| Small, 440 × 280 | [`promo/store-promo-small-440x280.png`](promo/store-promo-small-440x280.png) |
+| Small, 440 × 280 | [`../shared/promo-small-440x280.png`](../shared/promo-small-440x280.png) |
 | Large, 1400 × 560 | Left out for the first submission |
 
 ### Screenshots
 
 Optional, but they are most of what a visitor looks at: at most **6**, each exactly
 **1280 × 800 px** (or 640 × 480). Upload the files in
-[`screenshots/edge/`](screenshots/edge/): their captions use Edge's words. The
-Chrome Web Store has its own set in [`screenshots/chrome/`](screenshots/chrome/)
-([listing-chrome.md](listing-chrome.md#screenshots)).
+[`screenshots/`](screenshots/): their captions use Edge's words. The
+Chrome Web Store has its own set in [`../chrome/screenshots/`](../chrome/screenshots/)
+([chrome/listing.md](../chrome/listing.md#screenshots)).
 
 | # | File | Shows | Theme |
 |---|---|---|---|
-| 1 | [`01-search-everything.png`](screenshots/edge/01-search-everything.png) | `report` typed: open tabs, downloads, favorites and closed tabs in one list, with highlights and times; caption "…side by side in Edge's side panel" | Light panel |
-| 2 | [`02-forgiving-matching.png`](screenshots/edge/02-forgiving-matching.png) | `inv-2026` finding `INV_2026_114.pdf`, "INV2026 summary" and "inv.2026 draft"; caption "…Light, dark or Edge's own theme" | Dark panel |
-| 3 | [`03-settings.png`](screenshots/edge/03-settings.png) | The settings page: sources and matching | Light |
-| 4 | [`04-duplicate-tabs.png`](screenshots/edge/04-duplicate-tabs.png) | The empty panel with **Close 3 duplicate tabs in this window** and **Close 5 duplicate tabs in all windows**, the pointer resting on the first; caption "Duplicate tabs, closed in one click" | Light panel |
+| 1 | [`01-search-everything.png`](screenshots/01-search-everything.png) | `report` typed: open tabs, downloads, favorites and closed tabs in one list, with highlights and times; caption "…side by side in Edge's side panel" | Light panel |
+| 2 | [`02-forgiving-matching.png`](screenshots/02-forgiving-matching.png) | `inv-2026` finding `INV_2026_114.pdf`, "INV2026 summary" and "inv.2026 draft"; caption "…Light, dark or Edge's own theme" | Dark panel |
+| 3 | [`03-settings.png`](screenshots/03-settings.png) | The settings page: sources and matching | Light |
+| 4 | [`04-duplicate-tabs.png`](screenshots/04-duplicate-tabs.png) | The empty panel with **Close 3 duplicate tabs in this window** and **Close 5 duplicate tabs in all windows**, the pointer resting on the first; caption "Duplicate tabs, closed in one click" | Light panel |
 
 Shot 4 shows a feature of version 1.1.0: upload it only with 1.1.0 or later.
 
@@ -254,7 +254,7 @@ default size (400 × 640), placed on a dark 1280 × 800 canvas with a caption in
 promo tile's style; headless Edge has no docked sidebar to capture.
 
 - **Shots 1 and 2:** the panels come from shots made by hand on 2026-12-21 (version
-  0.4.2), kept in [`screenshots/source/`](screenshots/source/), with real demo data:
+  0.4.2), kept in [`../shared/screenshot-sources/`](../shared/screenshot-sources/), with real demo data:
   two open public pages (Wikipedia, MDN), three closed ones, three downloaded demo
   files and four favorites. The script cuts the panel out and adds each store's
   caption.
