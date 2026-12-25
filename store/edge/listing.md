@@ -257,7 +257,9 @@ promo tile's style; headless Edge has no docked sidebar to capture.
   0.4.2), kept in [`../shared/screenshot-sources/`](../shared/screenshot-sources/), with real demo data:
   two open public pages (Wikipedia, MDN), three closed ones, three downloaded demo
   files and four favorites. The script cuts the panel out and adds each store's
-  caption.
+  caption. For version 1.2.1 (2026-12-24) the two closed-tab rows of shot 1's source
+  were faded to match the new greyed-out closed tabs: blended half with the panel's
+  white, which is what the panel's 50% opacity gives on an unselected row.
 - **Shot 3:** the settings page, captured as it is.
 - **Shot 4:** made from the current build, with pages from a local test server opened
   more than once (a page three times and two New Tab pages in the panel's window, one

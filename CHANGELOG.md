@@ -11,6 +11,11 @@ in both `package.json` and `public/manifest.json`.
 
 ## [Unreleased]
 
+### Changed
+
+- The first store screenshot (both stores) shows the closed tabs greyed out, as they
+  are since 1.2.1.
+
 ## [1.2.1] - 2026-12-24
 
 ### Changed
