@@ -11,6 +11,12 @@ in both `package.json` and `public/manifest.json`.
 
 ## [Unreleased]
 
+### Changed
+
+- The stores' single-purpose description (Edge and Chrome listings) states one
+  purpose, finding and getting back to the tabs and pages you have or had open, and
+  shows how searching, closing duplicate tabs and the last-tab shortcut each serve it.
+
 ## [1.2.2] - 2026-12-24
 
 ### Changed

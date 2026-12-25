@@ -175,10 +175,13 @@ finds.
 
 ### Single purpose description
 
-Google's pages give no limit.
+Google's pages give no limit. One purpose first, then how each feature serves it:
+reviewers check every permission against this text, and a list of features joined by
+"also" reads as several purposes (reworded 2026-12-24). Keep it in step with the
+permission justifications below.
 
 ```text
-Kakozenchi finds things the user had open, closed, downloaded or bookmarked in Chrome by keyword: one search box in the side panel searches open tabs, recently closed tabs, downloads and bookmarks, and acts on the result the user picks (switch to the tab, reopen the closed tab, open the bookmark). With an empty search, the same panel can also close duplicate open tabs when the user clicks its button, and a keyboard shortcut takes the user back to the tab they used last in the current window.
+Kakozenchi helps the user find and get back to the tabs and pages they have open or had open in Chrome. Its side panel has one search box that finds open tabs, recently closed tabs, downloads and bookmarks by keyword, and acts on the result the user picks: switch to the tab, reopen the closed tab or open the bookmark, or close the tab or remove the bookmark once the user no longer needs it. Two smaller tools serve the same purpose: with an empty search, a button closes extra copies of pages open in more than one tab, so the tab the user wants is easier to find, and a keyboard shortcut switches back to the tab used last in the current window.
 ```
 
 ### Permission justifications
