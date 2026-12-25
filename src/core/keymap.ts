@@ -124,9 +124,11 @@ function normalizeKey(key: string): string | null {
   return null;
 }
 
-/** Whether a normalized key is a printable non-letter (like "/" or "?"). */
+/** Whether a normalized key is a printable symbol (like "/" or "?"), not a letter or digit. */
 function isPrintableSymbol(key: string): boolean {
-  return Array.from(key).length === 1 && key.toLowerCase() === key.toUpperCase();
+  return (
+    Array.from(key).length === 1 && !/^[0-9]$/.test(key) && key.toLowerCase() === key.toUpperCase()
+  );
 }
 
 function build(modifiers: Set<Modifier>, key: string): string {
@@ -140,8 +142,10 @@ function build(modifiers: Set<Modifier>, key: string): string {
  * "Ctrl++") into normalized form ("Ctrl+Shift+K"). Returns null when it isn't valid.
  */
 export function normalizeCombo(combo: string): string | null {
-  const trimmed = combo.trim();
-  if (!trimmed) return null;
+  if (!combo.trim()) return null;
+  // In "Ctrl+ " the last space is the Space key; after the + key ("Ctrl++ ") it is just padding.
+  const start = combo.trimStart();
+  const trimmed = /[^+]\+ $/.test(start) ? start : combo.trim();
   const parts = trimmed.endsWith("++")
     ? [...trimmed.slice(0, -2).split("+"), "+"]
     : trimmed === "+"

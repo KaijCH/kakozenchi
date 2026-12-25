@@ -36,23 +36,35 @@ describe("normalizeCombo", () => {
     expect(normalizeCombo("ctrl+enter")).toBe("Ctrl+Enter");
     expect(normalizeCombo("f5")).toBe("F5");
     expect(normalizeCombo("Ctrl+Space")).toBe("Ctrl+Space");
+    expect(normalizeCombo("Ctrl+ ")).toBe("Ctrl+Space");
+    expect(normalizeCombo("ctrl + ")).toBe("Ctrl+Space");
   });
 
   it("handles the + key itself", () => {
     expect(normalizeCombo("Ctrl++")).toBe("Ctrl++");
     expect(normalizeCombo("+")).toBe("+");
+    // A space after the + key is padding, not the Space key.
+    expect(normalizeCombo("Ctrl++ ")).toBe("Ctrl++");
+    expect(normalizeCombo("+ ")).toBe("+");
+    expect(normalizeCombo(" + ")).toBe("+");
   });
 
-  it("drops Shift from printable symbols, where it is already implied", () => {
+  it("drops Shift from printable symbols, where it is already implied, but keeps it on digits", () => {
     expect(normalizeCombo("Shift+?")).toBe("?");
+    expect(normalizeCombo("Ctrl+Shift+?")).toBe("Ctrl+?");
     expect(normalizeCombo("/")).toBe("/");
+    expect(normalizeCombo("Ctrl+1")).toBe("Ctrl+1");
+    expect(normalizeCombo("ctrl+shift+1")).toBe("Ctrl+Shift+1");
+    expect(normalizeCombo("alt+shift+0")).toBe("Alt+Shift+0");
   });
 
   it("rejects invalid combos", () => {
     expect(normalizeCombo("")).toBeNull();
+    expect(normalizeCombo("   ")).toBeNull();
     expect(normalizeCombo("Hyper+K")).toBeNull();
     expect(normalizeCombo("Ctrl+NotAKey")).toBeNull();
     expect(normalizeCombo("Ctrl+")).toBeNull();
+    expect(normalizeCombo("Ctrl+  ")).toBeNull();
   });
 });
 
@@ -70,9 +82,16 @@ describe("comboFromEvent", () => {
     expect(comboFromEvent(ev(" ", {}, "Space"))).toBe("Space");
   });
 
-  it("uses the physical key with Ctrl/Alt, so layouts don't matter", () => {
+  it("uses the physical key with Ctrl/Alt, so layouts don't matter, and keeps Shift on digits", () => {
     // On a Russian layout, Ctrl+J reports key "о" but code "KeyJ".
     expect(comboFromEvent(ev("о", { ctrlKey: true }, "KeyJ"))).toBe("Ctrl+J");
+    expect(comboFromEvent(ev("1", { ctrlKey: true }, "Digit1"))).toBe("Ctrl+1");
+    expect(comboFromEvent(ev("!", { ctrlKey: true, shiftKey: true }, "Digit1"))).toBe(
+      "Ctrl+Shift+1",
+    );
+    expect(comboFromEvent(ev("@", { altKey: true, shiftKey: true }, "Digit2"))).toBe("Alt+Shift+2");
+    // Without Ctrl/Alt/Meta, Shift+1 types "!" as a printable symbol.
+    expect(comboFromEvent(ev("!", { shiftKey: true }, "Digit1"))).toBe("!");
   });
 
   it("matches what normalizeCombo produces for every default binding", () => {
@@ -132,16 +151,27 @@ describe("settings page helpers", () => {
   });
 
   it("typesText spots keys that would type into the search box", () => {
-    for (const combo of ["A", "Shift+A", "/", "?", "1", "Space", "+"])
+    for (const combo of ["A", "Shift+A", "/", "?", "1", "Shift+1", "!", "Space", "+"])
       expect(typesText(combo)).toBe(true);
-    for (const combo of ["Ctrl+A", "Alt+1", "Ctrl++", "Enter", "ArrowDown", "F2", "Escape"]) {
+    for (const combo of [
+      "Ctrl+A",
+      "Alt+1",
+      "Ctrl+Shift+1",
+      "Ctrl++",
+      "Enter",
+      "ArrowDown",
+      "F2",
+      "Escape",
+    ]) {
       expect(typesText(combo)).toBe(false);
     }
   });
 
   it("bindingProblem refuses typing keys, except for going back to the search box", () => {
     expect(bindingProblem("selection.next", "J")).toMatch(/types text/);
+    expect(bindingProblem("selection.next", "Shift+1")).toMatch(/types text/);
     expect(bindingProblem("selection.next", "Ctrl+J")).toBeNull();
+    expect(bindingProblem("duplicates.closeInWindow", "Ctrl+Shift+1")).toBeNull();
     expect(bindingProblem("query.focus", "/")).toBeNull();
     expect(bindingProblem("selection.next", "Hyper+X")).toMatch(/isn't a key/);
   });

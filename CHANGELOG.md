@@ -17,6 +17,12 @@ in both `package.json` and `public/manifest.json`.
   purpose, finding and getting back to the tabs and pages you have or had open, and
   shows how searching, closing duplicate tabs and the last-tab shortcut each serve it.
 
+### Fixed
+
+- Keys with `Shift` and a digit, such as `Ctrl+Shift+1`, keep their `Shift`. They were
+  saved as `Ctrl+1`, so the two couldn't be told apart. A key recorded this way before
+  still shows as `Ctrl+1`: remove it and add it again in the settings.
+
 ## [1.2.2] - 2026-12-24
 
 ### Changed
