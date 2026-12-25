@@ -11,6 +11,8 @@ in both `package.json` and `public/manifest.json`.
 
 ## [Unreleased]
 
+## [1.2.3] - 2026-12-25
+
 ### Changed
 
 - The stores' single-purpose description (Edge and Chrome listings) states one
@@ -398,7 +400,8 @@ The first version: a toolbar popup.
 - The keys inside the popup can't be changed yet (a settings page is planned).
 - The toolbar icon is Edge's default letter icon.
 
-[Unreleased]: https://github.com/KaijCH/kakozenchi/compare/v1.2.2...HEAD
+[Unreleased]: https://github.com/KaijCH/kakozenchi/compare/v1.2.3...HEAD
+[1.2.3]: https://github.com/KaijCH/kakozenchi/compare/v1.2.2...v1.2.3
 [1.2.2]: https://github.com/KaijCH/kakozenchi/compare/v1.2.1...v1.2.2
 [1.2.1]: https://github.com/KaijCH/kakozenchi/compare/v1.2.0...v1.2.1
 [1.2.0]: https://github.com/KaijCH/kakozenchi/compare/v1.1.0...v1.2.0

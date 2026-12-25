@@ -11,11 +11,11 @@ nothing is sent anywhere.
 It is made for Microsoft Edge, and also installs in Google Chrome, where favorites
 are called bookmarks (see [In Chrome](#in-chrome)).
 
-**Status:** version 1.2.2, whose settings page speaks of "the browser" rather than
-Edge. Version 1.2.1 greyed out closed tabs in the results, and 1.2.0 added
-`Ctrl+Shift+Insert` to go back to the tab used last. Version 1.0.0 was the first for
-the Microsoft Edge Add-ons store (not listed there yet). See the
-[changelog](CHANGELOG.md) for what each version added.
+**Status:** version 1.2.3, which keeps the `Shift` in keys such as `Ctrl+Shift+1`.
+Version 1.2.2 made the settings page speak of "the browser" rather than Edge, 1.2.1
+greyed out closed tabs in the results, and 1.2.0 added `Ctrl+Shift+Insert` to go back
+to the tab used last. Version 1.0.0 was the first for the Microsoft Edge Add-ons store
+(not listed there yet). See the [changelog](CHANGELOG.md) for what each version added.
 
 ## The name
 
