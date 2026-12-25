@@ -29,6 +29,7 @@ async function mount(initial: Partial<Settings> = {}, extra: Partial<OptionsDeps
       "last-tab": "Ctrl+Shift+Insert",
       _execute_action: "",
     })),
+    shortcutsPageUrl: "chrome://extensions/shortcuts",
     openShortcutsPage: vi.fn(async () => {}),
     confirm: vi.fn(() => true),
     version: "9.9.9",
@@ -264,7 +265,7 @@ describe("global shortcuts", () => {
     expect($(".opt-global-unset").hidden).toBe(false);
   });
 
-  it("opens Edge's shortcuts page, or says how to get there", async () => {
+  it("opens the browser's shortcuts page, or says how to get there", async () => {
     const openShortcutsPage = vi.fn(async () => {});
     await mount({}, { openShortcutsPage });
     $(".opt-change-shortcut").click();
@@ -276,5 +277,7 @@ describe("global shortcuts", () => {
     $(".opt-change-shortcut").click();
     await flush();
     expect($(".opt-shortcut-fallback").hidden).toBe(false);
+    // The address of this browser's page, not always Edge's.
+    expect($(".opt-shortcuts-url").textContent).toBe("chrome://extensions/shortcuts");
   });
 });

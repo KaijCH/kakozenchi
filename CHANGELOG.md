@@ -11,10 +11,19 @@ in both `package.json` and `public/manifest.json`.
 
 ## [Unreleased]
 
+## [1.2.2] - 2026-12-24
+
 ### Changed
 
 - The first store screenshot (both stores) shows the closed tabs greyed out, as they
   are since 1.2.1.
+- The settings page speaks of "the browser" instead of Edge, so it reads right in
+  Chrome too: the theme option is **Same as browser** (was **Same as Edge**), the
+  shortcut section is **Shortcuts in browser** (was **Shortcuts in Edge**) and its
+  button is **Change in browser…** (was **Change in Edge…**).
+- If the browser won't open its shortcuts page, the settings page gives the address
+  to type for the browser it runs in: `chrome://extensions/shortcuts` in Chrome, not
+  always Edge's `edge://extensions/shortcuts`.
 
 ## [1.2.1] - 2026-12-24
 
@@ -377,7 +386,8 @@ The first version: a toolbar popup.
 - The keys inside the popup can't be changed yet (a settings page is planned).
 - The toolbar icon is Edge's default letter icon.
 
-[Unreleased]: https://github.com/KaijCH/kakozenchi/compare/v1.2.1...HEAD
+[Unreleased]: https://github.com/KaijCH/kakozenchi/compare/v1.2.2...HEAD
+[1.2.2]: https://github.com/KaijCH/kakozenchi/compare/v1.2.1...v1.2.2
 [1.2.1]: https://github.com/KaijCH/kakozenchi/compare/v1.2.0...v1.2.1
 [1.2.0]: https://github.com/KaijCH/kakozenchi/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/KaijCH/kakozenchi/compare/v1.0.0...v1.1.0

@@ -109,7 +109,7 @@
         <label class="opt-row">
           Theme
           <select data-setting="ui.theme">
-            <option value="browser">Same as Edge</option>
+            <option value="browser">Same as browser</option>
             <option value="light">Light</option>
             <option value="dark">Dark</option>
           </select>
@@ -134,15 +134,16 @@
         <h2>Keys in the side panel</h2>
         <p class="opt-dim">
           Click <strong>Add key</strong>, then press the key combination. A key can do two things:
-          the first one that applies runs. No key closes the side panel; use Edge's close button.
+          the first one that applies runs. No key closes the side panel; use the browser's close
+          button.
         </p>
         <div class="opt-keys"></div>
         <button type="button" class="opt-button opt-reset-keys">Reset all keys</button>
       </section>
 
       <section>
-        <h2>Shortcuts in Edge</h2>
-        <p>They work anywhere in Edge, and act on the window you're in.</p>
+        <h2>Shortcuts in browser</h2>
+        <p>They work anywhere in the browser, and act on the window you're in.</p>
         <p>
           Open the side panel with an empty search. If it's already open, the panel briefly closes
           and reopens, new and empty, with the cursor in its search box:
@@ -154,20 +155,22 @@
           <kbd class="opt-global" data-command="last-tab"></kbd>
         </p>
         <p class="opt-dim">
-          Kakozenchi asks Edge to put the cursor in the search box, and Edge does when opening the
-          panel. If it ever stays in the web page, click into the box, or press
+          Kakozenchi asks the browser to put the cursor in the search box when the panel opens. If
+          it ever stays in the web page, click into the box, or press
           <kbd>Ctrl+F6</kbd> and then <kbd>Tab</kbd>.
         </p>
         <p class="opt-dim opt-global-unset" hidden>
           "Not set" means another extension already had that key when Kakozenchi was installed or
-          updated, or there is no default key (a Mac has no Insert key). Choose a key on Edge's
-          shortcuts page.
+          updated, or there is no default key (a Mac has no Insert key). Choose a key on the
+          browser's shortcuts page.
         </p>
-        <p class="opt-dim">Only Edge can change these shortcuts, on its own shortcuts page.</p>
-        <button type="button" class="opt-button opt-change-shortcut">Change in Edge…</button>
+        <p class="opt-dim">
+          Only the browser can change these shortcuts, on its own shortcuts page.
+        </p>
+        <button type="button" class="opt-button opt-change-shortcut">Change in browser…</button>
         <p class="opt-dim opt-shortcut-fallback" hidden>
-          Edge didn't let the extension open that page. Type
-          <code>edge://extensions/shortcuts</code> in the address bar instead.
+          The browser didn't let the extension open that page. Type
+          <code class="opt-shortcuts-url"></code> in the address bar instead.
         </p>
       </section>
 

@@ -11,9 +11,11 @@ nothing is sent anywhere.
 It is made for Microsoft Edge, and also installs in Google Chrome, where favorites
 are called bookmarks (see [In Chrome](#in-chrome)).
 
-**Status:** version 1.2.1, which greys out closed tabs in the results. Version 1.2.0
-added `Ctrl+Shift+Insert` to go back to the tab used last. Version 1.0.0 was the first for the Microsoft Edge Add-ons store (not listed
-there yet). See the [changelog](CHANGELOG.md) for what each version added.
+**Status:** version 1.2.2, whose settings page speaks of "the browser" rather than
+Edge. Version 1.2.1 greyed out closed tabs in the results, and 1.2.0 added
+`Ctrl+Shift+Insert` to go back to the tab used last. Version 1.0.0 was the first for
+the Microsoft Edge Add-ons store (not listed there yet). See the
+[changelog](CHANGELOG.md) for what each version added.
 
 ## The name
 
@@ -86,9 +88,10 @@ Where this README uses Edge's names, Chrome's are:
 | Sleeping tabs | Inactive tabs (Memory Saver) |
 | Sync with your Edge account | Sync with your Google Account |
 
-The extension's own text uses Edge's words: the panel and settings page say
-"favorites", and the settings page says **Shortcuts in Edge** and **Same as Edge**
-(meaning the browser's own light or dark theme).
+The panel and the settings page say "favorites", Edge's word. Everything else on
+the settings page speaks of "the browser", so it fits both (the theme option is
+**Same as browser**, the shortcut section **Shortcuts in browser**), and its
+**Change in browser…** button opens the shortcuts page of the browser it runs in.
 
 ## Use
 

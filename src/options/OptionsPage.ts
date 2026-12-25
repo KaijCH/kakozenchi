@@ -16,7 +16,12 @@ export interface OptionsDeps {
   watch(listener: (settings: Settings) => void): void;
   /** The current global shortcut of each command, by command name; "" when none is set. */
   globalShortcuts(): Promise<Record<string, string>>;
-  /** Opens Edge's shortcuts page; rejects if Edge doesn't allow it. */
+  /**
+   * The browser's shortcuts page: edge://extensions/shortcuts in Edge,
+   * chrome://extensions/shortcuts in Chrome. Shown when it can't be opened.
+   */
+  shortcutsPageUrl: string;
+  /** Opens the browser's shortcuts page; rejects if the browser doesn't allow it. */
   openShortcutsPage(): Promise<void>;
   confirm(message: string): boolean;
   version: string;
@@ -76,6 +81,7 @@ export class OptionsPage {
     this.part(".opt-reset-all").addEventListener("click", () => void this.resetAll());
     this.part(".opt-change-shortcut").addEventListener("click", () => void this.openShortcuts());
     this.part(".opt-version").textContent = deps.version;
+    this.part(".opt-shortcuts-url").textContent = deps.shortcutsPageUrl;
   }
 
   async start(): Promise<void> {
@@ -86,7 +92,7 @@ export class OptionsPage {
       this.settings = settings;
       this.render();
     });
-    // Coming back from Edge's shortcuts page: show the new shortcut.
+    // Coming back from the browser's shortcuts page: show the new shortcut.
     window.addEventListener("focus", () => void this.showShortcuts());
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState === "visible") void this.showShortcuts();

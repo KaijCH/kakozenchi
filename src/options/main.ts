@@ -6,6 +6,7 @@ if (!root) throw new Error("options.html is missing #app");
 
 // Edge's own pages start with edge://; in Chrome the same page is chrome://.
 const browserScheme = navigator.userAgent.includes("Edg/") ? "edge" : "chrome";
+const shortcutsPageUrl = `${browserScheme}://extensions/shortcuts`;
 
 const page = new OptionsPage(root, {
   load: loadSettings,
@@ -16,8 +17,9 @@ const page = new OptionsPage(root, {
     const commands = await chrome.commands.getAll();
     return Object.fromEntries(commands.map((c) => [c.name ?? "", c.shortcut ?? ""]));
   },
+  shortcutsPageUrl,
   openShortcutsPage: async () => {
-    await chrome.tabs.create({ url: `${browserScheme}://extensions/shortcuts` });
+    await chrome.tabs.create({ url: shortcutsPageUrl });
   },
   confirm: (message) => window.confirm(message),
   version: chrome.runtime.getManifest().version,

@@ -91,8 +91,8 @@ to the manifest, the background script or anything that calls `chrome.*`.
 | 39 | Set the theme to the opposite of Edge's | The settings page and the panel both switch |
 | 40 | Add `Ctrl+N` to **Next result**, then try it in the panel | It moves the selection |
 | 41 | Try to add plain `J` to **Next result** | Refused, with a message saying why |
-| 42 | Look at the **Shortcuts in Edge** section | It shows `Ctrl+Shift+F` to open (or refocus), `Ctrl+Shift+X` to close and `Ctrl+Shift+Insert` to switch to the tab used last, and says what to do if Edge leaves the cursor in the page |
-| 43 | Click **Change in Edge…** | Edge's shortcuts page opens (or the page says how to get there) |
+| 42 | Look at the **Shortcuts in browser** section | It shows `Ctrl+Shift+F` to open (or refocus), `Ctrl+Shift+X` to close and `Ctrl+Shift+Insert` to switch to the tab used last, and says what to do if Edge leaves the cursor in the page |
+| 43 | Click **Change in browser…** | Edge's shortcuts page opens (or the page says to type `edge://extensions/shortcuts`; in Chrome, `chrome://extensions/shortcuts`). Nothing on the settings page names Edge except "favorites" |
 | 44 | Change either shortcut there, then come back to the settings tab | The new shortcut shows without reloading |
 | 45 | **Reset all settings**, then confirm | Everything is back to the defaults |
 
@@ -133,7 +133,7 @@ marked **note** decide a "(to verify)" in the design: write the answer there.
 | 64 | Press the key while the cursor is in the side panel, then in DevTools | It switches as from that window's current tab |
 | 65 | Use Edge's split screen with two tabs side by side, and press the key; then restart Edge and press it before changing tab | **Note** what happens in split screen, and whether after the restart it switches or does nothing (all reopened tabs skipped, design §3.6) |
 | 66 | **Update:** load the 1.1.x build unpacked, then put the new build in the same folder and click **Reload**; open `edge://extensions/shortcuts` | **Note** whether the key is set or "Not set" (design §6.1). This is only the closest test before release: confirm with the real store update |
-| 67 | Look at the settings page's **Shortcuts in Edge** section, then change the key in Edge and come back | It shows `Ctrl+Shift+Insert` ("Not set" if none), then the new key without reloading |
+| 67 | Look at the settings page's **Shortcuts in browser** section, then change the key in Edge and come back | It shows `Ctrl+Shift+Insert` ("Not set" if none), then the new key without reloading |
 
 ## Screenshots
 

@@ -922,7 +922,11 @@ shape.
   colored themes or accent color. Chromium has no API for it; `theme.getCurrent` is
   Firefox-only. With a colored Edge theme, the panel still uses neutral light or dark
   colors. (A setting to pick an accent color was considered and dropped, 2026-12-20.)
-- Setting `ui.theme`: `"browser"` (default, follow Edge) | `"light"` | `"dark"`.
+- Setting `ui.theme`: `"browser"` (default, follow Edge) | `"light"` | `"dark"`. The
+  settings page calls the default **Same as browser** (until 2026-12-24 **Same as
+  Edge**): it follows the browser's own appearance setting, not the operating system
+  directly, so "Same as system" would be wrong when the browser is set to Light or
+  Dark.
   Each color is written once as `light-dark(<light>, <dark>)`; the browser picks one
   from the page's `color-scheme`. `"light"` and `"dark"` set `data-theme` on `<html>`,
   which forces `color-scheme` (`ui/theme.ts`, `ui/theme.css`).
@@ -1279,7 +1283,14 @@ options** in `edge://extensions`. The panel has no settings button of its own (r
   side panel** (the key editor, §6.2), **Shortcuts to open and close Kakozenchi** (§6.1) and
   **Reset all settings** (asks first). From version 1.2.0 the shortcuts
   section also shows the `last-tab` shortcut (§3.6), and its title becomes
-  **Shortcuts in Edge**, since it no longer only opens and closes the panel.
+  **Shortcuts in Edge**, since it no longer only opens and closes the panel. Renamed
+  **Shortcuts in browser** on 2026-12-24, so the one package reads right in Chrome too.
+  The same day the rest of the settings page's text stopped naming Edge: it says "the
+  browser" (the button is **Change in browser…**), and the note shown when the
+  shortcuts page can't be opened gives `edge://extensions/shortcuts` or
+  `chrome://extensions/shortcuts`, whichever browser the page runs in (`main.ts` reads
+  the user agent, as it does for the button). Sentence case, like the page's other
+  labels.
 - Every change is saved at once; a short "Saved" message confirms it. There is no
   Save button.
 - Phase 3 added `ui.onRefocus` (what the shortcut did to the old query in an open
