@@ -16,6 +16,10 @@ in both `package.json` and `public/manifest.json`.
 - With **Whole words** on, searching `11` finds titles such as `Meeting 1/11/2026` and
   `Release v1.11`. A word was missed when a partial match overlapped the start of it
   (here the `1/1` in `1/11`).
+- Accented letters, Korean and half-width Japanese match however they are stored, so
+  `café` finds a file named on a Mac, which can store the `é` as an `e` and a separate
+  accent. Searching `cafe` no longer finds such a file, as was already the case for any
+  other `café`.
 
 ## [1.2.3] - 2026-12-25
 

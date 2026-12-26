@@ -148,7 +148,10 @@ below, excludes it.)
 Steps:
 
 1. Normalize both strings: Unicode NFKC (so full-width and half-width characters
-   match), lower-case unless `caseSensitive` is on, then remove separators.
+   match), lower-case unless `caseSensitive` is on, then remove separators. NFKC is
+   applied to one whole visible character (grapheme cluster) at a time, so a letter
+   and an accent stored separately, as in file names from a Mac, are joined first:
+   `é` matches `é` however it is stored, but `e` doesn't match `é`.
 2. While removing separators from the text, keep a map from each position in the
    cleaned text back to its position in the original. Highlighting uses this map, so
    in `abc.123.pdf` the highlight covers the original `abc.123`, separators included.

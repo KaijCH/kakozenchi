@@ -1,7 +1,7 @@
 // Text normalization for matching (docs/design.md §3.2).
 //
-// Steps, applied one code point at a time:
-//   1. Unicode NFKC, so full-width and half-width characters match.
+// Steps, applied one grapheme cluster at a time:
+//   1. Unicode NFKC, so full-width, half-width and NFC/NFD sequences match.
 //   2. Lower-case, unless the match is case-sensitive.
 //   3. Remove separators (anything that is not a letter, digit or combining mark),
 //      if separators are ignored.
@@ -11,6 +11,14 @@
 /** Anything that is not a letter, number or combining mark counts as a separator. */
 const SEPARATOR = /[^\p{L}\p{N}\p{M}]/u;
 const WORD_CHAR = /[\p{L}\p{N}\p{M}]/u;
+const GRAPHEME_SEGMENTER = new Intl.Segmenter(undefined, { granularity: "grapheme" });
+
+function isAscii(input: string): boolean {
+  for (let i = 0; i < input.length; i++) {
+    if (input.charCodeAt(i) > 0x7f) return false;
+  }
+  return true;
+}
 
 export interface NormalizeOptions {
   caseSensitive: boolean;
@@ -19,9 +27,9 @@ export interface NormalizeOptions {
 
 export interface Normalized {
   text: string;
-  /** For each UTF-16 unit of `text`: where its source code point starts in the original. */
+  /** For each UTF-16 unit of `text`: where its source cluster starts in the original. */
   starts: number[];
-  /** For each UTF-16 unit of `text`: where its source code point ends in the original. */
+  /** For each UTF-16 unit of `text`: where its source cluster ends in the original. */
   ends: number[];
 }
 
@@ -29,18 +37,35 @@ export function normalizeWithMap(input: string, options: NormalizeOptions): Norm
   let text = "";
   const starts: number[] = [];
   const ends: number[] = [];
-  let offset = 0;
-  for (const codePoint of input) {
-    const start = offset;
-    offset += codePoint.length;
-    let out = codePoint.normalize("NFKC");
+
+  if (isAscii(input)) {
+    const folded = options.caseSensitive ? input : input.toLowerCase();
+    for (let i = 0; i < folded.length; i++) {
+      const code = folded.charCodeAt(i);
+      if (
+        options.ignoreSeparators &&
+        !((code >= 48 && code <= 57) || (code >= 65 && code <= 90) || (code >= 97 && code <= 122))
+      ) {
+        continue;
+      }
+      text += folded[i];
+      starts.push(i);
+      ends.push(i + 1);
+    }
+    return { text, starts, ends };
+  }
+
+  for (const { segment, index } of GRAPHEME_SEGMENTER.segment(input)) {
+    const start = index;
+    const end = index + segment.length;
+    let out = segment.normalize("NFKC");
     if (!options.caseSensitive) out = out.toLowerCase();
     for (const piece of out) {
       if (options.ignoreSeparators && SEPARATOR.test(piece)) continue;
       text += piece;
       for (let unit = 0; unit < piece.length; unit++) {
         starts.push(start);
-        ends.push(offset);
+        ends.push(end);
       }
     }
   }

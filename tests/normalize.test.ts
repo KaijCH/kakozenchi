@@ -23,9 +23,28 @@ describe("normalize", () => {
     expect(normalize("ＡＢＣ－１２３", IGNORE)).toBe("abc123");
   });
 
-  it("keeps letters from any script and combining marks", () => {
+  it("keeps letters from any script and non-composable combining marks", () => {
     expect(normalize("日本語-テスト", IGNORE)).toBe("日本語テスト");
-    expect(normalize("Café", IGNORE)).toBe("café");
+    expect(normalize("X\u0301", IGNORE)).toBe("x\u0301");
+  });
+
+  it("matches canonical NFC/NFD sequences and voiced half-width katakana via NFKC", () => {
+    expect(normalize("Cafe\u0301", IGNORE)).toBe("caf\u00e9");
+    expect(normalize("Caf\u00e9", IGNORE)).toBe("caf\u00e9");
+    expect(normalize("\uFF76\uFF9E", IGNORE)).toBe("ガ");
+    expect(normalize("\uFF8A\uFF9F", IGNORE)).toBe("パ");
+    expect(normalize("カ\u3099", IGNORE)).toBe("ガ");
+    expect(normalize("\u1100\u1161", IGNORE)).toBe("가");
+
+    const nfd = normalizeWithMap("Cafe\u0301", IGNORE);
+    expect(nfd.text).toBe("caf\u00e9");
+    expect(nfd.starts).toEqual([0, 1, 2, 3]);
+    expect(nfd.ends).toEqual([1, 2, 3, 5]);
+
+    const kana = normalizeWithMap("\uFF76\uFF9E\uFF97\uFF7D", IGNORE);
+    expect(kana.text).toBe("ガラス");
+    expect(kana.starts).toEqual([0, 2, 3]);
+    expect(kana.ends).toEqual([2, 3, 4]);
   });
 
   it("maps every normalized position back to the original text", () => {

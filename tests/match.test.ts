@@ -141,6 +141,14 @@ describe("highlight ranges", () => {
   it("map full-width text back correctly", () => {
     expect(ranges("xx ＡＢＣ", "abc")).toEqual([[3, 6]]);
   });
+
+  it("matches and highlights across NFC/NFD and half-width voiced katakana", () => {
+    expect(ranges("Cafe\u0301.pdf", "caf\u00e9")).toEqual([[0, 5]]);
+    expect(ranges("Caf\u00e9.pdf", "cafe\u0301")).toEqual([[0, 4]]);
+    expect(ranges("\uFF76\uFF9E\uFF97\uFF7D", "ガ")).toEqual([[0, 2]]);
+    expect(ranges("ガラス", "\uFF76\uFF9E")).toEqual([[0, 1]]);
+    expect(matches("Cafe\u0301.pdf", "caf\u00e9", WORD)).toBe(true);
+  });
 });
 
 describe("isExactAsTyped", () => {
