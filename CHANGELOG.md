@@ -11,6 +11,12 @@ in both `package.json` and `public/manifest.json`.
 
 ## [Unreleased]
 
+### Fixed
+
+- With **Whole words** on, searching `11` finds titles such as `Meeting 1/11/2026` and
+  `Release v1.11`. A word was missed when a partial match overlapped the start of it
+  (here the `1/1` in `1/11`).
+
 ## [1.2.3] - 2026-12-25
 
 ### Changed

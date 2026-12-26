@@ -89,6 +89,14 @@ describe("search", () => {
     expect(search([download("Report.pdf")], "report.pdf", s)).toHaveLength(1);
     expect(search([download("Report final.pdf")], "report", s)).toEqual([]);
   });
+
+  it("in word mode, finds and highlights whole-word matches after an overlapping non-boundary prefix", () => {
+    const s: SearchSettings = { ...S, matchMode: "word" };
+    const item = tab("Meeting 1/11/2026");
+    const [result] = search([item], "11", s);
+    expect(result?.item).toBe(item);
+    expect(result?.ranges).toEqual([[10, 12]]);
+  });
 });
 
 describe("fileStem", () => {

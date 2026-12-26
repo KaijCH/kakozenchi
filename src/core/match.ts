@@ -112,11 +112,15 @@ export function findTerm(
     if (at < 0) break;
     const start = starts[at];
     const end = ends[at + term.needle.length - 1];
+    let matched = false;
     if (start !== undefined && end !== undefined) {
       const onWordBoundaries = !isWordCharBefore(hay.text, start) && !isWordCharAt(hay.text, end);
-      if (options.matchMode !== "word" || onWordBoundaries) ranges.push([start, end]);
+      if (options.matchMode !== "word" || onWordBoundaries) {
+        ranges.push([start, end]);
+        matched = true;
+      }
     }
-    from = at + Math.max(1, term.needle.length);
+    from = matched ? at + term.needle.length : at + 1;
   }
   return ranges.length ? ranges : null;
 }

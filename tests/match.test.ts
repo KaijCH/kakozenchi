@@ -86,6 +86,19 @@ describe("match modes", () => {
     expect(matches("the abc_123 file", "abc123", WORD)).toBe(true);
   });
 
+  it("word mode still finds valid matches after a rejected overlapping candidate", () => {
+    expect(ranges("a aa", "aa", WORD)).toEqual([[2, 4]]);
+    expect(ranges("xab aba", "aba", WORD)).toEqual([[4, 7]]);
+    expect(ranges("xa-a-a", "a-a", { ...WORD, ignoreSeparators: false })).toEqual([[3, 6]]);
+    // Accepted matches still advance past the matched span so highlights stay non-overlapping.
+    expect(ranges("a a a", "aa", WORD)).toEqual([[0, 3]]);
+    expect(ranges("aa aa", "aa", WORD)).toEqual([
+      [0, 2],
+      [3, 5],
+    ]);
+    expect(matches("xaa a", "aa", WORD)).toBe(false);
+  });
+
   it("exact mode compares the whole text, ignoring case and separators", () => {
     expect(matches("Hello", "hello", EXACT)).toBe(true);
     expect(matches("Hello World", "hello", EXACT)).toBe(false);
