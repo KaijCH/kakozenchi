@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fileStem, search } from "../src/core/search";
+import { fileStem, search, SearchIndex } from "../src/core/search";
 import { DEFAULT_SETTINGS } from "../src/settings/defaults";
 import type { SearchSettings } from "../src/settings/schema";
 import { closedTab, download, favorite, tab } from "./helpers";
@@ -96,6 +96,62 @@ describe("search", () => {
     const [result] = search([item], "11", s);
     expect(result?.item).toBe(item);
     expect(result?.ranges).toEqual([[10, 12]]);
+  });
+
+  it("finds and highlights Greek words ending in sigma, in capitals or not", () => {
+    for (const [title, query, end] of [
+      ["ΠΑΣΧΑ 2027", "ΠΑΣ", 3],
+      ["ΟΔΟΣ.pdf", "ΟΔΟΣ", 4],
+      ["1Σ report", "1Σ", 2],
+      ["οδος αθηνων", "ΟΔΟΣ", 4],
+      ["ΟΔΟΣ ΑΘΗΝΩΝ", "οδος", 4],
+    ] as const) {
+      expect(search([tab(title)], query, S)[0]?.ranges, `${query} in ${title}`).toEqual([[0, end]]);
+    }
+  });
+
+  it("finds and highlights Korean letters typed separately", () => {
+    for (const [title, query, end] of [
+      ["ㄱㅏ test", "ㄱㅏ", 2],
+      ["하ㄳ", "하ㄳ", 2],
+      ["\uFFA1\uFFC2 x", "\uFFA1\uFFC2", 2],
+    ] as const) {
+      expect(search([tab(title)], query, S)[0]?.ranges, `${query} in ${title}`).toEqual([[0, end]]);
+    }
+  });
+});
+
+describe("SearchIndex", () => {
+  it("matches search() across repeated queries, modes, URLs, and removals", () => {
+    const items = [
+      tab("ABC-123 release notes", { key: "tab:1", time: 10, url: "https://example.com/release" }),
+      tab("Inbox", { key: "tab:2", time: 20, url: "https://mail.example.com/abc-123" }),
+      download("Report.pdf", { key: "download:1", time: 30, exists: true }),
+      download("Gone.pdf", { key: "download:2", time: 40, exists: false }),
+      favorite("Cafe\u0301 menu", { key: "fav:1", time: 50 }),
+    ];
+
+    for (const settings of [
+      S,
+      { ...S, tabFields: ["title", "url"] as SearchSettings["tabFields"] },
+      {
+        ...S,
+        matchMode: "word" as const,
+        tabFields: ["title", "url"] as SearchSettings["tabFields"],
+      },
+      { ...S, matchMode: "exact" as const },
+      { ...S, showMissingDownloads: "hide" as const },
+    ]) {
+      const index = new SearchIndex(items, settings);
+      for (const query of ["abc", "abc-123", "release notes", "report", "gone", "caf\u00e9", "-"]) {
+        expect(index.search(query)).toEqual(search(items, query, settings));
+      }
+    }
+
+    const index = new SearchIndex(items, S);
+    expect(titles(index.search("abc"))).toEqual(["ABC-123 release notes"]);
+    index.remove("tab:1");
+    expect(index.search("abc")).toEqual([]);
   });
 });
 

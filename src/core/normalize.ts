@@ -2,7 +2,8 @@
 //
 // Steps, applied one grapheme cluster at a time:
 //   1. Unicode NFKC, so full-width, half-width and NFC/NFD sequences match.
-//   2. Lower-case, unless the match is case-sensitive.
+//   2. Lower-case, unless the match is case-sensitive. Greek "ς" becomes "σ": both are
+//      the lower case of "Σ".
 //   3. Remove separators (anything that is not a letter, digit or combining mark),
 //      if separators are ignored.
 // A map from each position in the normalized text back to the original text is kept,
@@ -10,6 +11,7 @@
 
 /** Anything that is not a letter, number or combining mark counts as a separator. */
 const SEPARATOR = /[^\p{L}\p{N}\p{M}]/u;
+const ASCII_SEPARATORS = /[^0-9A-Za-z]+/g;
 const WORD_CHAR = /[\p{L}\p{N}\p{M}]/u;
 const GRAPHEME_SEGMENTER = new Intl.Segmenter(undefined, { granularity: "grapheme" });
 
@@ -59,7 +61,7 @@ export function normalizeWithMap(input: string, options: NormalizeOptions): Norm
     const start = index;
     const end = index + segment.length;
     let out = segment.normalize("NFKC");
-    if (!options.caseSensitive) out = out.toLowerCase();
+    if (!options.caseSensitive) out = out.toLowerCase().replaceAll("ς", "σ");
     for (const piece of out) {
       if (options.ignoreSeparators && SEPARATOR.test(piece)) continue;
       text += piece;
@@ -72,7 +74,16 @@ export function normalizeWithMap(input: string, options: NormalizeOptions): Norm
   return { text, starts, ends };
 }
 
+/**
+ * The normalized text alone. Always equal to `normalizeWithMap().text`: a text found with
+ * one and not the other would be dropped from the results. Only ASCII takes a shortcut,
+ * because normalizing other texts whole can differ from doing it cluster by cluster.
+ */
 export function normalize(input: string, options: NormalizeOptions): string {
+  if (isAscii(input)) {
+    const folded = options.caseSensitive ? input : input.toLowerCase();
+    return options.ignoreSeparators ? folded.replace(ASCII_SEPARATORS, "") : folded;
+  }
   return normalizeWithMap(input, options).text;
 }
 

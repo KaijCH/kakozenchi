@@ -2,9 +2,9 @@
 // mounted in supplies the sources (`load`) and settings; everything else lives here.
 import type { DuplicateTab } from "../core/duplicates";
 import { comboFromEvent, resolveKeymap, type ActionName } from "../core/keymap";
-import { search } from "../core/search";
+import { SearchIndex } from "../core/search";
 import type { FavoriteItem, MatchResult, SearchItem } from "../core/types";
-import type { Settings } from "../settings/schema";
+import type { SearchSettings, Settings } from "../settings/schema";
 import type { LoadResult, SourceError } from "../sources";
 import {
   activate,
@@ -49,6 +49,7 @@ export class SearchView {
   private keymap: Map<string, ActionName[]>;
 
   private items: SearchItem[] = [];
+  private index: SearchIndex;
   private loaded = false;
   private loadErrors: SourceError[] = [];
   private results: MatchResult[] = [];
@@ -72,6 +73,7 @@ export class SearchView {
     this.list = query(root, ".kz-list");
     this.status = query(root, ".kz-status");
     this.settings = options.settings;
+    this.index = new SearchIndex(this.items, options.settings.search);
     this.keymap = resolveKeymap(options.settings.keymap);
     const block = root.querySelector<HTMLElement>(".kz-dupes");
     const loadDuplicateTabs = options.loadDuplicateTabs;
@@ -112,6 +114,7 @@ export class SearchView {
     if (read !== this.reloads) return; // a newer read has started; its result will be shown
     const first = !this.loaded;
     this.items = result.items;
+    this.index = new SearchIndex(this.items, this.settings.search);
     this.loadErrors = result.errors;
     this.loaded = true;
     this.update(!first);
@@ -119,8 +122,12 @@ export class SearchView {
 
   /** Uses new settings straight away (keys, matching, time format), keeping the query. */
   setSettings(settings: Settings): void {
+    const prevSearch = this.settings.search;
     this.settings = settings;
     this.keymap = resolveKeymap(settings.keymap);
+    if (indexSettingsChanged(prevSearch, settings.search)) {
+      this.index = new SearchIndex(this.items, settings.search);
+    }
     if (this.loaded) this.update();
   }
 
@@ -143,7 +150,7 @@ export class SearchView {
     const maxResults = this.settings.search.maxResults;
     const wanted = keepPlace ? Math.max(this.shown, maxResults) : maxResults;
     if (!keepPlace) this.message = "";
-    this.results = this.loaded ? search(this.items, this.input.value, this.settings.search) : [];
+    this.results = this.loaded ? this.index.search(this.input.value) : [];
     this.shown = Math.min(this.results.length, wanted);
     const kept = this.results.findIndex((r) => r.item.key === selectedKey);
     this.selected = kept >= 0 && kept < this.shown ? kept : this.results.length > 0 ? 0 : -1;
@@ -410,6 +417,7 @@ export class SearchView {
     }
     const keep = this.selected;
     this.items = this.items.filter((i) => i !== item);
+    this.index.remove(item.key);
     this.update();
     if (this.shown > 0) this.select(Math.min(keep, this.shown - 1));
   }
@@ -436,6 +444,18 @@ function rowIndex(target: EventTarget | null): number | undefined {
   const row = target instanceof Element ? target.closest<HTMLElement>(".kz-row") : null;
   const index = row?.dataset.index;
   return index !== undefined ? Number(index) : undefined;
+}
+
+function indexSettingsChanged(a: SearchSettings, b: SearchSettings): boolean {
+  return (
+    a.matchMode !== b.matchMode ||
+    a.caseSensitive !== b.caseSensitive ||
+    a.ignoreSeparators !== b.ignoreSeparators ||
+    a.showMissingDownloads !== b.showMissingDownloads ||
+    a.tabFields.join(",") !== b.tabFields.join(",") ||
+    a.downloadFields.join(",") !== b.downloadFields.join(",") ||
+    a.favoriteFields.join(",") !== b.favoriteFields.join(",")
+  );
 }
 
 function errorMessage(error: unknown): string {

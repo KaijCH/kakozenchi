@@ -123,6 +123,12 @@ Edge versions can't install the extension. Edge's version numbers follow Chromiu
 matched, and a favorite does not match because of the folder it is in. Folders are
 never returned as results.
 
+**Downloads without a file name** are listed by the last part of their address, or by
+the address itself, cut to 200 characters. A `data:` address holds the whole file and
+can be megabytes long, so only its start (`data:image/png;base64`) is kept for
+searching and the tooltip, and without a file name the title is its type, such as
+`data (image/png)` (since 1.2.4; `sources/downloads.ts`).
+
 Each source can be turned off in settings (`sources`, §7).
 
 ### 3.2 Matching rules
@@ -151,7 +157,8 @@ Steps:
    match), lower-case unless `caseSensitive` is on, then remove separators. NFKC is
    applied to one whole visible character (grapheme cluster) at a time, so a letter
    and an accent stored separately, as in file names from a Mac, are joined first:
-   `é` matches `é` however it is stored, but `e` doesn't match `é`.
+   `é` matches `é` however it is stored, but `e` doesn't match `é`. When lower-casing,
+   the Greek `ς` (used at the end of a word) becomes `σ`, so `ΟΔΟΣ` matches `οδος`.
 2. While removing separators from the text, keep a map from each position in the
    cleaned text back to its position in the original. Highlighting uses this map, so
    in `abc.123.pdf` the highlight covers the original `abc.123`, separators included.
@@ -730,6 +737,14 @@ the item: the result list looks them up when it draws a row (§5.1).
   reach JavaScript's exact-integer limit (2^53). A counter rather than a timestamp,
   because two reads can start in the same millisecond and the clock can be moved
   back.
+- **Titles are normalized once, not on every key** (since 1.2.4). `SearchIndex`
+  (`core/search.ts`) keeps the normalized text (§3.2) of every searched field, made the
+  first time a search needs it. `SearchView` makes a new index when the sources are
+  read again or a search setting other than `maxResults` changes, and takes a single
+  item out when its row is closed or removed. The maps used for highlighting are larger
+  and needed only for matches, so they are made for each search and not kept. The first
+  search after a new index does the normalizing, so it takes longer than the ones after
+  it, mostly for titles that are not plain English letters.
 - When it is opened, it loads every source and asks for the cursor to go to the
   search box (Edge doesn't always allow it, §5.3). Every opening starts with an empty
   search: closing the panel ends its page, and the search with it. That includes the

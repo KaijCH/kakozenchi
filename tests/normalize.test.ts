@@ -47,6 +47,11 @@ describe("normalize", () => {
     expect(kana.ends).toEqual([2, 3, 4]);
   });
 
+  it("treats every form of the Greek sigma as one letter, unless case-sensitive", () => {
+    for (const word of ["ΟΔΟΣ", "οδος", "οδοσ"]) expect(normalize(word, IGNORE)).toBe("οδοσ");
+    expect(normalize("οδος", { caseSensitive: true, ignoreSeparators: true })).toBe("οδος");
+  });
+
   it("maps every normalized position back to the original text", () => {
     const n = normalizeWithMap("a.b-c", IGNORE);
     expect(n.text).toBe("abc");
@@ -59,6 +64,35 @@ describe("normalize", () => {
     expect(n.text).toBe("😀x");
     expect(n.starts).toEqual([0, 0, 2]);
     expect(n.ends).toEqual([2, 2, 3]);
+  });
+
+  it("fast map-free normalize() always matches normalizeWithMap().text", () => {
+    const samples = [
+      "ABC-123.pdf",
+      "ＡＢＣ－１２３",
+      "Cafe\u0301",
+      "Caf\u00e9",
+      "\uFF76\uFF9E\uFF97\uFF7D",
+      "X\u0301",
+      "\u1100\u1161",
+      "ΑΘΗΝΑΣ",
+      "ΟΔΟΣ.pdf",
+      "οδος Σ 1Σ",
+      "ㄱㅏ test",
+      "하ㄳ",
+      "\uFFA1\uFFC2 x",
+      "😀x-y",
+    ];
+    for (const options of [
+      IGNORE,
+      KEEP,
+      { caseSensitive: true, ignoreSeparators: true },
+      { caseSensitive: true, ignoreSeparators: false },
+    ]) {
+      for (const sample of samples) {
+        expect(normalize(sample, options)).toBe(normalizeWithMap(sample, options).text);
+      }
+    }
   });
 });
 

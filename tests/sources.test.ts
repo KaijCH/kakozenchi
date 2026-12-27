@@ -1,6 +1,7 @@
 // The duplicate-tab listener (docs/design.md §5.4, "Counting"), with Edge's events faked.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { watchDuplicateTabs } from "../src/sources";
+import { loadDownloads, sanitizeDownloadUrl } from "../src/sources/downloads";
 
 type Listener = (...args: unknown[]) => void;
 
@@ -76,5 +77,77 @@ describe("watchDuplicateTabs", () => {
     vi.advanceTimersByTime(1000);
     expect(onChange).not.toHaveBeenCalled();
     for (const event of Object.values(tabs)) expect(event.count).toBe(0);
+  });
+});
+
+describe("loadDownloads & sanitizeDownloadUrl", () => {
+  it("strips payloads from data: URLs and uses a short fallback title when filename is empty", async () => {
+    const hugeDataUrl = `data:image/png;base64,${"A".repeat(50_000)}`;
+    const bareDataUrl = `data:,${"x".repeat(50_000)}`;
+    const longHttpUrl = `https://example.com/?q=${"b".repeat(500)}`;
+
+    expect(sanitizeDownloadUrl(hugeDataUrl)).toBe("data:image/png;base64");
+    expect(sanitizeDownloadUrl("https://example.com/report.pdf")).toBe(
+      "https://example.com/report.pdf",
+    );
+
+    vi.stubGlobal("chrome", {
+      downloads: {
+        search: vi.fn().mockResolvedValue([
+          {
+            id: 1,
+            filename: "",
+            finalUrl: hugeDataUrl,
+            url: hugeDataUrl,
+            state: "interrupted",
+            exists: false,
+            bytesReceived: 0,
+            totalBytes: -1,
+            startTime: "2026-12-01T10:00:00.000Z",
+          },
+          {
+            id: 2,
+            filename: "C:\\Downloads\\chart.png",
+            finalUrl: hugeDataUrl,
+            url: hugeDataUrl,
+            state: "complete",
+            exists: true,
+            bytesReceived: 100,
+            totalBytes: 100,
+            startTime: "2026-12-01T10:00:00.000Z",
+            endTime: "2026-12-01T10:00:05.000Z",
+          },
+          {
+            id: 3,
+            filename: "",
+            finalUrl: bareDataUrl,
+            url: bareDataUrl,
+            state: "in_progress",
+            exists: true,
+            bytesReceived: 10,
+            totalBytes: 20,
+            startTime: "2026-12-01T10:00:00.000Z",
+          },
+          {
+            id: 4,
+            filename: "",
+            finalUrl: longHttpUrl,
+            url: longHttpUrl,
+            state: "complete",
+            exists: true,
+            bytesReceived: 10,
+            totalBytes: 10,
+            startTime: "2026-12-01T10:00:00.000Z",
+          },
+        ]),
+      },
+    });
+
+    const items = await loadDownloads();
+    expect(items[0]).toMatchObject({ title: "data (image/png)", url: "data:image/png;base64" });
+    expect(items[1]).toMatchObject({ title: "chart.png", url: "data:image/png;base64" });
+    expect(items[2]).toMatchObject({ title: "data download", url: "data:" });
+    expect(items[3]?.title.length).toBeLessThanOrEqual(201);
+    expect(items[3]?.title.endsWith("…")).toBe(true);
   });
 });

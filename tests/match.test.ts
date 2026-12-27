@@ -3,7 +3,7 @@ import {
   compileTerms,
   findTerm,
   Haystack,
-  isExactAsTyped,
+  isExactAsTypedHaystack,
   mergeRanges,
   parseQuery,
   type MatchOptions,
@@ -151,13 +151,14 @@ describe("highlight ranges", () => {
   });
 });
 
-describe("isExactAsTyped", () => {
-  const terms = (q: string) => compileTerms(q, SUBSTRING);
+describe("isExactAsTypedHaystack", () => {
+  const exact = (text: string, query: string) =>
+    isExactAsTypedHaystack(new Haystack(text, SUBSTRING), compileTerms(query, SUBSTRING));
   it("is true only when every term appears as typed, ignoring case", () => {
-    expect(isExactAsTyped("ABC-123 release notes", terms("abc-123"), SUBSTRING)).toBe(true);
-    expect(isExactAsTyped("abc123-backup.zip", terms("abc-123"), SUBSTRING)).toBe(false);
-    expect(isExactAsTyped("Notes for ABC", terms("abc notes"), SUBSTRING)).toBe(true);
-    expect(isExactAsTyped("Notes for ABC", terms("abc memo"), SUBSTRING)).toBe(false);
+    expect(exact("ABC-123 release notes", "abc-123")).toBe(true);
+    expect(exact("abc123-backup.zip", "abc-123")).toBe(false);
+    expect(exact("Notes for ABC", "abc notes")).toBe(true);
+    expect(exact("Notes for ABC", "abc memo")).toBe(false);
   });
 });
 

@@ -11,6 +11,13 @@ in both `package.json` and `public/manifest.json`.
 
 ## [Unreleased]
 
+## [1.2.4] - 2026-12-27
+
+### Changed
+
+- Searching is faster with thousands of tabs, downloads and favorites. Titles are
+  prepared for matching once after the list loads or changes, not again on every key.
+
 ### Fixed
 
 - With **Whole words** on, searching `11` finds titles such as `Meeting 1/11/2026` and
@@ -20,6 +27,10 @@ in both `package.json` and `public/manifest.json`.
   `café` finds a file named on a Mac, which can store the `é` as an `e` and a separate
   accent. Searching `cafe` no longer finds such a file, as was already the case for any
   other `café`.
+- Greek words ending in `ς` are found when searched in capitals: `ΟΔΟΣ` finds `οδος`.
+- A download whose address holds the file itself (a `data:` address, as for some saved
+  images) no longer slows searching down. If it has no file name, it's listed by its
+  type, such as `data (image/png)`, instead of by the whole address.
 
 ## [1.2.3] - 2026-12-25
 
@@ -410,7 +421,8 @@ The first version: a toolbar popup.
 - The keys inside the popup can't be changed yet (a settings page is planned).
 - The toolbar icon is Edge's default letter icon.
 
-[Unreleased]: https://github.com/KaijCH/kakozenchi/compare/v1.2.3...HEAD
+[Unreleased]: https://github.com/KaijCH/kakozenchi/compare/v1.2.4...HEAD
+[1.2.4]: https://github.com/KaijCH/kakozenchi/compare/v1.2.3...v1.2.4
 [1.2.3]: https://github.com/KaijCH/kakozenchi/compare/v1.2.2...v1.2.3
 [1.2.2]: https://github.com/KaijCH/kakozenchi/compare/v1.2.1...v1.2.2
 [1.2.1]: https://github.com/KaijCH/kakozenchi/compare/v1.2.0...v1.2.1

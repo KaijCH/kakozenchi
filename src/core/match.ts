@@ -31,10 +31,10 @@ export function parseQuery(query: string): string[] {
 
 /** A term prepared for matching. */
 export interface Term {
-  /** As typed, without quotes: used for the "exact as typed" ranking check. */
-  raw: string;
   /** Normalized form searched for in normalized text. */
   needle: string;
+  /** Normalized with separators kept, for the "exact as typed" ranking check. */
+  exactNeedle: string;
   /**
    * True when the term is made only of separators (e.g. "-"): it is then matched with
    * separators kept, as docs/design.md §3.2 step 3 says.
@@ -48,33 +48,49 @@ export function compileTerms(query: string, options: MatchOptions): Term[] {
     options.matchMode === "exact"
       ? [query.replace(/"/g, " ").trim()].filter(Boolean)
       : parseQuery(query);
+  const kept: NormalizeOptions = { caseSensitive: options.caseSensitive, ignoreSeparators: false };
   return raws.map((raw) => {
+    const exactNeedle = normalize(raw, kept);
+    if (!options.ignoreSeparators) {
+      return { needle: exactNeedle, exactNeedle, literal: false };
+    }
     const needle = normalize(raw, options);
-    if (needle || !options.ignoreSeparators) return { raw, needle, literal: false };
-    return { raw, needle: normalize(raw, { ...options, ignoreSeparators: false }), literal: true };
+    if (needle) return { needle, exactNeedle, literal: false };
+    return { needle: exactNeedle, exactNeedle, literal: true };
   });
 }
 
 /**
  * Normalizes one text lazily, in the two forms terms may need: with separators removed
  * (the default) and with separators kept (for literal terms and the exactness check).
+ * Only the plain normalized strings are cached across searches; highlight index maps are
+ * built on demand via `get()` so memory stays bounded for large lists.
  */
 export class Haystack {
-  private main: Normalized | undefined;
-  private kept: Normalized | undefined;
+  private plainMain: string | undefined;
+  private plainKept: string | undefined;
 
   constructor(
     readonly text: string,
-    private readonly options: MatchOptions,
+    private readonly options: NormalizeOptions,
   ) {}
 
+  /** Plain normalized string (no index map), cached for fast repeated filtering. */
+  plain(literal: boolean): string {
+    if (literal || !this.options.ignoreSeparators) {
+      this.plainKept ??= normalize(this.text, this.keptOptions());
+      return this.plainKept;
+    }
+    this.plainMain ??= normalize(this.text, this.options);
+    return this.plainMain;
+  }
+
+  /** Normalized text with UTF-16 highlight map; computed on demand, not retained. */
   get(literal: boolean): Normalized {
     if (literal || !this.options.ignoreSeparators) {
-      this.kept ??= normalizeWithMap(this.text, this.keptOptions());
-      return this.kept;
+      return normalizeWithMap(this.text, this.keptOptions());
     }
-    this.main ??= normalizeWithMap(this.text, this.options);
-    return this.main;
+    return normalizeWithMap(this.text, this.options);
   }
 
   private keptOptions(): NormalizeOptions {
@@ -97,12 +113,14 @@ export function findTerm(
 
   if (options.matchMode === "exact") {
     for (const candidate of stem ? [hay, stem] : [hay]) {
-      if (candidate.get(term.literal).text === term.needle) {
+      if (candidate.plain(term.literal) === term.needle) {
         return [[0, candidate.text.length]];
       }
     }
     return null;
   }
+
+  if (!hay.plain(term.literal).includes(term.needle)) return null;
 
   const { text, starts, ends } = hay.get(term.literal);
   const ranges: Range[] = [];
@@ -125,14 +143,10 @@ export function findTerm(
   return ranges.length ? ranges : null;
 }
 
-/** Whether every term occurs in the text exactly as typed, ignoring case only (§3.3). */
-export function isExactAsTyped(text: string, terms: Term[], options: MatchOptions): boolean {
-  const kept = { caseSensitive: options.caseSensitive, ignoreSeparators: false };
-  const hay = normalize(text, kept);
-  return terms.every((t) => {
-    const needle = normalize(t.raw, kept);
-    return needle !== "" && hay.includes(needle);
-  });
+/** Whether every term occurs in the cached haystack exactly as typed, ignoring case only (§3.3). */
+export function isExactAsTypedHaystack(hay: Haystack, terms: Term[]): boolean {
+  const text = hay.plain(true);
+  return terms.every((t) => t.exactNeedle !== "" && text.includes(t.exactNeedle));
 }
 
 /** Sorts ranges and merges the ones that overlap or touch. */
