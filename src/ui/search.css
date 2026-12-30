@@ -8,7 +8,7 @@
   color: var(--kz-fg);
   background: var(--kz-fill-input);
   border: 1px solid transparent;
-  border-radius: var(--kz-radius);
+  border-radius: var(--kz-radius-search);
 }
 
 .kz-search:focus {
@@ -28,13 +28,18 @@
    */
   --kz-line: calc(var(--kz-font-size) * 1.45);
   --kz-icon: calc(var(--kz-line) * 0.7);
+  /* The × and trash can: 10% taller than one line (2026-12-21). */
+  --kz-action-height: calc(var(--kz-line) * 1.1);
 
   display: grid;
   /*
    * Type icon | site/file icon | title, with the time on a line below it | × (tabs) or
-   * trash can (favorites). One grid, so columns line up across rows.
+   * trash can (favorites). One grid, so columns line up across rows. In Chrome the outer
+   * two are wider, to keep the type icon and the button away from the card's edges.
    */
-  grid-template-columns: var(--kz-icon) var(--kz-icon) minmax(0, 1fr) 22px;
+  grid-template-columns:
+    calc(var(--kz-icon) + var(--kz-col-pad)) var(--kz-icon) minmax(0, 1fr)
+    calc(22px + var(--kz-col-pad));
   /*
    * Rows keep their own height. The side panel stretches the list to its full height,
    * and a grid's default (align-content: normal) would share that spare height out
@@ -45,6 +50,8 @@
   margin-top: 8px;
   overflow-y: auto;
   overscroll-behavior: contain;
+  background: var(--kz-bg-card);
+  border-radius: var(--kz-radius-card);
 }
 
 .kz-list[hidden] {
@@ -57,8 +64,8 @@
   grid-column: 1 / -1;
   grid-template-columns: subgrid;
   align-items: start;
-  padding: 5px 8px;
-  border-radius: var(--kz-radius);
+  padding: 5px var(--kz-row-pad-x);
+  border-radius: var(--kz-radius-row);
   cursor: default; /* Downloads look non-clickable: they are display-only. */
 }
 
@@ -164,18 +171,18 @@
   align-items: center;
   justify-content: center;
   /*
-   * 10% larger than one line (2026-12-21). The negative margins take the extra back
-   * out of the layout, so the box grows into the row's padding and the time below
-   * the title doesn't move.
+   * A little larger than one line. The negative margins take the extra back out of the
+   * layout, so the box grows into the row's padding and the time below the title
+   * doesn't move.
    */
   width: 22px;
-  height: calc(var(--kz-line) * 1.1);
-  margin-block: calc(var(--kz-line) * -0.05);
+  height: var(--kz-action-height);
+  margin-block: calc((var(--kz-line) - var(--kz-action-height)) / 2);
   padding: 0;
   color: var(--kz-fg-dim);
   background: none;
   border: 0;
-  border-radius: 4px;
+  border-radius: var(--kz-radius-action);
   cursor: pointer;
   visibility: hidden; /* Takes its space on every row, so times stay aligned. */
 }
@@ -217,7 +224,7 @@
   align-items: center;
   justify-content: flex-end;
   gap: 8px;
-  padding: 0 8px; /* the row's own padding: Cancel's right edge lines up with the trash can's */
+  padding: 0 var(--kz-confirm-pad-x); /* so Cancel covers the trash can */
   cursor: default;
 }
 
@@ -227,7 +234,7 @@
   padding: 0 12px;
   font: inherit;
   border: 0;
-  border-radius: var(--kz-radius);
+  border-radius: var(--kz-radius-button);
   cursor: pointer;
 }
 
@@ -238,28 +245,21 @@
 
 .kz-confirm-cancel {
   color: var(--kz-fg);
-  /* A step softer than the hover grey (whiter in light), still apart from the selected row. */
-  background: color-mix(in srgb, var(--kz-fill-close-hover), var(--kz-bg) 25%);
+  background: var(--kz-fill-cancel); /* theme.css says how its greys were chosen */
 }
 
 .kz-confirm-remove:hover {
   filter: brightness(1.1);
 }
 
-/*
- * Cancel's hover moves its grey toward the text colour (darker in light, lighter in
- * dark), away from the selected row's fill. Brightening it instead made it the same
- * grey as the row in light mode, and Cancel starts out hovered: it appears right
- * under the pointer, where the trash can was.
- */
 .kz-confirm-cancel:hover {
-  background: color-mix(in srgb, var(--kz-fill-close-hover), var(--kz-fg) 10%);
+  background: var(--kz-fill-cancel-hover);
 }
 
 .kz-more {
   grid-column: 1 / -1;
   justify-self: start;
-  margin: 4px 0 0 34px;
+  margin: 4px 0 0 calc(34px + var(--kz-col-pad));
   padding: 3px 8px;
   font: inherit;
   color: var(--kz-accent);
@@ -321,16 +321,16 @@
   padding: 7px 12px;
   font: inherit;
   line-height: 1.45; /* so --kz-dupes-button-height above is exact */
-  color: var(--kz-fg);
+  color: var(--kz-on-button);
   text-align: center;
-  background: var(--kz-fill-input); /* a fill, no border: the panel has no lines (§5.1) */
+  background: var(--kz-fill-button); /* a fill, no border: the panel has no lines (§5.1) */
   border: 0;
-  border-radius: var(--kz-radius);
+  border-radius: var(--kz-radius-button);
   cursor: pointer;
 }
 
 .kz-dupes-button:hover {
-  background: var(--kz-fill-selected);
+  background: var(--kz-fill-button-hover);
 }
 
 .kz-dupes-button:focus-visible {
@@ -349,5 +349,36 @@
 }
 
 .kz-dupes-button.is-busy:hover {
-  background: var(--kz-fill-input);
+  background: var(--kz-fill-button);
+}
+
+/* ---- Chrome (docs/design.md §5.2): what theme.css can't change with a token ---- */
+
+:root[data-browser="chrome"] .kz-search {
+  height: 36px;
+}
+
+:root[data-browser="chrome"] .kz-search:focus {
+  outline-offset: 2px;
+}
+
+/* The browser's own grey would be hard to read on Chrome's dark search box (2.4:1). */
+:root[data-browser="chrome"] .kz-search::placeholder {
+  color: var(--kz-fg-dim);
+  opacity: 1;
+}
+
+/* The results are a card. */
+:root[data-browser="chrome"] .kz-list {
+  --kz-action-height: 22px; /* as tall as it is wide, so its hover shape is a circle */
+
+  padding-block: 8px;
+  scroll-padding-block: 8px; /* the first and last row stop short of the card's edge too */
+  /*
+   * border-radius doesn't cut off the scrollbar, which would square the card's right
+   * corners. Its track is see-through because the browser's own dark one is almost the
+   * color of the background, so the card would seem to end before it.
+   */
+  clip-path: inset(0 round var(--kz-radius-card));
+  scrollbar-color: light-dark(#8b8b8b, #9f9f9f) transparent;
 }

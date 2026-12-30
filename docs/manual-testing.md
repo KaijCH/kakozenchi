@@ -84,6 +84,20 @@ to the manifest, the background script or anything that calls `chrome.*`.
 | 35 | Select a result with the arrow keys, click the panel's empty area below the list, then press `/` | The cursor goes back to the search box; the text is kept |
 | 36 | Switch Edge between Light and Dark (Settings → Appearance) | The panel follows |
 
+**In Chrome,** also check its own look (design §5.1, §5.2), in light and in dark. Open
+Chrome's Bookmarks side panel first, to compare. These checks have letters so that the
+numbers below don't move:
+
+| # | Do this | Expected |
+|---|---|---|
+| A | With Chrome's default theme, search for something with a few results | The background, the white (dark: lighter grey) search box and card, and the text colors match Chrome's Bookmarks panel. The card ends just below the last row |
+| B | Search for something with many results; press `Ctrl+End`, then `Ctrl+Home` | The card scrolls, and all four of its corners stay round, also beside the scrollbar. The selected row stops a little short of the card's edge |
+| C | Search for something that isn't there | "No matches." and no empty card |
+| D | Hover a tab's `×`, then click a bookmark's trash can | The hover shape is a circle. **Cancel** covers the trash can, and its right edge is where the trash can's was, also in a narrow panel |
+| E | With duplicate tabs open, click **Close … duplicate tabs** and keep the pointer on it | The button fades but stays blue (it can be too quick to see) |
+| F | Open the settings page, and zoom out until the page is shorter than the window | One card on a light grey (dark: dark grey) background, with no pale blue anywhere |
+| G | Set **Theme** to the opposite of Chrome's | Both pages switch completely, including the settings card's edge |
+
 ### Settings
 
 | # | Do this | Expected |

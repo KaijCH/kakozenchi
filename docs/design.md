@@ -875,7 +875,7 @@ shape.
   for tabs and favorites or the full path for downloads.
 - **Selected row:** the row selected with the keyboard or the mouse gets a soft,
   rounded background fill. This is the only visual marker, and it is a fill, not a
-  line.
+  line. In Chrome the fill has square corners and goes the full width of the card (below).
 - **Close button:** open-tab rows end with a small `×` (Fluent `Dismiss`). It
   appears on the hovered or selected row; clicking it closes that tab without
   switching to it, and the side panel stays open, like `tab.close`
@@ -893,7 +893,8 @@ shape.
   padding with negative margins so the row's layout doesn't move. Both symbols are
   cropped to their own height (`VIEW_BOXES`, like the icons below) and drawn 11.5 px
   tall. That is 10% larger than the trash can was; the `×` grows more (it was about
-  8 px), because its 16 px box had more empty space around it.
+  8 px), because its 16 px box had more empty space around it. In Chrome the hover shape
+  is a circle, 22 px each way.
 - **Asking before removing** (added 2026-12-20, §3.4): the row's own content fades to
   20% and blurs (1px), so its text doesn't compete with the buttons, and two buttons
   (one line plus padding, 20% taller than that, about 30px) cover the row, side by
@@ -920,27 +921,46 @@ shape.
     fills the full 70%, the same height as a site icon.
   - History: first 80%, then 60%, then 70% with matching heights, all on 2026-12-05
     after trying them in Edge.
+- **In Chrome, the results are a card** (added 2026-12-30): white, or a lighter grey in
+  dark mode, with rounded corners, on the panel's pale blue or dark grey background, like
+  Chrome's own side panels (§5.2). The card is as tall as its rows, up to the height of the
+  panel, and then scrolls. Without results there is no card. The type icon, the row's
+  button and **Cancel** are all 12 px in from the card's edges, or 8 px in a panel 360 px
+  wide or less. Two details in `ui/search.css` are easy to undo by mistake:
+  - A row's padding doesn't move its button, because the grid's outer columns have fixed
+    widths. `--kz-col-pad` makes those columns wider instead.
+  - Rounded corners don't cut off a scrollbar, so `clip-path` does, and the scrollbar's
+    track is see-through so that the card doesn't seem to end before it.
 - **Implementation:** a single CSS grid
-  (`grid-template-columns: <icon> <icon> 1fr max-content 22px`), so the columns stay
-  aligned across all rows. The rows are ARIA `listbox` and `option` elements, so
-  screen readers can use them.
+  (`grid-template-columns: <icon> <icon> 1fr 22px`, with wider outer columns in Chrome), so
+  the columns stay aligned across all rows. The rows are ARIA `listbox` and `option`
+  elements, so screen readers can use them.
 
-### 5.2 Theme: follow Edge
+### 5.2 Theme: follow the browser
 
 - The side panel and the settings page follow Edge's **Settings → Appearance →
   Overall appearance** (Light,
   Dark or System). It does so with CSS `color-scheme: light dark` and
   `@media (prefers-color-scheme: dark)`. Chromium reports the browser's own
   appearance setting to these, so there is no extra code (to verify in Edge).
-- Colors are CSS custom properties with a light set and a dark set. They use neutral
-  colors close to Edge's own Fluent design (the colors of Edge's menus and settings
+- Colors are CSS custom properties with a light set and a dark set. In Edge they are
+  neutral colors close to its own Fluent design (the colors of Edge's menus and settings
   pages), so the panel looks like part of the browser.
+- **Chrome has its own look** (built 2026-12-30, not yet released): white parts on a pale
+  blue background, a pill-shaped search box and buttons, and Chrome's blue as the accent.
+  The values are those of Chrome 159's own side panels, from its source code. A second
+  block of the same properties, `:root[data-browser="chrome"]` in `ui/theme.css`, replaces
+  Edge's; the attribute is set before the page is first drawn (§5.5). What a property can't
+  express is in a short Chrome section at the end of `search.css`, `sidepanel.css` and
+  `options.css`. The icons are still Edge's in both.
+- **The settings page in Chrome** is one card on a neutral light grey, not the panel's pale
+  blue: across a whole tab, blue would clash with a Chrome theme of another color.
 - The font is Edge's interface font, `"Segoe UI Variable", "Segoe UI", system-ui`, at
-  about 13–14 px.
+  about 13–14 px. In Chrome it is `system-ui` first.
 - **Limitation:** extensions in Edge can read light or dark, but **not** Edge's
   colored themes or accent color. Chromium has no API for it; `theme.getCurrent` is
   Firefox-only. With a colored Edge theme, the panel still uses neutral light or dark
-  colors. (A setting to pick an accent color was considered and dropped, 2026-12-20.)
+  colors; with a colored Chrome theme, Chrome's default blue or grey. (A setting to pick an accent color was considered and dropped, 2026-12-20.)
 - Setting `ui.theme`: `"browser"` (default, follow Edge) | `"light"` | `"dark"`. The
   settings page calls the default **Same as browser** (until 2026-12-24 **Same as
   Edge**): it follows the browser's own appearance setting, not the operating system
@@ -1335,6 +1355,7 @@ extension will run in.
   saved page and its shortcuts address. Pages pass it on as a parameter, so tests can
   choose a browser. The HTML files leave these words out and the page fills them in
   before it loads anything, so the wrong word never shows.
+- **Looks:** the stylesheets read the same attribute (§5.2).
 - **What stays the same:** names in code and in saved settings (`sources.favorites`,
   `favorite.remove`), so settings carry over. This document says "favorites" for both.
 - **The manifest** is read by the browser and the stores, not by our code, so it can't
@@ -1694,8 +1715,9 @@ they will also show up while building and testing phase 1.
   Edge's events didn't close it in Edge 158. On 2026-12-12 a second toggle, in which
   the panel answered whether it was open, worked in Edge 159 but was replaced the
   same day by the two keys.
-- **Theme:** follows Edge's light or dark appearance. Edge's colored themes can't be
-  read by extensions (§5.2).
+- **Theme:** follows the browser's light or dark appearance. Colored browser themes can't
+  be read by extensions (§5.2). Edge and Chrome each get their own colors and shapes
+  (decided 2026-12-29, built 2026-12-30).
 - **UI: side panel only** (decided 2026-12-04). The popup of earlier versions is
   removed; the toolbar icon and `Ctrl+Shift+F` open the side panel (§5.3).
 - **`Escape` never closes the side panel** (decided 2026-12-04). It clears the search;

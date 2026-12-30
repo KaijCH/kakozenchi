@@ -1,4 +1,4 @@
-/* The side panel fills Edge's sidebar; its width is set by the user (docs/design.md §5). */
+/* The side panel fills the browser's sidebar; its width is set by the user (docs/design.md §5). */
 
 html,
 body {
@@ -40,6 +40,14 @@ body {
 
 /* Narrow panels: tighter spacing, so titles keep as much room as possible. */
 @media (max-width: 360px) {
+  :root {
+    --kz-row-pad-x: 4px;
+  }
+
+  :root[data-browser="chrome"] {
+    --kz-row-pad-x: 8px;
+  }
+
   .panel {
     padding: 8px 6px;
   }
@@ -49,6 +57,16 @@ body {
   }
 
   .panel .kz-row {
-    padding: 4px 4px;
+    padding: 4px var(--kz-row-pad-x);
   }
+}
+
+/* ---- Chrome: the results are a card (search.css) ---- */
+
+:root[data-browser="chrome"] .panel {
+  padding: 8px; /* narrow panels too */
+}
+
+:root[data-browser="chrome"] .panel .kz-list {
+  flex: 0 1 auto; /* a card as tall as its rows, not as the panel; it still scrolls */
 }

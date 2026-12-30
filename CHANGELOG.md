@@ -15,6 +15,9 @@ in both `package.json` and `public/manifest.json`.
 
 - In Chrome, the side panel and the settings page say **bookmarks** instead of Edge's
   word, "favorites". Edge still says favorites. Settings carry over unchanged.
+- In Chrome, the side panel and the settings page have Chrome's own look, in light and dark:
+  its colors, a rounded search box and buttons, and the results on a card. Edge looks the
+  same as before.
 - The store description and the toolbar icon's tooltip say "favorites/bookmarks", so that
   one package fits both browsers.
 - The [privacy policy](PRIVACY.md) covers Google Chrome as well as Microsoft Edge. What
