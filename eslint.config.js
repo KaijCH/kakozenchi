@@ -3,7 +3,8 @@ import globals from "globals";
 import tseslint from "typescript-eslint";
 
 export default tseslint.config(
-  { ignores: ["dist/", "release/", "node_modules/"] },
+  // .github/modernize/ belongs to a VS Code extension; Git ignores it too.
+  { ignores: ["dist/", "release/", "node_modules/", ".github/modernize/"] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {

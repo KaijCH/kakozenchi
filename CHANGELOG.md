@@ -17,6 +17,8 @@ in both `package.json` and `public/manifest.json`.
   word, "favorites". Edge still says favorites. Settings carry over unchanged.
 - The store description and the toolbar icon's tooltip say "favorites/bookmarks", so that
   one package fits both browsers.
+- The [privacy policy](PRIVACY.md) covers Google Chrome as well as Microsoft Edge. What
+  Kakozenchi reads and stores hasn't changed.
 
 ## [1.2.4] - 2026-12-27
 
