@@ -4,9 +4,11 @@
 import { fullTimestamp, timeLabel, type TimeFormat } from "../core/time";
 import type { MatchResult, Range, SearchItem } from "../core/types";
 import { isActionable } from "./actions";
-import { createIcon, TYPE_ICONS, type IconName } from "./icons";
+import type { Browser } from "./browser";
+import { createIcon, createTypeIcon, type IconName } from "./icons";
 
 export interface RenderOptions {
+  browser: Browser;
   now: number;
   timeFormat: TimeFormat;
   locale: string | undefined;
@@ -116,8 +118,7 @@ export function renderRow(
 
   const type = document.createElement("span");
   type.className = "kz-type";
-  const { icon, label } = TYPE_ICONS[item.kind];
-  type.append(createIcon(icon, label));
+  type.append(createTypeIcon(item.kind, options.browser));
 
   const title = document.createElement("span");
   title.className = "kz-title";
@@ -135,10 +136,12 @@ export function renderRow(
 
   row.append(type, itemIcon(item), title, time);
   if (item.kind === "tab") row.append(removeButton("Close tab", "dismiss"));
-  else if (item.kind === "favorite") row.append(removeButton("Remove from favorites", "delete"));
+  else if (item.kind === "favorite") {
+    row.append(removeButton(`Remove from ${options.browser.saved.many}`, "delete"));
+  }
   if (confirming) {
     row.classList.add("is-confirming");
-    row.append(confirmBar(item.title));
+    row.append(confirmBar(item.title, options.browser));
   }
   return row;
 }
@@ -148,11 +151,11 @@ export function renderRow(
  * row's own button, they are left out of Tab-key focus: the keys are the "open" key
  * (Remove) and the "clear" key (Cancel).
  */
-function confirmBar(title: string): HTMLElement {
+function confirmBar(title: string, { saved }: Browser): HTMLElement {
   const bar = document.createElement("div");
   bar.className = "kz-confirm";
   bar.setAttribute("role", "group");
-  bar.setAttribute("aria-label", `Remove "${title}" from favorites?`);
+  bar.setAttribute("aria-label", `Remove "${title}" from ${saved.many}?`);
   const button = (label: string, className: string) => {
     const b = document.createElement("button");
     b.type = "button";

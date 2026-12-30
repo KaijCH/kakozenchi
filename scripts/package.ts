@@ -1,5 +1,5 @@
-// Packs dist/ into release/kakozenchi-<version>.zip: the file uploaded to the Microsoft
-// Edge Add-ons store, and attached to GitHub releases (docs/design.md §11).
+// Packs dist/ into release/kakozenchi-<version>.zip: the one file uploaded to both Microsoft
+// Edge Add-ons and the Chrome Web Store, and attached to GitHub releases (docs/design.md §11).
 // Run it with `npm run package`, which builds first.
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join, relative, sep } from "node:path";

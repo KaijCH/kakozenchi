@@ -11,6 +11,13 @@ in both `package.json` and `public/manifest.json`.
 
 ## [Unreleased]
 
+### Changed
+
+- In Chrome, the side panel and the settings page say **bookmarks** instead of Edge's
+  word, "favorites". Edge still says favorites. Settings carry over unchanged.
+- The store description and the toolbar icon's tooltip say "favorites/bookmarks", so that
+  one package fits both browsers.
+
 ## [1.2.4] - 2026-12-27
 
 ### Changed

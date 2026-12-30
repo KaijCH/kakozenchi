@@ -1,12 +1,12 @@
 // Makes the store screenshots, one set per store: store/edge/screenshots/ and
 // store/chrome/screenshots/ (store/edge/listing.md and store/chrome/listing.md,
-// "Screenshots"). The sets differ only in their captions, which use each browser's
-// words; the panel is the same page in both browsers. Run it with `npm run screenshots`,
+// "Screenshots"). The sets differ in their captions and, on the live pages, in the words
+// the extension itself uses ("favorites" or "bookmarks"). Run it with `npm run screenshots`,
 // which builds first, then look at the PNGs and commit them. Run it before a release
 // when the side panel's look has changed (docs/manual-testing.md).
 //
 // It needs Microsoft Edge installed (set KAKOZENCHI_EDGE to its path if it isn't found);
-// both sets are drawn in Edge. It loads dist/ into a headless Edge with a new, empty
+// both sets are drawn in Edge, which says it is Chrome for the Chrome set. It loads dist/ into a headless Edge with a new, empty
 // profile, and for each shot:
 // - a live panel: opens demo pages from a local server (never your own tabs) and
 //   captures the real side panel page (shot 4);
@@ -339,8 +339,30 @@ interface Target {
 interface Browser {
   /** Opens a new tab and connects to it. */
   open(url: string): Promise<Cdp>;
+  /** The same, with the page seeing the store's own browser (public/browser-flavor.js). */
+  openAs(store: Store, url: string): Promise<Cdp>;
   extensionId: string;
   stop(): Promise<void>;
+}
+
+/** Makes the page see Google Chrome instead of Edge, in both places a page can look. */
+async function poseAsChrome(page: Cdp): Promise<void> {
+  const userAgent = (await page.evaluate("navigator.userAgent")) as string;
+  const version = /Chrome\/(\d+)/.exec(userAgent)?.[1] ?? "";
+  await page.send("Emulation.setUserAgentOverride", {
+    userAgent: userAgent.replace(/ Edg\/\S+/, ""),
+    userAgentMetadata: {
+      brands: [
+        { brand: "Google Chrome", version },
+        { brand: "Chromium", version },
+      ],
+      platform: "Windows",
+      platformVersion: "10.0.0",
+      architecture: "x86",
+      model: "",
+      mobile: false,
+    },
+  });
 }
 
 async function startEdge(edge: string): Promise<Browser> {
@@ -399,6 +421,18 @@ async function startEdge(edge: string): Promise<Browser> {
     return {
       extensionId: new URL(worker.url).host,
       open: async (url) => Cdp.open((await newTab(url)).webSocketDebuggerUrl),
+      openAs: async (store, url) => {
+        // The page checks its browser as it loads, so pose as Chrome before going there.
+        const page = await Cdp.open((await newTab("about:blank")).webSocketDebuggerUrl);
+        if (store === "chrome") await poseAsChrome(page);
+        await page.send("Page.navigate", { url });
+        await waitFor(`${url} to load as ${store}`, async () =>
+          (await page.evaluate("document.documentElement.dataset.browser")) === store
+            ? true
+            : undefined,
+        );
+        return page;
+      },
       stop,
     };
   } catch (error) {
@@ -444,8 +478,12 @@ async function openHtml(
   };
 }
 
-/** Captures the real side panel after opening the shot's demo tabs. */
-async function capturePanel(browser: Browser, shot: LivePanel, file: string): Promise<Buffer> {
+/** Captures the real side panel, once per store, after opening the shot's demo tabs. */
+async function capturePanel(
+  browser: Browser,
+  shot: LivePanel,
+  file: string,
+): Promise<Record<Store, Buffer>> {
   // Demo pages: each just shows its own address.
   const server = createServer((request, response) => {
     response.setHeader("content-type", "text/html");
@@ -461,18 +499,23 @@ async function capturePanel(browser: Browser, shot: LivePanel, file: string): Pr
     );
     await shot.setup(helper, site);
 
-    // The panel opens last in that window, so it is the window's visible tab.
-    const panel = await browser.open(panelUrl);
-    await panel.resize(PANEL.width, PANEL.height, shot.theme);
-    await waitFor(`the panel to show what ${file} needs`, async () =>
-      (await panel.evaluate(shot.ready)) === true ? true : undefined,
-    );
-    await shot.pose(panel);
-    await sleep(300); // the hover fill's transition, if any
-    const png = await panel.capture();
+    const captureAs = async (store: Store): Promise<Buffer> => {
+      // The panel opens last in that window, so it is the window's visible tab.
+      const panel = await browser.openAs(store, panelUrl);
+      await panel.resize(PANEL.width, PANEL.height, shot.theme);
+      await waitFor(`the panel to show what ${file} needs`, async () =>
+        (await panel.evaluate(shot.ready)) === true ? true : undefined,
+      );
+      await shot.pose(panel);
+      await sleep(300); // the hover fill's transition, if any
+      const png = await panel.capture();
+      await panel.send("Page.close"); // the next store's panel needs the same tabs open
+      panel.close();
+      return png;
+    };
+    const pngs = { edge: await captureAs("edge"), chrome: await captureAs("chrome") };
     helper.close();
-    panel.close();
-    return png;
+    return pngs;
   } finally {
     server.close();
   }
@@ -498,25 +541,30 @@ async function makeShot(edge: string, shot: Shot): Promise<void> {
   const browser = await startEdge(edge);
   try {
     if (shot.kind === "page") {
-      const page = await browser.open(`chrome-extension://${browser.extensionId}/${shot.path}`);
-      await page.resize(CANVAS.width, CANVAS.height, shot.theme);
-      await waitFor(`${shot.path} to load`, async () =>
-        (await page.evaluate(shot.ready)) === true ? true : undefined,
-      );
-      await page.evaluate("document.activeElement?.blur()");
-      const png = await page.capture();
-      page.close();
-      for (const store of STORES) save(store, shot.file, png);
+      const url = `chrome-extension://${browser.extensionId}/${shot.path}`;
+      for (const store of STORES) {
+        const page = await browser.openAs(store, url);
+        await page.resize(CANVAS.width, CANVAS.height, shot.theme);
+        await waitFor(`${shot.path} to load`, async () =>
+          (await page.evaluate(shot.ready)) === true ? true : undefined,
+        );
+        await page.evaluate("document.activeElement?.blur()");
+        save(store, shot.file, await page.capture());
+        page.close();
+      }
       return;
     }
-    const panelPng =
-      "savedIn" in shot.panel
-        ? await cutPanel(browser, shot.panel.savedIn)
-        : await capturePanel(browser, shot.panel, shot.file);
+    let panels: Record<Store, Buffer>;
+    if ("savedIn" in shot.panel) {
+      const png = await cutPanel(browser, shot.panel.savedIn);
+      panels = { edge: png, chrome: png };
+    } else {
+      panels = await capturePanel(browser, shot.panel, shot.file);
+    }
     for (const store of STORES) {
       const { page, done } = await openHtml(
         browser,
-        canvasHtml(shot.caption[store], panelPng),
+        canvasHtml(shot.caption[store], panels[store]),
         CANVAS,
       );
       try {

@@ -20,28 +20,6 @@ export const ACTIONS = [
 
 export type ActionName = (typeof ACTIONS)[number];
 
-/** What each action does, for the settings page. `when` says when it applies. */
-export const ACTION_INFO: Record<ActionName, { label: string; when?: string }> = {
-  "selection.next": { label: "Next result" },
-  "selection.prev": { label: "Previous result" },
-  "selection.first": { label: "First result" },
-  "selection.last": { label: "Last result" },
-  "result.activate": { label: "Open the selected result" },
-  "result.secondary": { label: "Open in the current tab", when: "on a favorite" },
-  "tab.close": { label: "Close the selected tab", when: "on an open tab" },
-  "favorite.remove": { label: "Remove the selected favorite", when: "on a favorite" },
-  "query.focus": { label: "Go back to the search box", when: "when the cursor is elsewhere" },
-  "query.clear": { label: "Clear the search", when: "when there is text" },
-  "duplicates.closeInWindow": {
-    label: "Close duplicate tabs in this window",
-    when: "when the search box is empty",
-  },
-  "duplicates.closeInAll": {
-    label: "Close duplicate tabs in all windows",
-    when: "when the search box is empty",
-  },
-};
-
 /**
  * Default bindings. When the user binds one combo to several actions, they are tried
  * in ACTIONS order and the first one that applies handles the key. There is no action

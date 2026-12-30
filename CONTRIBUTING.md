@@ -59,8 +59,8 @@ docs: explain the two-line limit;
 
 Maintainers release by bumping the version in `package.json` and
 `public/manifest.json`, moving **[Unreleased]** in the changelog to the new version,
-tagging `vX.Y.Z`, and running `npm run package` to build the zip for the Edge
-Add-ons store.
+tagging `vX.Y.Z`, and running `npm run package` to build the zip, which
+is the same for the Edge Add-ons store and the Chrome Web Store.
 
 ## Licence
 

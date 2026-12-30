@@ -90,10 +90,10 @@ Where this README uses Edge's names, Chrome's are:
 | Sleeping tabs | Inactive tabs (Memory Saver) |
 | Sync with your Edge account | Sync with your Google Account |
 
-The panel and the settings page say "favorites", Edge's word. Everything else on
-the settings page speaks of "the browser", so it fits both (the theme option is
-**Same as browser**, the shortcut section **Shortcuts in browser**), and its
-**Change in browser…** button opens the shortcuts page of the browser it runs in.
+The panel and the settings page use the word of the browser they run in: "favorites"
+in Edge, "bookmarks" in Chrome. The **Change in browser…** button on the settings page
+opens that browser's shortcuts page. The toolbar icon's tooltip and the description on
+the extensions page can't adapt, so they say "favorites/bookmarks" in both.
 
 ## Use
 
@@ -207,7 +207,7 @@ npm test           # run the tests once (npm run test:watch to re-run on save)
 npm run typecheck
 npm run lint
 npm run format     # format every file (npm run format:check only reports)
-npm run package    # build, then zip dist/ into release/kakozenchi-<version>.zip
+npm run package    # build, then zip dist/ into release/kakozenchi-<version>.zip, for both stores
 npm run icons      # remake every icon PNG from the SVGs in store/shared/icons/ (after editing one)
                    # (npm run icons -- --check only reports; CI runs it)
 npm run screenshots # build, then remake the store screenshots in store/edge/screenshots/
@@ -242,12 +242,12 @@ the automated tests can't cover Edge itself.
 src/
   core/        matching, ranking, times, key handling, duplicate tabs, the last tab: plain logic, fully unit tested
   sources/     reads tabs, closed tabs, downloads and favorites from Edge
-  ui/          the search view: results, actions, duplicate-tab buttons, icons, theme
+  ui/          the search view: results, actions, duplicate-tab buttons, icons, theme, each browser's words
   sidepanel/   the side panel page
   options/     the settings page
   background/  the service worker: global shortcuts, including switching to the last tab
   settings/    settings types, defaults, saving and loading
-public/        copied into dist/ as is (manifest.json, notices)
+public/        copied into dist/ as is (manifest.json, the browser check, notices)
 scripts/       release helpers (package.ts builds the store zip, icons.ts makes the icons)
 store/         not shipped: edge/ and chrome/ (each store's listing, logo and screenshots),
                shared/ (icon drawings, promo tile, hand-made screenshot sources)

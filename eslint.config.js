@@ -11,6 +11,10 @@ export default tseslint.config(
     languageOptions: { globals: { ...globals.browser, chrome: "readonly" } },
   },
   {
+    files: ["public/**/*.js"],
+    languageOptions: { globals: globals.browser, sourceType: "script" },
+  },
+  {
     files: ["vite.config.ts", "scripts/**/*.ts", "tests/**/*.ts"],
     languageOptions: { globals: globals.node },
   },

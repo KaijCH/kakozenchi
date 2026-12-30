@@ -2,7 +2,6 @@
 // chips that can be removed, an "Add key" button that records the next key combination,
 // and a reset to the defaults.
 import {
-  ACTION_INFO,
   ACTIONS,
   bindingProblem,
   comboFromEvent,
@@ -11,13 +10,15 @@ import {
   sharedWith,
   type ActionName,
 } from "../core/keymap";
+import type { Browser } from "../ui/browser";
+import { actionInfo, type ActionInfo } from "./actionInfo";
 
 export interface KeyEditorOptions {
+  /** Whose words the actions' names use. */
+  browser: Browser;
   /** Called with the action's new full list of keys, or null to go back to the defaults. */
   change(action: ActionName, combos: string[] | null): void;
 }
-
-const label = (action: ActionName) => `“${ACTION_INFO[action].label}”`;
 
 function sameKeys(a: string[], b: string[]): boolean {
   return a.length === b.length && a.every((combo) => b.includes(combo));
@@ -29,7 +30,13 @@ export function isDefault(action: ActionName, combos: string[]): boolean {
 }
 
 /** The note under an action whose key is also used by another action. */
-function sharedNote(action: ActionName, combo: string, others: ActionName[]): string {
+function sharedNote(
+  action: ActionName,
+  combo: string,
+  others: ActionName[],
+  info: Record<ActionName, ActionInfo>,
+): string {
+  const label = (a: ActionName) => `“${info[a].label}”`;
   const first = ACTIONS.find((a) => a === action || others.includes(a)) ?? action;
   const runsFirst =
     first === action
@@ -39,6 +46,7 @@ function sharedNote(action: ActionName, combo: string, others: ActionName[]): st
 }
 
 export class KeyEditor {
+  private readonly info: Record<ActionName, ActionInfo>;
   private overrides: Record<string, string[]> = {};
   private recording: ActionName | null = null;
   private error: { action: ActionName; message: string } | null = null;
@@ -46,7 +54,9 @@ export class KeyEditor {
   constructor(
     private readonly root: HTMLElement,
     private readonly options: KeyEditorOptions,
-  ) {}
+  ) {
+    this.info = actionInfo(options.browser);
+  }
 
   render(overrides: Record<string, string[]>): void {
     this.overrides = overrides;
@@ -56,7 +66,7 @@ export class KeyEditor {
   }
 
   private row(action: ActionName, bindings: Record<ActionName, string[]>): HTMLElement {
-    const info = ACTION_INFO[action];
+    const info = this.info[action];
     const combos = bindings[action];
     const row = document.createElement("div");
     row.className = "opt-key-row";
@@ -104,7 +114,7 @@ export class KeyEditor {
     for (const { combo, others } of sharedWith(bindings, action)) {
       const note = document.createElement("p");
       note.className = "opt-dim";
-      note.textContent = sharedNote(action, combo, others);
+      note.textContent = sharedNote(action, combo, others, this.info);
       notes.append(note);
     }
 
@@ -122,7 +132,7 @@ export class KeyEditor {
     remove.className = "opt-chip-remove";
     remove.textContent = "×";
     remove.title = `Remove ${combo}`;
-    remove.setAttribute("aria-label", `Remove ${combo} from ${ACTION_INFO[action].label}`);
+    remove.setAttribute("aria-label", `Remove ${combo} from ${this.info[action].label}`);
     remove.addEventListener("click", () =>
       this.set(
         action,
@@ -138,7 +148,7 @@ export class KeyEditor {
     button.type = "button";
     button.className = "opt-key-add";
     button.textContent = "Add key";
-    button.setAttribute("aria-label", `Add a key for ${ACTION_INFO[action].label}`);
+    button.setAttribute("aria-label", `Add a key for ${this.info[action].label}`);
 
     const stop = () => {
       if (this.recording !== action) return;

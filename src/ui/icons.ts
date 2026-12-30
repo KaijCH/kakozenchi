@@ -2,6 +2,7 @@
 // https://github.com/microsoft/fluentui-system-icons, 16 px "regular" variants.
 // Only the path data is kept, and the SVG elements are built in code (no innerHTML).
 import type { SourceKind } from "../core/types";
+import { capitalized, type Browser } from "./browser";
 
 const PATHS = {
   // tab_desktop_16_regular
@@ -75,10 +76,13 @@ export function createIcon(name: IconName, label?: string): SVGSVGElement {
   return svg;
 }
 
-/** The Type column's icon and name for each source (docs/design.md §5.1). */
-export const TYPE_ICONS: Record<SourceKind, { icon: IconName; label: string }> = {
-  tab: { icon: "tab", label: "Opened tab" },
-  closedTab: { icon: "closedTab", label: "Closed tab" },
-  download: { icon: "download", label: "Download" },
-  favorite: { icon: "favorite", label: "Favorite" },
-};
+/** The Type column's icon for a source, with its name (docs/design.md §5.1). */
+export function createTypeIcon(kind: SourceKind, { saved }: Browser): SVGSVGElement {
+  const labels: Record<SourceKind, string> = {
+    tab: "Opened tab",
+    closedTab: "Closed tab",
+    download: "Download",
+    favorite: capitalized(saved.one),
+  };
+  return createIcon(kind, labels[kind]); // each source's icon has the source's name
+}

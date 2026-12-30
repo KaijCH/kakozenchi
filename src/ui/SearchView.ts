@@ -14,10 +14,13 @@ import {
   closeTabs,
   removeFavorite,
 } from "./actions";
+import type { Browser } from "./browser";
 import { DuplicateButtons } from "./DuplicateButtons";
 import { renderRow, rowId, type RenderOptions } from "./ResultList";
 
 export interface SearchViewOptions {
+  /** The browser the view runs in, whose words it uses. */
+  browser: Browser;
   settings: Settings;
   /** Reads the sources. Called again by reload(), e.g. after something changed. */
   load(): Promise<LoadResult>;
@@ -33,12 +36,18 @@ export interface SearchViewOptions {
   loadDuplicateTabs?(): Promise<DuplicateTab[]>;
 }
 
-const SOURCE_NAMES: Record<SourceError["source"], string> = {
-  tab: "open tabs",
-  closedTab: "recently closed tabs",
-  download: "downloads",
-  favorite: "favorites",
-};
+function sourceName(source: SourceError["source"], { saved }: Browser): string {
+  switch (source) {
+    case "tab":
+      return "open tabs";
+    case "closedTab":
+      return "recently closed tabs";
+    case "download":
+      return "downloads";
+    case "favorite":
+      return saved.many;
+  }
+}
 
 export class SearchView {
   private readonly input: HTMLInputElement;
@@ -166,6 +175,7 @@ export class SearchView {
 
   private renderOptions(): RenderOptions {
     return {
+      browser: this.options.browser,
       now: this.options.now?.() ?? Date.now(),
       timeFormat: this.settings.ui.timeFormat,
       locale: undefined, // the browser's language
@@ -211,14 +221,16 @@ export class SearchView {
 
   private statusText(): string {
     if (this.message) return this.message;
+    const { browser } = this.options;
     const errors = this.loadErrors
-      .map((e) => `Couldn't read ${SOURCE_NAMES[e.source]}: ${e.message}`)
+      .map((e) => `Couldn't read ${sourceName(e.source, browser)}: ${e.message}`)
       .join("\n");
     const query = this.input.value.trim();
     let text = "";
     if (!this.loaded) text = query ? "Loading…" : "";
-    else if (!query) text = "Type to search open tabs, closed tabs, downloads and favorites.";
-    else if (this.results.length === 0) text = "No matches.";
+    else if (!query) {
+      text = `Type to search open tabs, closed tabs, downloads and ${browser.saved.many}.`;
+    } else if (this.results.length === 0) text = "No matches.";
     return [text, errors].filter(Boolean).join("\n");
   }
 
@@ -399,7 +411,8 @@ export class SearchView {
     if (item.kind === "tab") {
       void this.removeRow(item, () => closeTab(item), "Couldn't close the tab");
     } else if (item.kind === "favorite") {
-      void this.removeRow(item, () => removeFavorite(item), "Couldn't remove the favorite");
+      const failure = `Couldn't remove the ${this.options.browser.saved.one}`;
+      void this.removeRow(item, () => removeFavorite(item), failure);
     }
   }
 

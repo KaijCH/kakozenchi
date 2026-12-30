@@ -39,8 +39,9 @@ the [README](../README.md); for what changed in each version, see the
 - Matching favorites by folder name. Only a favorite's own title is matched (§3.1).
 - Searching across Edge profiles. Each profile has its own data, so the extension
   only sees the profile it is installed in.
-- Supporting browsers other than Edge. Chrome will very likely work too, since it uses
-  the same extension system, but it is not a target.
+- Supporting browsers other than Edge and Chrome. Edge comes first; Chrome was not a
+  target until 2026-12-29, and gets its own words from the same code (§5.5). Other
+  Chromium browsers are treated as Chrome, but aren't checked.
 
 ---
 
@@ -1306,9 +1307,8 @@ options** in `edge://extensions`. The panel has no settings button of its own (r
   The same day the rest of the settings page's text stopped naming Edge: it says "the
   browser" (the button is **Change in browser…**), and the note shown when the
   shortcuts page can't be opened gives `edge://extensions/shortcuts` or
-  `chrome://extensions/shortcuts`, whichever browser the page runs in (`main.ts` reads
-  the user agent, as it does for the button). Sentence case, like the page's other
-  labels.
+  `chrome://extensions/shortcuts`, whichever browser the page runs in (§5.5). Sentence
+  case, like the page's other labels.
 - Every change is saved at once; a short "Saved" message confirms it. There is no
   Save button.
 - Phase 3 added `ui.onRefocus` (what the shortcut did to the old query in an open
@@ -1317,6 +1317,30 @@ options** in `edge://extensions`. The panel has no settings button of its own (r
   `data-setting="section.key"` attribute; `src/options/KeyEditor.ts` is the key
   editor. Both take what touches Edge as parameters, so tests run them in a simulated
   page with the real `options.html`.
+
+### 5.5 One build, in each browser's own words
+
+Decided and built 2026-12-29 (not yet released). Edge says "favorites" and Chrome
+"bookmarks", and the shortcuts page has a different address in each. One build serves
+both and adapts when it runs. A build per store wouldn't be enough: Edge can install
+extensions from the Chrome Web Store, so the store doesn't say which browser the
+extension will run in.
+
+- **Detection:** `public/browser-flavor.js` writes `<html data-browser="edge">` in Edge
+  and `"chrome"` in every other browser. It is a plain script in each page's `<head>`,
+  because it has to run before the page is first drawn: the bundled code is a module
+  script, which can run after that (measured 2026-12-29 in headless Edge 159: 3 of 24
+  loads with the CPU slowed 6×, against 0 of 12 for the plain script).
+- **Words:** `ui/browser.ts` reads that attribute and gives the browser's word for a
+  saved page and its shortcuts address. Pages pass it on as a parameter, so tests can
+  choose a browser. The HTML files leave these words out and the page fills them in
+  before it loads anything, so the wrong word never shows.
+- **What stays the same:** names in code and in saved settings (`sources.favorites`,
+  `favorite.remove`), so settings carry over. This document says "favorites" for both.
+- **The manifest** is read by the browser and the stores, not by our code, so it can't
+  adapt. Its `description` and `action.default_title` say "favorites/bookmarks" instead,
+  so one zip serves both stores. A zip per store, each with its own word, was built and
+  dropped the same day: two files to tell apart at every release, for two short texts.
 
 ---
 
@@ -1536,20 +1560,21 @@ kakozenchi/
 ├── .prettierrc.json        ✓
 ├── public/                 ✓  copied to dist/ as is
 │   ├── manifest.json       ✓
+│   ├── browser-flavor.js   ✓  says which browser a page runs in, before it is drawn (§5.5)
 │   ├── THIRD_PARTY_NOTICES.md ✓  MIT notice for the Fluent icons
 │   └── icons/              ✓  toolbar and extension icons (16, 32, 48, 128 px), made by `npm run icons`
 ├── store/                  ✓  for the store listings, not shipped; one folder per store, and what both use
 │   ├── edge/               ✓  Microsoft Edge Add-ons: listing.md (what to enter in Partner Center), logo-300.png, screenshots/ (captions in Edge's words)
-│   ├── chrome/             ✓  Chrome Web Store: listing.md (what to enter in the developer dashboard), icon-128.png, screenshots/ (captions in Chrome's words)
-│   └── shared/             ✓  used by both: icons/ (icon sources, the only icon files to edit: icon-toolbar.svg, almost edge to edge, for every icon in public/icons and the Chrome store icon; icon-master.svg, with a margin, for the Edge store logo. Every PNG is made by `npm run icons`), promo-small-440x280.png (the small promotional tile), screenshot-sources/ (hand-made shots the panels of screenshots 1 and 2 are cut from). Screenshots are made by `npm run screenshots`
-├── scripts/                ✓  package.ts (`npm run package`: the store zip), icons.ts (`npm run icons`: every icon PNG from the SVGs in store/shared/icons/; recipes in its ICONS list. CI runs `npm run icons -- --check`, which fails if a PNG doesn't match its SVG, comparing pixels so that compression differences between Node versions don't count), screenshots.ts (`npm run screenshots`: builds, then remakes the four store screenshots for each store, in store/edge/screenshots/ and store/chrome/screenshots/, in headless Edge with demo tabs; not run by CI, since text renders differently from machine to machine)
+│   ├── chrome/             ✓  Chrome Web Store: listing.md (what to enter in the developer dashboard), icon-128.png, promo-small-440x280.png (the small promotional tile, saying "bookmarks"), screenshots/ (in Chrome's words)
+│   └── shared/             ✓  used by both: icons/ (icon sources, the only icon files to edit: icon-toolbar.svg, almost edge to edge, for every icon in public/icons and the Chrome store icon; icon-master.svg, with a margin, for the Edge store logo. Every PNG is made by `npm run icons`), promo-small-440x280.png (Edge's small promotional tile; Chrome has its own copy), screenshot-sources/ (hand-made shots the panels of screenshots 1 and 2 are cut from). Screenshots are made by `npm run screenshots`
+├── scripts/                ✓  package.ts (`npm run package`: the zip for both stores), icons.ts (`npm run icons`: every icon PNG from the SVGs in store/shared/icons/; recipes in its ICONS list. CI runs `npm run icons -- --check`, which fails if a PNG doesn't match its SVG, comparing pixels so that compression differences between Node versions don't count), screenshots.ts (`npm run screenshots`: builds, then remakes the four store screenshots for each store, in store/edge/screenshots/ and store/chrome/screenshots/, in headless Edge with demo tabs; not run by CI, since text renders differently from machine to machine)
 ├── src/
 │   ├── core/               ✓  pure logic: types, normalize, match, search, time, keymap, duplicates (§3.5), lastTab (§3.6)
 │   ├── sources/            ✓  tabs, closedTabs, downloads, favorites, index (loadAll)
 │   ├── settings/           ✓  schema, defaults, store (load, save, sanitize, watch)
-│   ├── ui/                 ✓  SearchView, ResultList, DuplicateButtons, actions, icons, theme.ts, theme.css, search.css
+│   ├── ui/                 ✓  SearchView, ResultList, DuplicateButtons, actions, browser (§5.5), icons, theme.ts, theme.css, search.css
 │   ├── sidepanel/          ✓  sidepanel.html, sidepanel.css, SidePanel.ts, main.ts (replaced popup/)
-│   ├── options/            ✓  options.html, options.css, main.ts, OptionsPage.ts, KeyEditor.ts
+│   ├── options/            ✓  options.html, options.css, main.ts, OptionsPage.ts, KeyEditor.ts, actionInfo.ts
 │   └── background/         ✓  service-worker.ts, messages.ts
 └── tests/                  ✓  core logic tests + SearchView tests in a simulated DOM (happy-dom)
 ```
@@ -1560,6 +1585,7 @@ Build output in `dist/`, which is the folder loaded into Edge:
 dist/
 ├── manifest.json
 ├── service-worker.js       fixed name, because manifest.json refers to it
+├── browser-flavor.js       fixed name, copied from public/
 ├── sidepanel/sidepanel.html
 ├── options/options.html
 └── assets/                 bundled JS and CSS with hashed names
@@ -1649,7 +1675,8 @@ they will also show up while building and testing phase 1.
 - **Minimum Edge version: 159** (decided 2026-12-21, §2): the first version checked
   to put the cursor in the search box. (It was 123, with 159 recommended, for a day.)
 - **Spelling: "favorites"**, as Edge says in US English (decided 2026-12-20). Until
-  then the panel and settings page said "favourite".
+  then the panel and settings page said "favourite". In Chrome they say "bookmarks"
+  (decided 2026-12-29, §5.5).
 - **Result list:** one list, grouped by source. Each row is Type icon | Icon | Title (at most two
   lines, the whole title in the tooltip) with the time on a line below it, and no
   grid lines (§5.1).
@@ -1727,4 +1754,6 @@ they will also show up while building and testing phase 1.
      the same problem in Chrome.
   3. **Keep reopening in Edge only,** and do choice 1 in Chrome. It needs the code to
      tell the browsers apart, and Edge is no longer reliable either.
+
+  Recommended 2026-12-29: choice 1. Not decided yet, and nothing is built.
 - Ideas for later: filter by type by typing `tab:`, `dl:` or `fav:` before the query.

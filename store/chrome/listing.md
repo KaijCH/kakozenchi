@@ -30,7 +30,7 @@ Edge, and Chrome users would see it.
 |---|---|---|
 | 1 | Register a Chrome Web Store developer account: accept the developer agreement and pay the one-time registration fee (the amount is shown when registering). The account's email **can't be changed later**, so use one you check often | To do |
 | 2 | Make the GitHub repository public, so the privacy policy and homepage links below work | To do |
-| 3 | **The extension's own wording.** Chrome users see Edge's terms in places. The settings page no longer does (2026-12-24): it says "the browser", with **Same as browser** (theme), **Shortcuts in browser** and **Change in browser…**, and gives Chrome's own shortcuts address. Still left: the panel, the settings page, the toolbar tooltip and the manifest's `description` (shown as the store summary, see below) say **favorites**. Either make that text follow the browser it runs in, or accept it and keep the line in the description that explains it | To decide |
+| 3 | **The extension's own wording** follows the browser: the panel and the settings page say "bookmarks" in Chrome. The toolbar tooltip and the `description` can't adapt, so they say "favorites/bookmarks" in both browsers ([design §5.5](../../docs/design.md)). The settings page otherwise says "the browser" (2026-12-24) | Done (2026-12-29) |
 | 4 | **The privacy policy** ([PRIVACY.md](../../PRIVACY.md)) calls Kakozenchi "a Microsoft Edge extension" and speaks of Edge throughout. Google's reviewers check the policy against the extension, so make it name both browsers first | To do |
 | 5 | **Chrome's version.** The manifest asks for version 159 or newer (`minimum_chrome_version`). Check that Chrome's stable release has reached it; until then Chrome users can't install Kakozenchi | To check |
 | 6 | **Run it in Chrome.** Run the [manual test checklist](../../docs/manual-testing.md) in Chrome on the packaged build. It was written in Edge, so note any difference, especially: that Chrome gives the three shortcuts their keys and nothing else in Chrome uses them; what `lastAccessed` does in Chrome (the shortcut for the tab used last relies on it, design §3.6); closing duplicate tabs; the theme. Found so far (2026-12-23): `Ctrl+Shift+F` on an open panel doesn't give a new panel with the cursor in the search box; what to do about it is open (design §5.3, §12) | In progress |
@@ -41,23 +41,21 @@ Edge, and Chrome users would see it.
 
 ## 1. Package
 
-Upload `release/kakozenchi-<version>.zip`, made by `npm run package`: the same zip as
-for Edge. The dashboard reads the name, version, summary and permissions from its
+Upload `release/kakozenchi-<version>.zip`, made by `npm run package`. Edge Add-ons gets
+the same file. The dashboard reads the name, version, summary and permissions from its
 `manifest.json`.
 
 ## 2. Store listing
 
 ### Summary
 
-From the manifest's `description` (`public/manifest.json`), at most **132
-characters**, plain text. It also shows on Chrome's extensions page. Today it reads
-(77 characters):
+From the `description` in `public/manifest.json`, at most **132 characters**, plain text.
+It also shows on Chrome's extensions page, and is the same in Edge, so it has both
+browsers' words. Today it reads (85 characters):
 
 ```text
-Search open tabs, recently closed tabs, downloads and favorites by keyword.
+Search open tabs, recently closed tabs, downloads and favorites/bookmarks by keyword.
 ```
-
-"favorites" is Edge's word. Only a new package changes it; see step 3 above.
 
 ### Description
 
@@ -69,9 +67,6 @@ The **BACK TO THE LAST TAB** paragraph describes version 1.2.0, as do the matchi
 sentences in the single purpose, the `tabs` justification and the test instructions.
 Leave them out if an earlier version is submitted.
 
-The line "The panel calls bookmarks favorites" is for as long as the extension's own
-text says favorites (step 3): remove it once that changes.
-
 ```text
 Kakozenchi finds anything you had open, closed, downloaded or bookmarked in Chrome, from one search box in the side panel.
 
@@ -80,7 +75,6 @@ Press Ctrl+Shift+F, type part of a name, and every match from four places shows 
 - recently closed tabs
 - downloads
 - bookmarks
-The panel calls bookmarks favorites.
 
 Pick a result to act on it: switch to the open tab, reopen the closed tab, or open the bookmark. The side panel stays open beside the page, with your search kept, so the next one is a keystroke away.
 
@@ -135,7 +129,7 @@ Google requires only the store icon and at least one screenshot.
 |---|---|---|
 | Store icon | 128 × 128 px PNG. Google suggests 96 × 96 px of artwork with 16 px of transparent space on each side | [`icon-128.png`](icon-128.png) (made by `npm run icons`; its artwork is 100 px wide) |
 | Screenshots | 1280 × 800 px (or 640 × 400), square corners, no padding; at least 1, at most **5** | See below |
-| Small promo tile | 440 × 280 px, PNG or JPEG; optional, but items without one are shown after those with one | [`../shared/promo-small-440x280.png`](../shared/promo-small-440x280.png). It says "favorites" (step 3) |
+| Small promo tile | 440 × 280 px, PNG or JPEG; optional, but items without one are shown after those with one | [`promo-small-440x280.png`](promo-small-440x280.png): Edge's tile with "bookmarks" in its text |
 | Marquee promo tile | 1400 × 560 px; optional, needed only to be featured | Left out |
 | Promo video | A YouTube link; optional | None |
 
@@ -149,13 +143,12 @@ captions use Chrome's words; the Edge set is in
 |---|---|---|
 | 1 | [`01-search-everything.png`](screenshots/01-search-everything.png) | `report` typed: open tabs, downloads, bookmarks and closed tabs in one list; caption "…downloads and bookmarks, side by side in Chrome's side panel" |
 | 2 | [`02-forgiving-matching.png`](screenshots/02-forgiving-matching.png) | `inv-2026` finding a download and two bookmarks, in the dark theme; caption "…Light, dark or Chrome's own theme" |
-| 3 | [`03-settings.png`](screenshots/03-settings.png) | The settings page: sources and matching. It shows the word "Favorites" (step 3) |
-| 4 | [`04-duplicate-tabs.png`](screenshots/04-duplicate-tabs.png) | The two duplicate-tab buttons; caption "Duplicate tabs, closed in one click". The panel's own text says "favorites" (step 3) |
+| 3 | [`03-settings.png`](screenshots/03-settings.png) | The settings page: sources and matching |
+| 4 | [`04-duplicate-tabs.png`](screenshots/04-duplicate-tabs.png) | The two duplicate-tab buttons; caption "Duplicate tabs, closed in one click" |
 
 `npm run screenshots` makes both sets in headless Edge (how, in
-[edge/listing.md](../edge/listing.md#screenshots)). The panel is the same page in
-Chrome, so only the captions differ. The extension's own text in the panels and the
-settings page is as the extension shows it, Edge's words included (step 3).
+[edge/listing.md](../edge/listing.md#screenshots)). For this set Edge tells the page it is
+Chrome, so shots 3 and 4 use Chrome's words, as the extension does in Chrome.
 
 ### Additional fields
 
