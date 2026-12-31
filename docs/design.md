@@ -962,7 +962,7 @@ shape.
 - Colors are CSS custom properties with a light set and a dark set. In Edge they are
   neutral colors close to its own Fluent design (the colors of Edge's menus and settings
   pages), so the panel looks like part of the browser.
-- **Chrome has its own look** (built 2026-12-30, not yet released): white parts on a pale
+- **Chrome has its own look** (built 2026-12-30, version 1.3.0): white parts on a pale
   blue background, a pill-shaped search box and buttons, and Chrome's blue as the accent.
   The values are those of Chrome 159's own side panels, from its source code. A second
   block of the same properties, `:root[data-browser="chrome"]` in `ui/theme.css`, replaces
@@ -1356,8 +1356,8 @@ options** in `edge://extensions`. The panel has no settings button of its own (r
 
 ### 5.5 One build, in each browser's own words and look
 
-Decided 2026-12-29; the words were built that day and the look on 2026-12-30 (not yet
-released). Edge says "favorites" and Chrome "bookmarks", the shortcuts page has a
+Decided 2026-12-29; the words were built that day and the look on 2026-12-30 (version
+1.3.0). Edge says "favorites" and Chrome "bookmarks", the shortcuts page has a
 different address in each, and each has its own colors, shapes and icons. One build serves
 both and adapts when it runs. A build per store wouldn't be enough: Edge can install
 extensions from the Chrome Web Store, so the store doesn't say which browser the
@@ -1664,7 +1664,7 @@ in Edge and in Chrome.
 | **5.1: Duplicate tabs, next patch** (planned) | What §3.5 leaves for the next patch: web apps whose address is a fragment such as Gmail's `#inbox/…`, tabs with unsaved work, video calls during a silence, and an Undo. Released as the next patch after 1.2.0 |
 | **6: Switch to the tab used last** (done: version 1.2.0) | A global shortcut, `last-tab` (`Ctrl+Shift+Insert`), that switches to the tab used before the current one in the same window, keeping nothing between presses (§3.6; narrowed from all windows on 2026-12-23). The settings page shows it; the privacy policy and store listing say the service worker now reads tabs. A new feature, so it was released as version 1.2.0 (2026-12-23), before the duplicate-tab patch of phase 5.1 |
 | **7: Refocusing an open panel** (to decide) | What `Ctrl+Shift+F` does when the panel is already open: closing and reopening it fails in Chrome and isn't reliable in Edge (§5.3, found 2026-12-23). Choose one of the ways in §12 "Open", then build it, and update the README, the manual tests and the store listings. Should be settled before the Chrome Web Store submission |
-| **8: Chrome's own words and look** (built 2026-12-29 and 2026-12-30; not released) | In Chrome, the panel and the settings page say "bookmarks" and have Chrome's colors, shapes and icons; Edge doesn't change. One build and one zip for both stores (§5.1, §5.2, §5.5). Still to do: the manual checks in Chrome |
+| **8: Chrome's own words and look** (built: version 1.3.0) | In Chrome, the panel and the settings page say "bookmarks" and have Chrome's colors, shapes and icons; Edge doesn't change. One build and one zip for both stores (§5.1, §5.2, §5.5). Still to do: the manual checks in Chrome |
 
 A phase 4c with an address-bar keyword and an accent color setting was planned and
 dropped on 2026-12-20.

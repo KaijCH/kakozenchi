@@ -11,6 +11,8 @@ in both `package.json` and `public/manifest.json`.
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-30
+
 ### Changed
 
 - In Chrome, the side panel and the settings page say **bookmarks** instead of Edge's
@@ -438,7 +440,8 @@ The first version: a toolbar popup.
 - The keys inside the popup can't be changed yet (a settings page is planned).
 - The toolbar icon is Edge's default letter icon.
 
-[Unreleased]: https://github.com/KaijCH/kakozenchi/compare/v1.2.4...HEAD
+[Unreleased]: https://github.com/KaijCH/kakozenchi/compare/v1.3.0...HEAD
+[1.3.0]: https://github.com/KaijCH/kakozenchi/compare/v1.2.4...v1.3.0
 [1.2.4]: https://github.com/KaijCH/kakozenchi/compare/v1.2.3...v1.2.4
 [1.2.3]: https://github.com/KaijCH/kakozenchi/compare/v1.2.2...v1.2.3
 [1.2.2]: https://github.com/KaijCH/kakozenchi/compare/v1.2.1...v1.2.2

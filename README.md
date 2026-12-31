@@ -12,13 +12,13 @@ nothing is sent anywhere.
 It is developed in Edge first, and this README uses Edge's names. In Chrome it has
 Chrome's own words, colors and icons (see [In Chrome](#in-chrome)).
 
-**Status:** version 1.2.4, which makes searching long lists faster and finds more titles
-with accents, Korean, Japanese or Greek letters. Version 1.2.3 kept the `Shift` in keys
-such as `Ctrl+Shift+1`, 1.2.2 made the settings page speak of "the browser" rather than
-Edge, 1.2.1 greyed out closed tabs in the results, and 1.2.0 added `Ctrl+Shift+Insert`
-to go back to the tab used last. Version 1.0.0 was the first for the Microsoft Edge
-Add-ons store (not listed there yet). See the [changelog](CHANGELOG.md) for what each
-version added.
+**Status:** version 1.3.0, which gives Kakozenchi Chrome's own words, colors and icons in
+Chrome. Version 1.2.4 made searching long lists faster and found more titles with accents,
+Korean, Japanese or Greek letters, 1.2.3 kept the `Shift` in keys such as `Ctrl+Shift+1`,
+1.2.2 made the settings page speak of "the browser" rather than Edge, 1.2.1 greyed out
+closed tabs in the results, and 1.2.0 added `Ctrl+Shift+Insert` to go back to the tab used
+last. Version 1.0.0 was the first for the Microsoft Edge Add-ons store (not listed there
+yet). See the [changelog](CHANGELOG.md) for what each version added.
 
 ## The name
 
