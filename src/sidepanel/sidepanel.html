@@ -12,17 +12,21 @@
   </head>
   <body>
     <main class="panel" id="app">
-      <!-- SidePanel.ts adds its placeholder and label, in the browser's own words. -->
-      <input
-        class="kz-search"
-        type="search"
-        role="combobox"
-        aria-controls="kz-results"
-        aria-expanded="false"
-        aria-autocomplete="list"
-        autocomplete="off"
-        spellcheck="false"
-      />
+      <div class="kz-search-box">
+        <!-- Chrome only, and decoration: SidePanel.ts adds the icon, search.css shows it. -->
+        <span class="kz-search-icon" aria-hidden="true"></span>
+        <!-- SidePanel.ts adds its placeholder and label, in the browser's own words. -->
+        <input
+          class="kz-search"
+          type="search"
+          role="combobox"
+          aria-controls="kz-results"
+          aria-expanded="false"
+          aria-autocomplete="list"
+          autocomplete="off"
+          spellcheck="false"
+        />
+      </div>
       <div class="kz-list" id="kz-results" role="listbox" aria-label="Results" hidden></div>
       <p class="kz-status" role="status" hidden></p>
       <!-- Closing duplicate tabs, with an empty search (docs/design.md §5.4) -->

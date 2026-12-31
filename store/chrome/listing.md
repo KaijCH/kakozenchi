@@ -34,7 +34,7 @@ Edge, and Chrome users would see it.
 | 4 | **The privacy policy** ([PRIVACY.md](../../PRIVACY.md)) covers both browsers, and says that Chrome syncs the settings with a Google Account. Google's reviewers check the policy against the extension. The link below shows the version on the `main` branch, so merge it there before submitting | Done (2026-12-29) |
 | 5 | **Chrome's version.** The manifest asks for version 159 or newer (`minimum_chrome_version`). Check that Chrome's stable release has reached it; until then Chrome users can't install Kakozenchi | To check |
 | 6 | **Run it in Chrome.** Run the [manual test checklist](../../docs/manual-testing.md) in Chrome on the packaged build. It was written in Edge, so note any difference, especially: that Chrome gives the three shortcuts their keys and nothing else in Chrome uses them; what `lastAccessed` does in Chrome (the shortcut for the tab used last relies on it, design §3.6); closing duplicate tabs; the theme. Found so far (2026-12-23): `Ctrl+Shift+F` on an open panel doesn't give a new panel with the cursor in the search box; what to do about it is open (design §5.3, §12) | In progress |
-| 7 | Screenshots with Chrome's words in their captions (see [Screenshots](#screenshots)) | Done: 4 shots in `store/chrome/screenshots/` |
+| 7 | Screenshots with Chrome's words and look (see [Screenshots](#screenshots)) | Done: 4 shots in `store/chrome/screenshots/` |
 | 8 | `npm run package`, then upload `release/kakozenchi-<version>.zip` | To do |
 
 ---
@@ -148,7 +148,17 @@ captions use Chrome's words; the Edge set is in
 
 `npm run screenshots` makes both sets in headless Edge (how, in
 [edge/listing.md](../edge/listing.md#screenshots)). For this set Edge tells the page it is
-Chrome, so shots 3 and 4 use Chrome's words, as the extension does in Chrome.
+Chrome, so all four shots have Chrome's words, colors and icons, as the extension does in
+Chrome (remade 2026-12-30).
+
+The panels of shots 1 and 2 come from `chrome-01-search-everything.png` and
+`chrome-02-forgiving-matching.png` in
+[`../shared/screenshot-sources/`](../shared/screenshot-sources/): the panel alone, 400 × 640,
+captured on 2026-12-30 in the same way, in a new, empty profile. The demo data is that of
+Edge's shots: two open pages (MDN's "Reporting API", Wikipedia's "Report"), closed ones
+(Wikipedia's "Technical report" and "Annual report"), three small demo files and four
+bookmarks. To retake them, set the same things up, search for `report` in light and `inv-2026`
+in dark, and save the panel at that size; a capture in Chrome itself works too.
 
 ### Additional fields
 

@@ -1,6 +1,12 @@
 /* Search UI (docs/design.md §5.1): aligned columns, no grid lines, borders, stripes or dividers. */
 
+/* At the start of the search box, in Chrome only (below). */
+.kz-search-icon {
+  display: none;
+}
+
 .kz-search {
+  display: block; /* inline, it would leave a gap for descenders under it */
   width: 100%;
   box-sizing: border-box;
   padding: 7px 10px;
@@ -23,8 +29,8 @@
 .kz-list {
   /*
    * Icon size follows the text (docs/design.md §5.1): every icon, type and site alike,
-   * is 70% of the height of one line of text. Fluent icons are cropped to their symbol
-   * (icons.ts, VIEW_BOXES), so their symbol fills that height just as a site icon does.
+   * is 70% of the height of one line of text. Type icons are cropped to their symbol
+   * (iconSets.ts), so their symbol fills that height just as a site icon does.
    */
   --kz-line: calc(var(--kz-font-size) * 1.45);
   --kz-icon: calc(var(--kz-line) * 0.7);
@@ -198,7 +204,7 @@
 }
 
 /*
- * Both symbols are cropped to their own height (icons.ts, VIEW_BOXES), so the × and
+ * Both symbols are cropped to their own height (iconSets.ts), so the × and
  * the trash can are the same size: 11.5px, 10% larger than the trash can was.
  */
 .kz-close svg {
@@ -354,8 +360,28 @@
 
 /* ---- Chrome (docs/design.md §5.2): what theme.css can't change with a token ---- */
 
+/*
+ * For the icon. Not in Edge, which has none: there it would change nothing but how the
+ * text below is smoothed (seen in Edge 159, 2026-12-30).
+ */
+:root[data-browser="chrome"] .kz-search-box {
+  position: relative;
+}
+
 :root[data-browser="chrome"] .kz-search {
   height: 36px;
+  padding-inline: 36px 14px; /* past the icon; clear of the round end */
+}
+
+/* Over the box, but clicks go through it, so clicking the icon puts the cursor in the box. */
+:root[data-browser="chrome"] .kz-search-icon {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 10px;
+  display: flex;
+  align-items: center;
+  color: var(--kz-fg-dim);
+  pointer-events: none;
 }
 
 :root[data-browser="chrome"] .kz-search:focus {

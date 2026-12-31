@@ -5,6 +5,7 @@ import type { SearchItem } from "../src/core/types";
 import { DEFAULT_SETTINGS } from "../src/settings/defaults";
 import type { LoadResult } from "../src/sources";
 import { browserFor, type BrowserFlavor } from "../src/ui/browser";
+import { FLUENT, MATERIAL } from "../src/ui/iconSets";
 import { SearchView } from "../src/ui/SearchView";
 import { closedTab, download, favorite, tab } from "./helpers";
 
@@ -557,6 +558,29 @@ describe("SearchView", () => {
       expect(rows()).toHaveLength(1);
       expect(confirming()).toHaveLength(0);
     });
+  });
+
+  it.each([
+    ["edge", FLUENT],
+    ["chrome", MATERIAL],
+  ] as const)("draws every icon of a row in the style of %s", async (flavor, { icons }) => {
+    // No site icon can load for these addresses, so the fallbacks stay.
+    const items = [
+      tab("abc", { url: "about:blank" }),
+      download("abc.pdf"),
+      favorite("abc", { url: "about:blank" }),
+      closedTab("abc", { url: "about:blank" }),
+    ];
+    const { input } = await mount(items, undefined, flavor);
+    type(input, "abc");
+    const path = (row: HTMLElement, part: string) =>
+      row.querySelector(`.kz-${part} path`)?.getAttribute("d");
+    expect(rows().map((r) => [path(r, "type"), path(r, "icon"), path(r, "close")])).toEqual([
+      [icons.tab.path, icons.globe.path, icons.dismiss.path],
+      [icons.download.path, icons.document.path, undefined],
+      [icons.favorite.path, icons.globe.path, icons.delete.path],
+      [icons.closedTab.path, icons.globe.path, undefined],
+    ]);
   });
 
   it("says bookmarks in Chrome, everywhere Edge says favorites", async () => {

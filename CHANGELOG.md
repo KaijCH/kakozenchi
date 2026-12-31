@@ -16,12 +16,17 @@ in both `package.json` and `public/manifest.json`.
 - In Chrome, the side panel and the settings page say **bookmarks** instead of Edge's
   word, "favorites". Edge still says favorites. Settings carry over unchanged.
 - In Chrome, the side panel and the settings page have Chrome's own look, in light and dark:
-  its colors, a rounded search box and buttons, and the results on a card. Edge looks the
-  same as before.
+  its colors and icons, a rounded search box with a magnifying glass, rounded buttons, and
+  the results on a card. Edge looks the same as before. Chrome's icons are Google's Material
+  Symbols; their licence is in the [notices](public/THIRD_PARTY_NOTICES.md).
 - The store description and the toolbar icon's tooltip say "favorites/bookmarks", so that
   one package fits both browsers.
 - The [privacy policy](PRIVACY.md) covers Google Chrome as well as Microsoft Edge. What
   Kakozenchi reads and stores hasn't changed.
+- The Chrome Web Store's screenshots show the panel and the settings page as they look in
+  Chrome, and its small promo tile says "bookmarks".
+- `npm run package` stops if a page doesn't load the script that tells it which browser it
+  runs in. `npm run icon-boxes`, new, checks how the icons in the panel are cropped.
 
 ## [1.2.4] - 2026-12-27
 

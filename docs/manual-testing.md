@@ -1,10 +1,10 @@
-# Manual testing in Edge
+# Manual testing in Edge and Chrome
 
 The automated tests (`npm test`) check matching, ranking, the side panel and the
-settings page in a simulated page with Edge's APIs faked. They can't check Edge
-itself: shortcuts, permissions, icons, themes, the side panel's behaviour, or what the
-real APIs return. Run this checklist in Edge before each release, and after changes
-to the manifest, the background script or anything that calls `chrome.*`.
+settings page in a simulated page with the browser's APIs faked. They can't check the
+browsers themselves: shortcuts, permissions, icons, themes, the side panel's behaviour, or
+what the real APIs return. Run this checklist in Edge and in Chrome before each release,
+and after changes to the manifest, the background script or anything that calls `chrome.*`.
 
 ## Setup
 
@@ -19,7 +19,9 @@ to the manifest, the background script or anything that calls `chrome.*`.
    a closed window, a few favorites, a finished download, and a download whose file
    you deleted. For "Duplicate tabs", some pages open more than once.
 
-**In Chrome,** load the same `dist/` in `chrome://extensions`.
+**In Chrome,** load the same `dist/` in `chrome://extensions` and run the same checks, plus
+A to I below. The checklist uses Edge's names; the
+[README](../README.md#in-chrome) lists Chrome's.
 
 ## Checklist
 
@@ -97,6 +99,8 @@ numbers below don't move:
 | E | With duplicate tabs open, click **Close … duplicate tabs** and keep the pointer on it | The button fades but stays blue (it can be too quick to see) |
 | F | Open the settings page, and zoom out until the page is shorter than the window | One card on a light grey (dark: dark grey) background, with no pale blue anywhere |
 | G | Set **Theme** to the opposite of Chrome's | Both pages switch completely, including the settings card's edge |
+| H | Look at the search box, then click into a web page and click the magnifying glass in the box | The magnifying glass is at the start of the box, clear of the text. Clicking it puts the cursor in the box |
+| I | Search for something found in all four sources | The icons are Chrome's kind: a tab, a download arrow over a tray, a star and a clock, all about as wide as the site icons beside them. A site without an icon may show Chrome's own globe |
 
 ### Settings
 
@@ -157,14 +161,17 @@ If the side panel's look changed in this release (colours, spacing, the duplicat
 buttons, the settings page), run `npm run screenshots`. It remakes the store shots in
 `store/edge/screenshots/` and `store/chrome/screenshots/` from the new build; look at
 them before committing. Shots 3 (settings) and 4 (duplicate tabs) come from the build
-itself. The panels of shots 1 and 2 are cut from hand-made shots in
-`store/shared/screenshot-sources/`: if the panel no longer looks like them, take those again
-by hand, as [store/edge/listing.md](../store/edge/listing.md#screenshots) describes.
+itself. The panels of shots 1 and 2 come from pictures in
+`store/shared/screenshot-sources/`, one per store: if the panel no longer looks like them,
+take those again, as [store/edge/listing.md](../store/edge/listing.md#screenshots) and
+[store/chrome/listing.md](../store/chrome/listing.md#screenshots) describe. If a store's look
+didn't change, keep its committed shots: new ones can differ in ways nobody can see.
 
 ## Recording results
 
-Note the Edge version (`edge://version`) and any failures in the release commit's
-message. A failure that doesn't block the release goes under **Known limitations** in
-the [changelog](../CHANGELOG.md). For checks that say "note what happens", write the
-answer into [docs/design.md](design.md) where it is marked **(to verify)**. Add a
-check here whenever a feature is added that only Edge can show.
+Note the Edge and Chrome versions (`edge://version`, `chrome://version`) and any
+failures in the release commit's message. A failure that doesn't block the release goes
+under **Known limitations** in the [changelog](../CHANGELOG.md). For checks that say
+"note what happens", write the answer into [docs/design.md](design.md) where it is
+marked **(to verify)**. Add a check here whenever a feature is added that only a real
+browser can show.

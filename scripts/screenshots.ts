@@ -1,17 +1,17 @@
 // Makes the store screenshots, one set per store: store/edge/screenshots/ and
 // store/chrome/screenshots/ (store/edge/listing.md and store/chrome/listing.md,
-// "Screenshots"). The sets differ in their captions and, on the live pages, in the words
-// the extension itself uses ("favorites" or "bookmarks"). Run it with `npm run screenshots`,
+// "Screenshots"). The sets differ in their captions and in how the extension itself looks
+// and speaks in each browser ("favorites" or "bookmarks"). Run it with `npm run screenshots`,
 // which builds first, then look at the PNGs and commit them. Run it before a release
 // when the side panel's look has changed (docs/manual-testing.md).
 //
 // It needs Microsoft Edge installed (set KAKOZENCHI_EDGE to its path if it isn't found);
-// both sets are drawn in Edge, which says it is Chrome for the Chrome set. It loads dist/ into a headless Edge with a new, empty
-// profile, and for each shot:
+// both sets are drawn in Edge, which says it is Chrome for the Chrome set. It loads dist/
+// into a headless Edge with a new, empty profile, and for each shot:
 // - a live panel: opens demo pages from a local server (never your own tabs) and
 //   captures the real side panel page (shot 4);
-// - a saved panel: cuts the panel out of a hand-made shot in store/shared/screenshot-sources/,
-//   made with real demo data (shots 1 and 2, version 0.4.2);
+// - a saved panel: takes it from a picture in store/shared/screenshot-sources/, one per
+//   store, made with real demo data (shots 1 and 2; each store's listing.md says how);
 // - a page: captures an extension page as it is (shot 3, the settings page).
 // Panels are placed on a 1280 × 800 canvas with a caption on the left. That Edge and its
 // profile are removed at the end. Not run by CI: text renders differently from machine
@@ -66,8 +66,11 @@ type Shot =
       file: string;
       kind: "canvas";
       caption: Record<Store, Caption>;
-      /** A live panel, or a hand-made shot in store/shared/screenshot-sources/ to cut it from. */
-      panel: LivePanel | { savedIn: string };
+      /**
+       * A live panel, or each store's picture in store/shared/screenshot-sources/: the
+       * panel alone, or a whole canvas to cut it from.
+       */
+      panel: LivePanel | { savedIn: Record<Store, string> };
     }
   | {
       file: string;
@@ -97,7 +100,9 @@ const SHOTS: Shot[] = [
         keys: ["Ctrl+Shift+F", "Enter to open"],
       },
     },
-    panel: { savedIn: "01-search-everything.png" },
+    panel: {
+      savedIn: { edge: "01-search-everything.png", chrome: "chrome-01-search-everything.png" },
+    },
   },
   {
     file: "02-forgiving-matching.png",
@@ -115,7 +120,9 @@ const SHOTS: Shot[] = [
         keys: ["inv-2026"],
       },
     },
-    panel: { savedIn: "02-forgiving-matching.png" },
+    panel: {
+      savedIn: { edge: "02-forgiving-matching.png", chrome: "chrome-02-forgiving-matching.png" },
+    },
   },
   {
     file: "03-settings.png",
@@ -521,9 +528,17 @@ async function capturePanel(
   }
 }
 
-/** Cuts the panel out of a hand-made shot: it sits where PANEL says, as on every canvas. */
-async function cutPanel(browser: Browser, savedIn: string): Promise<Buffer> {
+/** A PNG's width and height, from its header. */
+const pngSize = (png: Buffer) => ({ width: png.readUInt32BE(16), height: png.readUInt32BE(20) });
+
+/** The panel from a saved picture: the picture itself, or cut out where PANEL says. */
+async function savedPanel(browser: Browser, savedIn: string): Promise<Buffer> {
   const png = readFileSync(join(sourceDir, savedIn));
+  const { width, height } = pngSize(png);
+  if (width === PANEL.width && height === PANEL.height) return png;
+  if (width !== CANVAS.width || height !== CANVAS.height) {
+    throw new Error(`${savedIn} is ${width} × ${height}: neither a panel nor a canvas.`);
+  }
   const { page, done } = await openHtml(browser, imageHtml(png), CANVAS);
   try {
     return await page.capture({
@@ -556,8 +571,11 @@ async function makeShot(edge: string, shot: Shot): Promise<void> {
     }
     let panels: Record<Store, Buffer>;
     if ("savedIn" in shot.panel) {
-      const png = await cutPanel(browser, shot.panel.savedIn);
-      panels = { edge: png, chrome: png };
+      const { savedIn } = shot.panel;
+      panels = {
+        edge: await savedPanel(browser, savedIn.edge),
+        chrome: await savedPanel(browser, savedIn.chrome),
+      };
     } else {
       panels = await capturePanel(browser, shot.panel, shot.file);
     }

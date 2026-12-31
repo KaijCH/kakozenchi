@@ -1,6 +1,7 @@
 # Kakozenchi
 
-A Microsoft Edge extension that finds things by keyword, from one search box:
+A browser extension for Microsoft Edge and Google Chrome that finds things by keyword,
+from one search box:
 **open tabs**, **recently closed tabs**, **downloads** and **favorites**.
 
 It lives in a **side panel** beside the page. Type part of a name and every match
@@ -8,8 +9,8 @@ shows up in one list: switch to the tab, reopen the closed tab, or open the favo
 and the panel stays open for the next search. Everything runs on your computer;
 nothing is sent anywhere.
 
-It is made for Microsoft Edge, and also installs in Google Chrome, where favorites
-are called bookmarks (see [In Chrome](#in-chrome)).
+It is developed in Edge first, and this README uses Edge's names. In Chrome it has
+Chrome's own words, colors and icons (see [In Chrome](#in-chrome)).
 
 **Status:** version 1.2.4, which makes searching long lists faster and finds more titles
 with accents, Korean, Japanese or Greek letters. Version 1.2.3 kept the `Shift` in keys
@@ -48,7 +49,8 @@ open, closed, downloaded or saved in Edge is one search away.
 - **Settings** for sources, matching, what else is searched (web addresses, download
   folders), deleted downloads, the number of results, theme, time format, the
   duplicate-tab buttons and keys. They sync with your Edge account if sync is on.
-- **Follows Edge's light or dark appearance.**
+- **Looks like part of the browser:** Edge's colors and icons in Edge, Chrome's in Chrome,
+  and light or dark as the browser is.
 - **Downloads are display-only.** Download rows never open the file or its folder.
 - **Closes duplicate tabs.** With an empty search, buttons close the extra copies of
   pages open more than once, in this window or in all windows.
@@ -90,10 +92,12 @@ Where this README uses Edge's names, Chrome's are:
 | Sleeping tabs | Inactive tabs (Memory Saver) |
 | Sync with your Edge account | Sync with your Google Account |
 
-The panel and the settings page use the word of the browser they run in: "favorites"
-in Edge, "bookmarks" in Chrome. The **Change in browser…** button on the settings page
-opens that browser's shortcuts page. The toolbar icon's tooltip and the description on
-the extensions page can't adapt, so they say "favorites/bookmarks" in both.
+The panel and the settings page adapt to the browser they run in. In Chrome they say
+"bookmarks" instead of "favorites", and have Chrome's colors, shapes and icons, with a
+magnifying glass in the search box. Nothing needs to be set. The **Change in browser…**
+button on the settings page opens that browser's shortcuts page. The toolbar icon's
+tooltip and the description on the extensions page can't adapt, so they say
+"favorites/bookmarks" in both.
 
 ## Use
 
@@ -210,12 +214,13 @@ npm run format     # format every file (npm run format:check only reports)
 npm run package    # build, then zip dist/ into release/kakozenchi-<version>.zip, for both stores
 npm run icons      # remake every icon PNG from the SVGs in store/shared/icons/ (after editing one)
                    # (npm run icons -- --check only reports; CI runs it)
+npm run icon-boxes # check how the icons in src/ui/iconSets.ts are cropped (after changing one)
 npm run screenshots # build, then remake the store screenshots in store/edge/screenshots/
                     # and store/chrome/screenshots/ (needs Microsoft Edge; run it when the
                     # side panel's look changes)
 ```
 
-The same checks run on GitHub for every push and pull request
+The same checks run on GitHub for every pull request and every push to `main`
 (`.github/workflows/ci.yml`); each run keeps the zip as a downloadable artifact.
 
 After a rebuild, click **Reload** on the extension's card in `edge://extensions`,
@@ -233,8 +238,8 @@ background script, click the **service worker** link on the extension's card.
 - In Git Bash, run the tests from a path like `d:/repos/kakozenchi`, not
   `/d/repos/kakozenchi`; Vitest fails to start with the second form.
 
-Before releasing a version, run the [manual test checklist](docs/manual-testing.md):
-the automated tests can't cover Edge itself.
+Before releasing a version, run the [manual test checklist](docs/manual-testing.md) in
+Edge and in Chrome: the automated tests can't cover the browsers themselves.
 
 ### Project layout
 
@@ -242,15 +247,16 @@ the automated tests can't cover Edge itself.
 src/
   core/        matching, ranking, times, key handling, duplicate tabs, the last tab: plain logic, fully unit tested
   sources/     reads tabs, closed tabs, downloads and favorites from Edge
-  ui/          the search view: results, actions, duplicate-tab buttons, icons, theme, each browser's words
+  ui/          the search view: results, actions, duplicate-tab buttons, and each browser's words, colors and icons
   sidepanel/   the side panel page
   options/     the settings page
   background/  the service worker: global shortcuts, including switching to the last tab
   settings/    settings types, defaults, saving and loading
 public/        copied into dist/ as is (manifest.json, the browser check, notices)
-scripts/       release helpers (package.ts builds the store zip, icons.ts makes the icons)
+scripts/       release helpers: package.ts (the store zip), icons.ts (the extension's icon),
+               icon-boxes.ts (checks the icons inside the panel), screenshots.ts (the store shots)
 store/         not shipped: edge/ and chrome/ (each store's listing, logo and screenshots),
-               shared/ (icon drawings, promo tile, hand-made screenshot sources)
+               shared/ (icon drawings, promo tile, screenshot sources)
 tests/         Vitest tests
 docs/          design and testing documents
 ```
@@ -259,7 +265,7 @@ docs/          design and testing documents
 
 - [Design](docs/design.md): how it works and why: matching rules, ranking, keys,
   architecture, roadmap.
-- [Manual testing](docs/manual-testing.md): what to check in Edge before a release.
+- [Manual testing](docs/manual-testing.md): what to check in Edge and Chrome before a release.
 - Store listings: what to enter when submitting, for the
   [Microsoft Edge Add-ons store](store/edge/listing.md) (Partner Center) and the
   [Chrome Web Store](store/chrome/listing.md).
@@ -272,7 +278,9 @@ docs/          design and testing documents
 
 Icons are from Microsoft's
 [Fluent UI System Icons](https://github.com/microsoft/fluentui-system-icons) (MIT
-licence); see [THIRD_PARTY_NOTICES.md](public/THIRD_PARTY_NOTICES.md).
+licence) in Edge, and from Google's
+[Material Symbols](https://github.com/google/material-design-icons) (Apache License 2.0) in
+Chrome; see [THIRD_PARTY_NOTICES.md](public/THIRD_PARTY_NOTICES.md).
 
 ## License
 

@@ -254,14 +254,16 @@ Shot 4 shows a feature of version 1.1.0: upload it only with 1.1.0 or later.
 
 How they are made: `npm run screenshots` (`scripts/screenshots.ts`) builds, then makes
 both stores' sets in headless Edge with a throwaway profile (Edge's last changed
-2026-12-23, Chrome's 2026-12-29). The captions differ between the sets, and so do the
-extension's own words in shots 3 and 4: for the Chrome set, Edge tells the page it is
+2026-12-23, Chrome's 2026-12-30). The captions differ between the sets, and so do the
+extension's own words and look: for the Chrome set, Edge tells the page it is
 Chrome. The panel is the real side panel page at its
 default size (400 × 640), placed on a dark 1280 × 800 canvas with a caption in the
 promo tile's style; headless Edge has no docked sidebar to capture.
 
-- **Shots 1 and 2:** the panels come from shots made by hand on 2026-12-21 (version
-  0.4.2), kept in [`../shared/screenshot-sources/`](../shared/screenshot-sources/), with real demo data:
+- **Shots 1 and 2** (Chrome's have their own sources, see
+  [chrome/listing.md](../chrome/listing.md#screenshots)): the panels come from shots made by
+  hand on 2026-12-21 (version 0.4.2), kept in
+  [`../shared/screenshot-sources/`](../shared/screenshot-sources/), with real demo data:
   two open public pages (Wikipedia, MDN), three closed ones, three downloaded demo
   files and four favorites. The script cuts the panel out and adds each store's
   caption. For version 1.2.1 (2026-12-24) the two closed-tab rows of shot 1's source

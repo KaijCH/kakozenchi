@@ -11,6 +11,7 @@ import { DEFAULT_SETTINGS } from "../src/settings/defaults";
 import type { Settings, SourceSettings } from "../src/settings/schema";
 import { startPanel, type PanelDeps } from "../src/sidepanel/SidePanel";
 import { browserFor, type BrowserFlavor } from "../src/ui/browser";
+import { MATERIAL_SEARCH } from "../src/ui/iconSets";
 import { tab } from "./helpers";
 
 const html = readFileSync(join(import.meta.dirname, "../src/sidepanel/sidepanel.html"), "utf8");
@@ -112,6 +113,15 @@ describe("side panel", () => {
     expect(input.getAttribute("aria-label")).toBe(
       `Search open tabs, closed tabs, downloads and ${word}`,
     );
+  });
+
+  it("starts the search box with a search icon in Chrome, not in Edge", async () => {
+    await mount([], {}, [], "chrome");
+    const place = document.querySelector(".kz-search-box > .kz-search-icon");
+    expect(place?.getAttribute("aria-hidden")).toBe("true");
+    expect(place?.querySelector("path")?.getAttribute("d")).toBe(MATERIAL_SEARCH.path);
+    await mount([], {}, [], "edge");
+    expect(document.querySelector(".kz-search-icon")?.childElementCount).toBe(0);
   });
 
   describe("Ctrl+Shift+X (docs/design.md §5.3)", () => {

@@ -4,7 +4,7 @@
 import { fullTimestamp, timeLabel, type TimeFormat } from "../core/time";
 import type { MatchResult, Range, SearchItem } from "../core/types";
 import { isActionable } from "./actions";
-import type { Browser } from "./browser";
+import type { Browser, BrowserFlavor } from "./browser";
 import { createIcon, createTypeIcon, type IconName } from "./icons";
 
 export interface RenderOptions {
@@ -36,10 +36,10 @@ function fileIcon(downloadId: number): Promise<string | undefined> {
   return icon;
 }
 
-function itemIcon(item: SearchItem): HTMLElement {
+function itemIcon(item: SearchItem, flavor: BrowserFlavor): HTMLElement {
   const box = document.createElement("span");
   box.className = "kz-icon";
-  const fallback = createIcon(item.kind === "download" ? "document" : "globe");
+  const fallback = createIcon(item.kind === "download" ? "document" : "globe", flavor);
   box.append(fallback);
 
   const img = document.createElement("img");
@@ -104,6 +104,7 @@ export function renderRow(
   confirming = false,
 ): HTMLElement {
   const { item } = result;
+  const { flavor, saved } = options.browser;
   const row = document.createElement("div");
   row.id = rowId(index);
   row.className = "kz-row";
@@ -134,10 +135,10 @@ export function renderRow(
     options.windowId,
   );
 
-  row.append(type, itemIcon(item), title, time);
-  if (item.kind === "tab") row.append(removeButton("Close tab", "dismiss"));
+  row.append(type, itemIcon(item, flavor), title, time);
+  if (item.kind === "tab") row.append(removeButton("Close tab", "dismiss", flavor));
   else if (item.kind === "favorite") {
-    row.append(removeButton(`Remove from ${options.browser.saved.many}`, "delete"));
+    row.append(removeButton(`Remove from ${saved.many}`, "delete", flavor));
   }
   if (confirming) {
     row.classList.add("is-confirming");
@@ -175,13 +176,13 @@ function confirmBar(title: string, { saved }: Browser): HTMLElement {
  * Tab-key focus, so the cursor stays in the search box; the keyboard ways are
  * `tab.close` and `favorite.remove`.
  */
-function removeButton(label: string, icon: IconName): HTMLButtonElement {
+function removeButton(label: string, icon: IconName, flavor: BrowserFlavor): HTMLButtonElement {
   const button = document.createElement("button");
   button.type = "button";
   button.className = "kz-close";
   button.tabIndex = -1;
   button.title = label;
   button.setAttribute("aria-label", label);
-  button.append(createIcon(icon));
+  button.append(createIcon(icon, flavor));
   return button;
 }
