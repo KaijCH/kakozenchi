@@ -10,7 +10,7 @@ Please **don't** open a public issue for a security problem.
 
 Report it privately instead: on the repository's **Security** tab, choose **Report a
 vulnerability** (GitHub's private vulnerability reporting). Include what you found,
-how to reproduce it, and which version of Kakozenchi and Edge you used.
+how to reproduce it, which version of Kakozenchi you used, and which browser and version.
 
 You can expect a first reply within a week. Once a fix is released, the report can be
 made public, with credit to you if you'd like.

@@ -8,6 +8,7 @@ import { OptionsPage, type OptionsDeps } from "../src/options/OptionsPage";
 import { DEFAULT_SETTINGS } from "../src/settings/defaults";
 import type { Settings } from "../src/settings/schema";
 import { sanitizeSettings } from "../src/settings/store";
+import { browserFor } from "../src/ui/browser";
 
 const html = readFileSync(join(import.meta.dirname, "../src/options/options.html"), "utf8");
 const body =
@@ -29,7 +30,7 @@ async function mount(initial: Partial<Settings> = {}, extra: Partial<OptionsDeps
       "last-tab": "Ctrl+Shift+Insert",
       _execute_action: "",
     })),
-    shortcutsPageUrl: "chrome://extensions/shortcuts",
+    browser: browserFor("edge"),
     openShortcutsPage: vi.fn(async () => {}),
     confirm: vi.fn(() => true),
     version: "9.9.9",
@@ -70,6 +71,23 @@ afterEach(() => {
 });
 
 describe("settings page", () => {
+  it.each([
+    ["edge", "Favorites", "favorite", "edge://extensions/shortcuts"],
+    ["chrome", "Bookmarks", "bookmark", "chrome://extensions/shortcuts"],
+  ] as const)("uses the words of %s", async (flavor, title, one, url) => {
+    await mount({}, { browser: browserFor(flavor) });
+    const label = (path: string) =>
+      setting(path).closest("label")?.textContent?.replace(/\s+/g, " ").trim();
+    expect(label("sources.favorites")).toBe(title);
+    expect(label("search.favoriteFields")).toBe(`Web addresses of ${one}s`);
+    const key = (action: string) => keyRow(action).querySelector(".opt-key-label")?.textContent;
+    expect(key("favorite.remove")).toBe(`Remove the selected ${one} (on a ${one})`);
+    expect(key("result.secondary")).toBe(`Open in the current tab (on a ${one})`);
+    expect($(".opt-shortcuts-url").textContent).toBe(url);
+    const other = flavor === "edge" ? /bookmark/i : /favorite/i;
+    expect($("#app").textContent).not.toMatch(other);
+  });
+
   it("shows the saved settings in the form", async () => {
     await mount({
       sources: { ...DEFAULT_SETTINGS.sources, downloads: false },
@@ -278,6 +296,6 @@ describe("global shortcuts", () => {
     await flush();
     expect($(".opt-shortcut-fallback").hidden).toBe(false);
     // The address of this browser's page, not always Edge's.
-    expect($(".opt-shortcuts-url").textContent).toBe("chrome://extensions/shortcuts");
+    expect($(".opt-shortcuts-url").textContent).toBe("edge://extensions/shortcuts");
   });
 });

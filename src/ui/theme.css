@@ -1,29 +1,107 @@
 /*
  * Theme tokens (docs/design.md §5.2). Each color is light-dark(light, dark): the browser
- * picks one from the page's color-scheme. By default that follows Edge's Light/Dark
+ * picks one from the page's color-scheme. By default that follows the browser's Light/Dark
  * appearance; the `theme` setting forces one through <html data-theme> (ui/theme.ts).
- * Edge's colored themes cannot be read by extensions. Colors approximate Edge's own
- * Fluent menus.
+ * A colored browser theme cannot be read by extensions.
+ *
+ * :root has Edge's look: colors that approximate its own Fluent menus. The
+ * [data-browser="chrome"] block below it has Chrome's. public/browser-flavor.js sets the
+ * attribute before the page is first drawn.
  */
 :root {
   color-scheme: light dark;
 
   --kz-bg: light-dark(#ffffff, #292929);
+  --kz-bg-card: transparent; /* The results and the settings: a card in Chrome only. */
   --kz-fg: light-dark(#1b1b1b, #f5f5f5);
   --kz-fg-dim: light-dark(#616161, #adadad);
   --kz-fill-input: light-dark(#f5f5f5, #1f1f1f);
+  --kz-fill-chip: var(--kz-fill-input); /* Keys and code on the settings page. */
   --kz-fill-selected: light-dark(#ebebeb, #3d3d3d);
   --kz-fill-close-hover: light-dark(#d6d6d6, #575757); /* Stands out on a selected row. */
   --kz-border: light-dark(#e0e0e0, #404040); /* Settings page only: the results have no lines. */
+  --kz-divider: var(--kz-border); /* Between the settings page's sections. */
   --kz-accent: light-dark(#0f6cbd, #479ef5);
   --kz-on-accent: light-dark(#ffffff, #0a0a0a);
   --kz-danger: light-dark(#c50f1f, #f1707b);
   --kz-on-danger: light-dark(#ffffff, #0a0a0a); /* Text on a danger fill (Remove button). */
   --kz-mark: light-dark(rgb(15 108 189 / 0.18), rgb(71 158 245 / 0.3));
 
+  /* The duplicate-tab buttons. */
+  --kz-fill-button: var(--kz-fill-input);
+  --kz-fill-button-hover: var(--kz-fill-selected);
+  --kz-on-button: var(--kz-fg);
+
+  /*
+   * Cancel, over a favorite's row (search.css). It must be opaque, or the row's text would
+   * show through. A step softer than the hover grey (whiter in light), still apart from
+   * the selected row. Its hover moves toward the text color (darker in light, lighter in
+   * dark), away from the selected row's fill. Brightening it instead made it the same grey
+   * as the row in light mode, and Cancel starts out hovered: it appears right under the
+   * pointer, where the trash can was.
+   */
+  --kz-fill-cancel: color-mix(in srgb, var(--kz-fill-close-hover), var(--kz-bg) 25%);
+  --kz-fill-cancel-hover: color-mix(in srgb, var(--kz-fill-close-hover), var(--kz-fg) 10%);
+
   --kz-font: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
   --kz-font-size: 13px;
+
   --kz-radius: 6px;
+  --kz-radius-card: 0;
+  --kz-radius-search: var(--kz-radius);
+  --kz-radius-button: var(--kz-radius);
+  --kz-radius-row: var(--kz-radius);
+  --kz-radius-action: 4px; /* A row's × or trash can. */
+
+  /* Left and right of a row's content; sidepanel.css lowers it in narrow panels. */
+  --kz-row-pad-x: 8px;
+  --kz-confirm-pad-x: 8px; /* Right of Cancel. */
+  /*
+   * Added to the list's outer columns (search.css). They have fixed widths, so a row's
+   * padding alone doesn't move its button away from the edge. A length, for calc().
+   */
+  --kz-col-pad: 0px;
+}
+
+/*
+ * Chrome (docs/design.md §5.2): the colors and shapes of its own side panels, white parts
+ * on a pale blue background. Taken from Chrome 159's source code.
+ */
+:root[data-browser="chrome"] {
+  --kz-bg: light-dark(#edf2fa, #282828);
+  --kz-bg-card: light-dark(#ffffff, #3c3c3c);
+  --kz-fg: light-dark(#1f1f1f, #e3e3e3);
+  --kz-fg-dim: light-dark(#474747, #c7c7c7);
+  --kz-fill-input: light-dark(#ffffff, #3c3c3c);
+  --kz-fill-chip: light-dark(#f1f3f4, #282828);
+  --kz-fill-selected: light-dark(rgb(31 31 31 / 0.08), rgb(227 227 227 / 0.08));
+  --kz-fill-close-hover: var(--kz-fill-selected); /* See-through, so it adds to the row's. */
+  --kz-border: light-dark(#c7c7c7, #757575);
+  --kz-divider: light-dark(rgb(0 0 0 / 0.06), rgb(255 255 255 / 0.1));
+  --kz-accent: light-dark(#0b57d0, #a8c7fa);
+  --kz-danger: light-dark(#b3261e, #f2b8b5);
+  --kz-on-danger: light-dark(#ffffff, #601410);
+  --kz-mark: light-dark(rgb(11 87 208 / 0.14), rgb(168 199 250 / 0.2));
+
+  --kz-fill-button: light-dark(#d3e3fd, #004a77);
+  --kz-fill-button-hover: light-dark(#c5d4ec, #125680);
+  --kz-on-button: light-dark(#041e49, #c2e7ff);
+
+  --kz-fill-cancel: light-dark(#dadada, #5e5e5e);
+  --kz-fill-cancel-hover: light-dark(#cbcbcb, #646464);
+
+  --kz-font: system-ui, "Segoe UI", Roboto, sans-serif;
+
+  --kz-radius: 8px;
+  --kz-radius-card: 12px;
+  --kz-radius-search: 999px;
+  --kz-radius-button: 999px;
+  --kz-radius-row: 0;
+  --kz-radius-action: 50%;
+
+  --kz-row-pad-x: 12px;
+  --kz-confirm-pad-x: var(--kz-row-pad-x);
+  --kz-col-pad: var(--kz-row-pad-x);
 }
 
 :root[data-theme="light"] {

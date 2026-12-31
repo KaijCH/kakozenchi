@@ -11,6 +11,25 @@ in both `package.json` and `public/manifest.json`.
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-30
+
+### Changed
+
+- In Chrome, the side panel and the settings page say **bookmarks** instead of Edge's
+  word, "favorites". Edge still says favorites. Settings carry over unchanged.
+- In Chrome, the side panel and the settings page have Chrome's own look, in light and dark:
+  its colors and icons, a rounded search box with a magnifying glass, rounded buttons, and
+  the results on a card. Edge looks the same as before. Chrome's icons are Google's Material
+  Symbols; their licence is in the [notices](public/THIRD_PARTY_NOTICES.md).
+- The store description and the toolbar icon's tooltip say "favorites/bookmarks", so that
+  one package fits both browsers.
+- The [privacy policy](PRIVACY.md) covers Google Chrome as well as Microsoft Edge. What
+  Kakozenchi reads and stores hasn't changed.
+- The Chrome Web Store's screenshots show the panel and the settings page as they look in
+  Chrome, and its small promo tile says "bookmarks".
+- `npm run package` stops if a page doesn't load the script that tells it which browser it
+  runs in. `npm run icon-boxes`, new, checks how the icons in the panel are cropped.
+
 ## [1.2.4] - 2026-12-27
 
 ### Changed
@@ -421,7 +440,8 @@ The first version: a toolbar popup.
 - The keys inside the popup can't be changed yet (a settings page is planned).
 - The toolbar icon is Edge's default letter icon.
 
-[Unreleased]: https://github.com/KaijCH/kakozenchi/compare/v1.2.4...HEAD
+[Unreleased]: https://github.com/KaijCH/kakozenchi/compare/v1.3.0...HEAD
+[1.3.0]: https://github.com/KaijCH/kakozenchi/compare/v1.2.4...v1.3.0
 [1.2.4]: https://github.com/KaijCH/kakozenchi/compare/v1.2.3...v1.2.4
 [1.2.3]: https://github.com/KaijCH/kakozenchi/compare/v1.2.2...v1.2.3
 [1.2.2]: https://github.com/KaijCH/kakozenchi/compare/v1.2.1...v1.2.2

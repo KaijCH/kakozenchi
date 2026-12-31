@@ -4,6 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { SearchItem } from "../src/core/types";
 import { DEFAULT_SETTINGS } from "../src/settings/defaults";
 import type { LoadResult } from "../src/sources";
+import { browserFor, type BrowserFlavor } from "../src/ui/browser";
+import { FLUENT, MATERIAL } from "../src/ui/iconSets";
 import { SearchView } from "../src/ui/SearchView";
 import { closedTab, download, favorite, tab } from "./helpers";
 
@@ -39,7 +41,11 @@ afterEach(() => {
   document.body.replaceChildren();
 });
 
-async function mount(items: SearchItem[], load?: () => Promise<LoadResult>) {
+async function mount(
+  items: SearchItem[],
+  load?: () => Promise<LoadResult>,
+  flavor: BrowserFlavor = "edge",
+) {
   document.body.innerHTML = `
     <main id="app">
       <input class="kz-search" type="search" />
@@ -50,6 +56,7 @@ async function mount(items: SearchItem[], load?: () => Promise<LoadResult>) {
   const input = root.querySelector("input") as HTMLInputElement;
   const afterAction = vi.fn();
   const view = new SearchView(root, {
+    browser: browserFor(flavor),
     settings: DEFAULT_SETTINGS,
     load: load ?? (async () => ({ items, errors: [] })),
     afterAction,
@@ -551,6 +558,55 @@ describe("SearchView", () => {
       expect(rows()).toHaveLength(1);
       expect(confirming()).toHaveLength(0);
     });
+  });
+
+  it.each([
+    ["edge", FLUENT],
+    ["chrome", MATERIAL],
+  ] as const)("draws every icon of a row in the style of %s", async (flavor, { icons }) => {
+    // No site icon can load for these addresses, so the fallbacks stay.
+    const items = [
+      tab("abc", { url: "about:blank" }),
+      download("abc.pdf"),
+      favorite("abc", { url: "about:blank" }),
+      closedTab("abc", { url: "about:blank" }),
+    ];
+    const { input } = await mount(items, undefined, flavor);
+    type(input, "abc");
+    const path = (row: HTMLElement, part: string) =>
+      row.querySelector(`.kz-${part} path`)?.getAttribute("d");
+    expect(rows().map((r) => [path(r, "type"), path(r, "icon"), path(r, "close")])).toEqual([
+      [icons.tab.path, icons.globe.path, icons.dismiss.path],
+      [icons.download.path, icons.document.path, undefined],
+      [icons.favorite.path, icons.globe.path, icons.delete.path],
+      [icons.closedTab.path, icons.globe.path, undefined],
+    ]);
+  });
+
+  it("says bookmarks in Chrome, everywhere Edge says favorites", async () => {
+    const load = async (): Promise<LoadResult> => ({
+      items: [favorite("abc", { bookmarkId: "b1" })],
+      errors: [{ source: "favorite", message: "denied" }],
+    });
+    const { root, input } = await mount([], load, "chrome");
+    expect(status()).toBe(
+      "Type to search open tabs, closed tabs, downloads and bookmarks.\n" +
+        "Couldn't read bookmarks: denied",
+    );
+    type(input, "abc");
+    expect(rows()[0]?.querySelector(".kz-type svg")?.getAttribute("aria-label")).toBe("Bookmark");
+    const remove = rows()[0]?.querySelector<HTMLElement>(".kz-close");
+    expect(remove?.title).toBe("Remove from bookmarks");
+    expect(remove?.getAttribute("aria-label")).toBe("Remove from bookmarks");
+    remove?.click();
+    expect(root.querySelector(".kz-confirm")?.getAttribute("aria-label")).toBe(
+      'Remove "abc" from bookmarks?',
+    );
+    expect(root.innerHTML).not.toMatch(/favorite/i);
+    api.bookmarks.remove.mockRejectedValueOnce(new Error("no"));
+    root.querySelector<HTMLElement>(".kz-confirm-remove")?.click();
+    await flush();
+    expect(status()).toBe("Couldn't remove the bookmark: no");
   });
 
   it("does not close a tab on plain Ctrl+Backspace (that deletes a word)", async () => {

@@ -4,7 +4,9 @@
   "extends": "./tsconfig.base.json",
   "compilerOptions": {
     "lib": ["ES2023", "DOM", "DOM.Iterable"],
-    "types": ["node", "chrome"]
+    "types": ["node", "chrome"],
+    // Node runs scripts/ as they are, and needs the .ts when they import from src/.
+    "allowImportingTsExtensions": true
   },
   "include": ["vite.config.ts", "scripts", "tests"]
 }

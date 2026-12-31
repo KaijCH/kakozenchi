@@ -10,6 +10,8 @@ import type { SearchItem } from "../src/core/types";
 import { DEFAULT_SETTINGS } from "../src/settings/defaults";
 import type { Settings, SourceSettings } from "../src/settings/schema";
 import { startPanel, type PanelDeps } from "../src/sidepanel/SidePanel";
+import { browserFor, type BrowserFlavor } from "../src/ui/browser";
+import { MATERIAL_SEARCH } from "../src/ui/iconSets";
 import { tab } from "./helpers";
 
 const html = readFileSync(join(import.meta.dirname, "../src/sidepanel/sidepanel.html"), "utf8");
@@ -47,6 +49,7 @@ async function mount(
   items: SearchItem[],
   settings: Partial<Settings> = {},
   openTabs: DuplicateTab[] = [],
+  flavor: BrowserFlavor = "edge",
 ) {
   document.body.innerHTML = body;
   let messageListener: (message: unknown) => void = () => {};
@@ -54,6 +57,7 @@ async function mount(
   let tabsChanged: () => void = () => {};
   const watchers: Array<{ sources: SourceSettings; onChange: () => void; stop: () => void }> = [];
   const deps = {
+    browser: browserFor(flavor),
     loadSettings: vi.fn(async () => ({ ...structuredClone(DEFAULT_SETTINGS), ...settings })),
     watchSettings: vi.fn((l: (s: Settings) => void) => void (settingsListener = l)),
     loadAll: vi.fn(async () => ({ items, errors: [] })),
@@ -98,6 +102,26 @@ describe("side panel", () => {
   it("puts the cursor in the search box when it opens", async () => {
     const { input } = await mount([tab("abc")]);
     expect(document.activeElement).toBe(input);
+  });
+
+  it.each([
+    ["edge", "favorites"],
+    ["chrome", "bookmarks"],
+  ] as const)("labels the search box in the words of %s", async (flavor, word) => {
+    const { input } = await mount([], {}, [], flavor);
+    expect(input.placeholder).toBe(`Search tabs, downloads and ${word}`);
+    expect(input.getAttribute("aria-label")).toBe(
+      `Search open tabs, closed tabs, downloads and ${word}`,
+    );
+  });
+
+  it("starts the search box with a search icon in Chrome, not in Edge", async () => {
+    await mount([], {}, [], "chrome");
+    const place = document.querySelector(".kz-search-box > .kz-search-icon");
+    expect(place?.getAttribute("aria-hidden")).toBe("true");
+    expect(place?.querySelector("path")?.getAttribute("d")).toBe(MATERIAL_SEARCH.path);
+    await mount([], {}, [], "edge");
+    expect(document.querySelector(".kz-search-icon")?.childElementCount).toBe(0);
   });
 
   describe("Ctrl+Shift+X (docs/design.md §5.3)", () => {

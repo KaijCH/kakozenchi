@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import {
-  ACTION_INFO,
   ACTIONS,
   bindingProblem,
   comboFromEvent,
@@ -12,6 +11,8 @@ import {
   typesText,
   type KeyEventLike,
 } from "../src/core/keymap";
+import { actionInfo } from "../src/options/actionInfo";
+import { browserFor } from "../src/ui/browser";
 
 const ev = (key: string, mods: Partial<KeyEventLike> = {}, code = ""): KeyEventLike => ({
   key,
@@ -137,7 +138,8 @@ describe("resolveKeymap", () => {
 
 describe("settings page helpers", () => {
   it("has a label for every action", () => {
-    for (const action of ACTIONS) expect(ACTION_INFO[action].label).not.toBe("");
+    const info = actionInfo(browserFor("edge"));
+    for (const action of ACTIONS) expect(info[action].label).not.toBe("");
   });
 
   it("effectiveBindings applies overrides and cleans them", () => {

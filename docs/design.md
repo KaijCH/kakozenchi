@@ -39,8 +39,9 @@ the [README](../README.md); for what changed in each version, see the
 - Matching favorites by folder name. Only a favorite's own title is matched (§3.1).
 - Searching across Edge profiles. Each profile has its own data, so the extension
   only sees the profile it is installed in.
-- Supporting browsers other than Edge. Chrome will very likely work too, since it uses
-  the same extension system, but it is not a target.
+- Supporting browsers other than Edge and Chrome. Edge comes first; Chrome was not a
+  target until 2026-12-29, and gets its own words and look from the same code (§5.5).
+  Other Chromium browsers are treated as Chrome, but aren't checked.
 
 ---
 
@@ -137,11 +138,11 @@ Each source can be turned off in settings (`sources`, §7).
 
 #### Separators are ignored
 
-Separators are any characters that are not letters or digits: `-` `_` `.` `,` `+`
-`/` `\` `(` `)` `[` `]` quotes, and so on (in a regular expression, everything that
-is not `\p{L}` or `\p{N}`). They are removed from **both** the query and the text
-before comparing. So `abc-123`, `abc123`, `abc.123`, `abc_123` and `ABC 123` all match
-one another:
+Separators are any characters that are not letters, digits or combining marks (such as
+an accent stored on its own): `-` `_` `.` `,` `+` `/` `\` `(` `)` `[` `]` quotes, and so
+on (in a regular expression, everything that is not `\p{L}`, `\p{N}` or `\p{M}`). They
+are removed from **both** the query and the text before comparing. So `abc-123`,
+`abc123`, `abc.123`, `abc_123` and `ABC 123` all match one another:
 
 | Query | `abc-123` | `abc123` | `abc.123.pdf` | `ABC_123 notes` | `abc-12-3` | `abc-1234` | `ab-c-x-123` |
 |---|---|---|---|---|---|---|---|
@@ -833,7 +834,7 @@ the title's first line (the time-under-title decision is below).
 If Edge reports no time for a row, the line shows `—`, so every row has the same
 shape.
 
-- **Type icons:** inline SVGs from Microsoft's
+- **Type icons:** inline SVGs. In Edge they are from Microsoft's
   [Fluent UI System Icons](https://github.com/microsoft/fluentui-system-icons)
   (MIT licence), the same icon set Edge's own interface uses, so they look native.
   `TabDesktop` (open tab), `History` (closed tab: a clock with a circular arrow),
@@ -843,7 +844,16 @@ shape.
   `currentColor`, so they follow the light or dark theme automatically. Fallback if
   icons turn out to be a problem: the text labels `Opened tab`, `Closed tab`,
   `Download` and `Favorite`.
+- **In Chrome, every icon is Google's** (added 2026-12-30): `tab`, `history`, `download`,
+  `star`, and `language`, `description`, `close` and `delete` for the site and file
+  fallbacks and the row buttons, from
+  [Material Symbols](https://github.com/google/material-design-icons) (Apache License 2.0;
+  outlined, weight 400, optical size 20). Both sets are in `ui/iconSets.ts`.
+- **Search icon, in Chrome only** (added 2026-12-30): Material's `search`, 20 px, at the
+  start of the search box, as in Chrome's own side panels. It is decoration: screen readers
+  skip it, and clicks go through it to the box.
 - **Time format** (setting `timeFormat`, default `"smart"`):
+  - Under a minute ago: `Just now`.
   - Under an hour ago: `5 min ago`.
   - Earlier today: `Today 09:41`.
   - Yesterday: `Yesterday 14:02`.
@@ -874,7 +884,7 @@ shape.
   for tabs and favorites or the full path for downloads.
 - **Selected row:** the row selected with the keyboard or the mouse gets a soft,
   rounded background fill. This is the only visual marker, and it is a fill, not a
-  line.
+  line. In Chrome the fill has square corners and goes the full width of the card (below).
 - **Close button:** open-tab rows end with a small `×` (Fluent `Dismiss`). It
   appears on the hovered or selected row; clicking it closes that tab without
   switching to it, and the side panel stays open, like `tab.close`
@@ -890,9 +900,10 @@ shape.
 - **Row button size** (2026-12-21): the close and remove buttons are the same size.
   Their hover box is 22 px wide and 110% of one line tall, grown into the row's
   padding with negative margins so the row's layout doesn't move. Both symbols are
-  cropped to their own height (`VIEW_BOXES`, like the icons below) and drawn 11.5 px
+  cropped to their own height (like the icons below) and drawn 11.5 px
   tall. That is 10% larger than the trash can was; the `×` grows more (it was about
-  8 px), because its 16 px box had more empty space around it.
+  8 px), because its 16 px box had more empty space around it. In Chrome the hover shape
+  is a circle, 22 px each way.
 - **Asking before removing** (added 2026-12-20, §3.4): the row's own content fades to
   20% and blurs (1px), so its text doesn't compete with the buttons, and two buttons
   (one line plus padding, 20% taller than that, about 30px) cover the row, side by
@@ -913,33 +924,59 @@ shape.
     sharp when scaled down and on high-DPI screens. Some sites' icons have empty space
     of their own, which the extension can't see or remove.
   - Fluent icons draw their symbol in only part of their 16 px box, and the part
-    differs per icon (12 px for the tab and globe, 14 px for the document). So each
-    icon's `viewBox` is cropped to a square exactly as tall as its symbol
-    (`VIEW_BOXES` in `ui/icons.ts`, measured from the path data). Every symbol then
-    fills the full 70%, the same height as a site icon.
+    differs per icon (12 px for the tab and globe, 14 px for the document). The same goes
+    for Material Symbols. So each icon's `viewBox` is cropped to a square exactly as tall
+    as its symbol (`box` in `ui/iconSets.ts`). Every symbol then fills the full 70%, the
+    same height as a site icon.
+  - One exception: Material's `tab` is a third wider than tall, and at full height it
+    would stick out of its column. Its square is as wide as the symbol instead, so it is
+    as wide as the other icons but shorter.
+  - The price of equal heights: each icon is scaled by its own amount, so their lines
+    aren't equally thick. In Chrome they are 1.2 to 1.5 px, and 1.7 px for the `×`.
+  - `npm run icon-boxes` works every box out from its path and says which are wrong; the
+    tests check the same. Edge's boxes were first measured by hand.
   - History: first 80%, then 60%, then 70% with matching heights, all on 2026-12-05
     after trying them in Edge.
+- **In Chrome, the results are a card** (added 2026-12-30): white, or a lighter grey in
+  dark mode, with rounded corners, on the panel's pale blue or dark grey background, like
+  Chrome's own side panels (§5.2). The card is as tall as its rows, up to the height of the
+  panel, and then scrolls. Without results there is no card. The type icon, the row's
+  button and **Cancel** are all 12 px in from the card's edges, or 8 px in a panel 360 px
+  wide or less. Two details in `ui/search.css` are easy to undo by mistake:
+  - A row's padding doesn't move its button, because the grid's outer columns have fixed
+    widths. `--kz-col-pad` makes those columns wider instead.
+  - Rounded corners don't cut off a scrollbar, so `clip-path` does, and the scrollbar's
+    track is see-through so that the card doesn't seem to end before it.
 - **Implementation:** a single CSS grid
-  (`grid-template-columns: <icon> <icon> 1fr max-content 22px`), so the columns stay
-  aligned across all rows. The rows are ARIA `listbox` and `option` elements, so
-  screen readers can use them.
+  (`grid-template-columns: <icon> <icon> 1fr 22px`, with wider outer columns in Chrome), so
+  the columns stay aligned across all rows. The rows are ARIA `listbox` and `option`
+  elements, so screen readers can use them.
 
-### 5.2 Theme: follow Edge
+### 5.2 Theme: follow the browser
 
 - The side panel and the settings page follow Edge's **Settings → Appearance →
   Overall appearance** (Light,
   Dark or System). It does so with CSS `color-scheme: light dark` and
   `@media (prefers-color-scheme: dark)`. Chromium reports the browser's own
   appearance setting to these, so there is no extra code (to verify in Edge).
-- Colors are CSS custom properties with a light set and a dark set. They use neutral
-  colors close to Edge's own Fluent design (the colors of Edge's menus and settings
+- Colors are CSS custom properties with a light set and a dark set. In Edge they are
+  neutral colors close to its own Fluent design (the colors of Edge's menus and settings
   pages), so the panel looks like part of the browser.
+- **Chrome has its own look** (built 2026-12-30, version 1.3.0): white parts on a pale
+  blue background, a pill-shaped search box and buttons, and Chrome's blue as the accent.
+  The values are those of Chrome 159's own side panels, from its source code. A second
+  block of the same properties, `:root[data-browser="chrome"]` in `ui/theme.css`, replaces
+  Edge's; the attribute is set before the page is first drawn (§5.5). What a property can't
+  express is in a short Chrome section at the end of `search.css`, `sidepanel.css` and
+  `options.css`. Its icons are Google's (§5.1).
+- **The settings page in Chrome** is one card on a neutral light grey, not the panel's pale
+  blue: across a whole tab, blue would clash with a Chrome theme of another color.
 - The font is Edge's interface font, `"Segoe UI Variable", "Segoe UI", system-ui`, at
-  about 13–14 px.
+  about 13–14 px. In Chrome it is `system-ui` first.
 - **Limitation:** extensions in Edge can read light or dark, but **not** Edge's
   colored themes or accent color. Chromium has no API for it; `theme.getCurrent` is
   Firefox-only. With a colored Edge theme, the panel still uses neutral light or dark
-  colors. (A setting to pick an accent color was considered and dropped, 2026-12-20.)
+  colors; with a colored Chrome theme, Chrome's default blue or grey. (A setting to pick an accent color was considered and dropped, 2026-12-20.)
 - Setting `ui.theme`: `"browser"` (default, follow Edge) | `"light"` | `"dark"`. The
   settings page calls the default **Same as browser** (until 2026-12-24 **Same as
   Edge**): it follows the browser's own appearance setting, not the operating system
@@ -1005,7 +1042,7 @@ shape.
     - It happens on every press, also when the cursor is already in the panel: the
       service worker can't check where the cursor is first, because `open()` has to
       be called straight after the key press.
-    - The cost is one page load of the panel (about 20 KB of code from disk, and
+    - The cost is one page load of the panel (about 50 KB of code from disk, and
       reading the sources), only when the key is pressed. Nothing runs in between.
   - **Verified in Edge 159.0.8154.59** (2026-12-12): Edge carries out the `close()`
     and `open()` in that order, the panel ends up open, and the cursor is in the
@@ -1306,9 +1343,8 @@ options** in `edge://extensions`. The panel has no settings button of its own (r
   The same day the rest of the settings page's text stopped naming Edge: it says "the
   browser" (the button is **Change in browser…**), and the note shown when the
   shortcuts page can't be opened gives `edge://extensions/shortcuts` or
-  `chrome://extensions/shortcuts`, whichever browser the page runs in (`main.ts` reads
-  the user agent, as it does for the button). Sentence case, like the page's other
-  labels.
+  `chrome://extensions/shortcuts`, whichever browser the page runs in (§5.5). Sentence
+  case, like the page's other labels.
 - Every change is saved at once; a short "Saved" message confirms it. There is no
   Save button.
 - Phase 3 added `ui.onRefocus` (what the shortcut did to the old query in an open
@@ -1317,6 +1353,42 @@ options** in `edge://extensions`. The panel has no settings button of its own (r
   `data-setting="section.key"` attribute; `src/options/KeyEditor.ts` is the key
   editor. Both take what touches Edge as parameters, so tests run them in a simulated
   page with the real `options.html`.
+
+### 5.5 One build, in each browser's own words and look
+
+Decided 2026-12-29; the words were built that day and the look on 2026-12-30 (version
+1.3.0). Edge says "favorites" and Chrome "bookmarks", the shortcuts page has a
+different address in each, and each has its own colors, shapes and icons. One build serves
+both and adapts when it runs. A build per store wouldn't be enough: Edge can install
+extensions from the Chrome Web Store, so the store doesn't say which browser the
+extension will run in.
+
+- **Detection:** `public/browser-flavor.js` writes `<html data-browser="edge">` in Edge
+  and `"chrome"` in every other browser. It is a plain script in each page's `<head>`,
+  because it has to run before the page is first drawn: the bundled code is a module
+  script, which can run after that (measured 2026-12-29 in headless Edge 159: 3 of 24
+  loads with the CPU slowed 6×, against 0 of 12 for the plain script).
+- **Words:** `ui/browser.ts` reads that attribute and gives the browser's word for a
+  saved page and its shortcuts address. Pages pass it on as a parameter, so tests can
+  choose a browser. The HTML files leave these words out and the page fills them in
+  before it loads anything, so the wrong word never shows.
+- **Look:** the stylesheets read the same attribute (§5.2). The icons are chosen in
+  `ui/icons.ts`, by the browser that `ui/browser.ts` reports (§5.1).
+- **When adding something people can see,** give it to both browsers: a word that differs
+  in `ui/browser.ts`, a color or shape in both blocks of `ui/theme.css`, an icon in both sets
+  of `ui/iconSets.ts`. A missing icon stops the build. A missing color doesn't: Chrome then
+  shows Edge's.
+- **What guards this:** the tests check the words and icons of both browsers.
+  `npm run package` stops if a page doesn't load the detection script.
+  `npm run screenshots` draws each store's set the way that browser shows it (both in Edge,
+  which says it is Chrome for Chrome's set). Only the
+  [manual checks](manual-testing.md) cover real Chrome.
+- **What stays the same:** names in code and in saved settings (`sources.favorites`,
+  `favorite.remove`), so settings carry over. This document says "favorites" for both.
+- **The manifest** is read by the browser and the stores, not by our code, so it can't
+  adapt. Its `description` and `action.default_title` say "favorites/bookmarks" instead,
+  so one zip serves both stores. A zip per store, each with its own word, was built and
+  dropped the same day: two files to tell apart at every release, for two short texts.
 
 ---
 
@@ -1389,7 +1461,8 @@ no reinstall, and the extension makes that easy:
 
 - The options page lists each command's current shortcut, read with
   `chrome.commands.getAll()`.
-- A **"Change global shortcuts…"** button opens `edge://extensions/shortcuts`
+- A **Change in browser…** button opens `edge://extensions/shortcuts`, or in Chrome
+  `chrome://extensions/shortcuts`
   (to verify: whether an extension may open that page with `chrome.tabs.create`; if
   Edge refuses, the page tells the user to type the address instead).
 - Defaults are suggestions only. Commands can also be declared with no default key,
@@ -1448,7 +1521,7 @@ normalizer live in `core/keymap.ts` and are unit tested.
 
 ---
 
-## 7. Settings schema (draft)
+## 7. Settings schema
 
 ```ts
 interface Settings {
@@ -1536,20 +1609,21 @@ kakozenchi/
 ├── .prettierrc.json        ✓
 ├── public/                 ✓  copied to dist/ as is
 │   ├── manifest.json       ✓
-│   ├── THIRD_PARTY_NOTICES.md ✓  MIT notice for the Fluent icons
+│   ├── browser-flavor.js   ✓  says which browser a page runs in, before it is drawn (§5.5)
+│   ├── THIRD_PARTY_NOTICES.md ✓  licences of the Fluent (MIT) and Material (Apache 2.0) icons
 │   └── icons/              ✓  toolbar and extension icons (16, 32, 48, 128 px), made by `npm run icons`
 ├── store/                  ✓  for the store listings, not shipped; one folder per store, and what both use
 │   ├── edge/               ✓  Microsoft Edge Add-ons: listing.md (what to enter in Partner Center), logo-300.png, screenshots/ (captions in Edge's words)
-│   ├── chrome/             ✓  Chrome Web Store: listing.md (what to enter in the developer dashboard), icon-128.png, screenshots/ (captions in Chrome's words)
-│   └── shared/             ✓  used by both: icons/ (icon sources, the only icon files to edit: icon-toolbar.svg, almost edge to edge, for every icon in public/icons and the Chrome store icon; icon-master.svg, with a margin, for the Edge store logo. Every PNG is made by `npm run icons`), promo-small-440x280.png (the small promotional tile), screenshot-sources/ (hand-made shots the panels of screenshots 1 and 2 are cut from). Screenshots are made by `npm run screenshots`
-├── scripts/                ✓  package.ts (`npm run package`: the store zip), icons.ts (`npm run icons`: every icon PNG from the SVGs in store/shared/icons/; recipes in its ICONS list. CI runs `npm run icons -- --check`, which fails if a PNG doesn't match its SVG, comparing pixels so that compression differences between Node versions don't count), screenshots.ts (`npm run screenshots`: builds, then remakes the four store screenshots for each store, in store/edge/screenshots/ and store/chrome/screenshots/, in headless Edge with demo tabs; not run by CI, since text renders differently from machine to machine)
+│   ├── chrome/             ✓  Chrome Web Store: listing.md (what to enter in the developer dashboard), icon-128.png, promo-small-440x280.png (the small promotional tile, saying "bookmarks"), screenshots/ (in Chrome's words)
+│   └── shared/             ✓  used by both: icons/ (icon sources, the only icon files to edit: icon-toolbar.svg, almost edge to edge, for every icon in public/icons and the Chrome store icon; icon-master.svg, with a margin, for the Edge store logo. Every PNG is made by `npm run icons`), promo-small-440x280.png (Edge's small promotional tile; Chrome has its own copy), screenshot-sources/ (the panels of screenshots 1 and 2, one picture per store). Screenshots are made by `npm run screenshots`
+├── scripts/                ✓  package.ts (`npm run package`: the zip for both stores), icon-boxes.ts (`npm run icon-boxes`: checks how the icons in src/ui/iconSets.ts are cropped, §5.1), icons.ts (`npm run icons`: every icon PNG from the SVGs in store/shared/icons/; recipes in its ICONS list. CI runs `npm run icons -- --check`, which fails if a PNG doesn't match its SVG, comparing pixels so that compression differences between Node versions don't count), screenshots.ts (`npm run screenshots`: builds, then remakes the four store screenshots for each store, in store/edge/screenshots/ and store/chrome/screenshots/, in headless Edge with demo tabs; not run by CI, since text renders differently from machine to machine)
 ├── src/
 │   ├── core/               ✓  pure logic: types, normalize, match, search, time, keymap, duplicates (§3.5), lastTab (§3.6)
 │   ├── sources/            ✓  tabs, closedTabs, downloads, favorites, index (loadAll)
 │   ├── settings/           ✓  schema, defaults, store (load, save, sanitize, watch)
-│   ├── ui/                 ✓  SearchView, ResultList, DuplicateButtons, actions, icons, theme.ts, theme.css, search.css
+│   ├── ui/                 ✓  SearchView, ResultList, DuplicateButtons, actions, browser (§5.5), icons, iconSets (their drawings, one set per browser), theme.ts, theme.css, search.css
 │   ├── sidepanel/          ✓  sidepanel.html, sidepanel.css, SidePanel.ts, main.ts (replaced popup/)
-│   ├── options/            ✓  options.html, options.css, main.ts, OptionsPage.ts, KeyEditor.ts
+│   ├── options/            ✓  options.html, options.css, main.ts, OptionsPage.ts, KeyEditor.ts, actionInfo.ts
 │   └── background/         ✓  service-worker.ts, messages.ts
 └── tests/                  ✓  core logic tests + SearchView tests in a simulated DOM (happy-dom)
 ```
@@ -1560,6 +1634,7 @@ Build output in `dist/`, which is the folder loaded into Edge:
 dist/
 ├── manifest.json
 ├── service-worker.js       fixed name, because manifest.json refers to it
+├── browser-flavor.js       fixed name, copied from public/
 ├── sidepanel/sidepanel.html
 ├── options/options.html
 └── assets/                 bundled JS and CSS with hashed names
@@ -1570,7 +1645,8 @@ dist/
 ## 10. Development workflow
 
 Moved to the [README](../README.md#development): commands, loading the extension in
-Edge, and debugging. Before a release, run the [manual test checklist](manual-testing.md).
+Edge, and debugging. Before a release, run the [manual test checklist](manual-testing.md)
+in Edge and in Chrome.
 
 ---
 
@@ -1588,6 +1664,7 @@ Edge, and debugging. Before a release, run the [manual test checklist](manual-te
 | **5.1: Duplicate tabs, next patch** (planned) | What §3.5 leaves for the next patch: web apps whose address is a fragment such as Gmail's `#inbox/…`, tabs with unsaved work, video calls during a silence, and an Undo. Released as the next patch after 1.2.0 |
 | **6: Switch to the tab used last** (done: version 1.2.0) | A global shortcut, `last-tab` (`Ctrl+Shift+Insert`), that switches to the tab used before the current one in the same window, keeping nothing between presses (§3.6; narrowed from all windows on 2026-12-23). The settings page shows it; the privacy policy and store listing say the service worker now reads tabs. A new feature, so it was released as version 1.2.0 (2026-12-23), before the duplicate-tab patch of phase 5.1 |
 | **7: Refocusing an open panel** (to decide) | What `Ctrl+Shift+F` does when the panel is already open: closing and reopening it fails in Chrome and isn't reliable in Edge (§5.3, found 2026-12-23). Choose one of the ways in §12 "Open", then build it, and update the README, the manual tests and the store listings. Should be settled before the Chrome Web Store submission |
+| **8: Chrome's own words and look** (built: version 1.3.0) | In Chrome, the panel and the settings page say "bookmarks" and have Chrome's colors, shapes and icons; Edge doesn't change. One build and one zip for both stores (§5.1, §5.2, §5.5). Still to do: the manual checks in Chrome |
 
 A phase 4c with an address-bar keyword and an accent color setting was planned and
 dropped on 2026-12-20.
@@ -1649,14 +1726,18 @@ they will also show up while building and testing phase 1.
 - **Minimum Edge version: 159** (decided 2026-12-21, §2): the first version checked
   to put the cursor in the search box. (It was 123, with 159 recommended, for a day.)
 - **Spelling: "favorites"**, as Edge says in US English (decided 2026-12-20). Until
-  then the panel and settings page said "favourite".
+  then the panel and settings page said "favourite". In Chrome they say "bookmarks"
+  (decided 2026-12-29, §5.5).
+- **One build and one zip for both browsers** (decided 2026-12-29): the pages adapt when
+  they run, and the manifest says "favorites/bookmarks" (§5.5).
 - **Result list:** one list, grouped by source. Each row is Type icon | Icon | Title (at most two
   lines, the whole title in the tooltip) with the time on a line below it, and no
   grid lines (§5.1).
 - **Sorting:** by source (open tabs, downloads, favorites, closed tabs; decided
   2026-12-06); within each source, exact matches (as typed, ignoring case) first,
   then other matches; newest first within each group (§3.3).
-- **Type column:** small Fluent icons, with text labels as a fallback (§5.1).
+- **Type column:** small icons, Fluent in Edge and Material in Chrome, with text labels as
+  a fallback (§5.1).
 - **Global shortcuts** (decided 2026-12-12; §5.3, §6.1): `Ctrl+Shift+F` =
   `focus-search` opens the side panel with an empty search; `Ctrl+Shift+X` =
   `close-panel` closes it. On an open panel, `Ctrl+Shift+F` closes and reopens it,
@@ -1667,8 +1748,9 @@ they will also show up while building and testing phase 1.
   Edge's events didn't close it in Edge 158. On 2026-12-12 a second toggle, in which
   the panel answered whether it was open, worked in Edge 159 but was replaced the
   same day by the two keys.
-- **Theme:** follows Edge's light or dark appearance. Edge's colored themes can't be
-  read by extensions (§5.2).
+- **Theme:** follows the browser's light or dark appearance. Colored browser themes can't
+  be read by extensions (§5.2). Edge and Chrome each get their own colors and shapes
+  (decided 2026-12-29, built 2026-12-30).
 - **UI: side panel only** (decided 2026-12-04). The popup of earlier versions is
   removed; the toolbar icon and `Ctrl+Shift+F` open the side panel (§5.3).
 - **`Escape` never closes the side panel** (decided 2026-12-04). It clears the search;
@@ -1727,4 +1809,6 @@ they will also show up while building and testing phase 1.
      the same problem in Chrome.
   3. **Keep reopening in Edge only,** and do choice 1 in Chrome. It needs the code to
      tell the browsers apart, and Edge is no longer reliable either.
+
+  Recommended 2026-12-29: choice 1. Not decided yet, and nothing is built.
 - Ideas for later: filter by type by typing `tab:`, `dl:` or `fav:` before the query.

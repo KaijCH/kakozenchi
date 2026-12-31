@@ -1,10 +1,10 @@
-# Manual testing in Edge
+# Manual testing in Edge and Chrome
 
 The automated tests (`npm test`) check matching, ranking, the side panel and the
-settings page in a simulated page with Edge's APIs faked. They can't check Edge
-itself: shortcuts, permissions, icons, themes, the side panel's behaviour, or what the
-real APIs return. Run this checklist in Edge before each release, and after changes
-to the manifest, the background script or anything that calls `chrome.*`.
+settings page in a simulated page with the browser's APIs faked. They can't check the
+browsers themselves: shortcuts, permissions, icons, themes, the side panel's behaviour, or
+what the real APIs return. Run this checklist in Edge and in Chrome before each release,
+and after changes to the manifest, the background script or anything that calls `chrome.*`.
 
 ## Setup
 
@@ -18,6 +18,10 @@ to the manifest, the background script or anything that calls `chrome.*`.
 4. Have some test data ready: a few open tabs in two windows, a recently closed tab,
    a closed window, a few favorites, a finished download, and a download whose file
    you deleted. For "Duplicate tabs", some pages open more than once.
+
+**In Chrome,** load the same `dist/` in `chrome://extensions` and run the same checks, plus
+A to I below. The checklist uses Edge's names; the
+[README](../README.md#in-chrome) lists Chrome's.
 
 ## Checklist
 
@@ -82,6 +86,22 @@ to the manifest, the background script or anything that calls `chrome.*`.
 | 35 | Select a result with the arrow keys, click the panel's empty area below the list, then press `/` | The cursor goes back to the search box; the text is kept |
 | 36 | Switch Edge between Light and Dark (Settings → Appearance) | The panel follows |
 
+**In Chrome,** also check its own look (design §5.1, §5.2), in light and in dark. Open
+Chrome's Bookmarks side panel first, to compare. These checks have letters so that the
+numbers below don't move:
+
+| # | Do this | Expected |
+|---|---|---|
+| A | With Chrome's default theme, search for something with a few results | The background, the white (dark: lighter grey) search box and card, and the text colors match Chrome's Bookmarks panel. The card ends just below the last row |
+| B | Search for something with many results; press `Ctrl+End`, then `Ctrl+Home` | The card scrolls, and all four of its corners stay round, also beside the scrollbar. The selected row stops a little short of the card's edge |
+| C | Search for something that isn't there | "No matches." and no empty card |
+| D | Hover a tab's `×`, then click a bookmark's trash can | The hover shape is a circle. **Cancel** covers the trash can, and its right edge is where the trash can's was, also in a narrow panel |
+| E | With duplicate tabs open, click **Close … duplicate tabs** and keep the pointer on it | The button fades but stays blue (it can be too quick to see) |
+| F | Open the settings page, and zoom out until the page is shorter than the window | One card on a light grey (dark: dark grey) background, with no pale blue anywhere |
+| G | Set **Theme** to the opposite of Chrome's | Both pages switch completely, including the settings card's edge |
+| H | Look at the search box, then click into a web page and click the magnifying glass in the box | The magnifying glass is at the start of the box, clear of the text. Clicking it puts the cursor in the box |
+| I | Search for something found in all four sources | The icons are Chrome's kind: a tab, a download arrow over a tray, a star and a clock, all about as wide as the site icons beside them. A site without an icon may show Chrome's own globe |
+
 ### Settings
 
 | # | Do this | Expected |
@@ -92,7 +112,7 @@ to the manifest, the background script or anything that calls `chrome.*`.
 | 40 | Add `Ctrl+N` to **Next result**, then try it in the panel | It moves the selection |
 | 41 | Try to add plain `J` to **Next result** | Refused, with a message saying why |
 | 42 | Look at the **Shortcuts in browser** section | It shows `Ctrl+Shift+F` to open (or refocus), `Ctrl+Shift+X` to close and `Ctrl+Shift+Insert` to switch to the tab used last, and says what to do if Edge leaves the cursor in the page |
-| 43 | Click **Change in browser…** | Edge's shortcuts page opens (or the page says to type `edge://extensions/shortcuts`; in Chrome, `chrome://extensions/shortcuts`). Nothing on the settings page names Edge except "favorites" |
+| 43 | Click **Change in browser…** | Edge's shortcuts page opens (or the page says to type `edge://extensions/shortcuts`; in Chrome, `chrome://extensions/shortcuts`). The settings page and the panel say "favorites" in Edge and "bookmarks" in Chrome (design §5.5), also in tooltips and in the question before removing one |
 | 44 | Change either shortcut there, then come back to the settings tab | The new shortcut shows without reloading |
 | 45 | **Reset all settings**, then confirm | Everything is back to the defaults |
 
@@ -141,14 +161,17 @@ If the side panel's look changed in this release (colours, spacing, the duplicat
 buttons, the settings page), run `npm run screenshots`. It remakes the store shots in
 `store/edge/screenshots/` and `store/chrome/screenshots/` from the new build; look at
 them before committing. Shots 3 (settings) and 4 (duplicate tabs) come from the build
-itself. The panels of shots 1 and 2 are cut from hand-made shots in
-`store/shared/screenshot-sources/`: if the panel no longer looks like them, take those again
-by hand, as [store/edge/listing.md](../store/edge/listing.md#screenshots) describes.
+itself. The panels of shots 1 and 2 come from pictures in
+`store/shared/screenshot-sources/`, one per store: if the panel no longer looks like them,
+take those again, as [store/edge/listing.md](../store/edge/listing.md#screenshots) and
+[store/chrome/listing.md](../store/chrome/listing.md#screenshots) describe. If a store's look
+didn't change, keep its committed shots: new ones can differ in ways nobody can see.
 
 ## Recording results
 
-Note the Edge version (`edge://version`) and any failures in the release commit's
-message. A failure that doesn't block the release goes under **Known limitations** in
-the [changelog](../CHANGELOG.md). For checks that say "note what happens", write the
-answer into [docs/design.md](design.md) where it is marked **(to verify)**. Add a
-check here whenever a feature is added that only Edge can show.
+Note the Edge and Chrome versions (`edge://version`, `chrome://version`) and any
+failures in the release commit's message. A failure that doesn't block the release goes
+under **Known limitations** in the [changelog](../CHANGELOG.md). For checks that say
+"note what happens", write the answer into [docs/design.md](design.md) where it is
+marked **(to verify)**. Add a check here whenever a feature is added that only a real
+browser can show.

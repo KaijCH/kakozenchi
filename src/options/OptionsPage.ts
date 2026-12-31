@@ -4,6 +4,7 @@
 import type { ActionName } from "../core/keymap";
 import type { Settings } from "../settings/schema";
 import { sanitizeSettings } from "../settings/store";
+import { capitalized, type Browser } from "../ui/browser";
 import { applyTheme } from "../ui/theme";
 import { KeyEditor } from "./KeyEditor";
 
@@ -16,11 +17,8 @@ export interface OptionsDeps {
   watch(listener: (settings: Settings) => void): void;
   /** The current global shortcut of each command, by command name; "" when none is set. */
   globalShortcuts(): Promise<Record<string, string>>;
-  /**
-   * The browser's shortcuts page: edge://extensions/shortcuts in Edge,
-   * chrome://extensions/shortcuts in Chrome. Shown when it can't be opened.
-   */
-  shortcutsPageUrl: string;
+  /** The browser the page runs in: its words, and the address of its shortcuts page. */
+  browser: Browser;
   /** Opens the browser's shortcuts page; rejects if the browser doesn't allow it. */
   openShortcutsPage(): Promise<void>;
   confirm(message: string): boolean;
@@ -62,7 +60,13 @@ export class OptionsPage {
   ) {
     this.fields = [...root.querySelectorAll<Field>("[data-setting]")];
     this.saved = this.part(".opt-saved");
+    // Before anything is loaded, so the page never shows a gap where these words go.
+    const { saved, shortcutsPageUrl } = deps.browser;
+    this.part(".opt-saved-title").textContent = capitalized(saved.many);
+    this.part(".opt-saved-word").textContent = saved.many;
+    this.part(".opt-shortcuts-url").textContent = shortcutsPageUrl;
     this.keys = new KeyEditor(this.part(".opt-keys"), {
+      browser: deps.browser,
       change: (action, combos) => {
         const keymap = { ...this.settings.keymap };
         if (combos) keymap[action] = combos;
@@ -81,7 +85,6 @@ export class OptionsPage {
     this.part(".opt-reset-all").addEventListener("click", () => void this.resetAll());
     this.part(".opt-change-shortcut").addEventListener("click", () => void this.openShortcuts());
     this.part(".opt-version").textContent = deps.version;
-    this.part(".opt-shortcuts-url").textContent = deps.shortcutsPageUrl;
   }
 
   async start(): Promise<void> {

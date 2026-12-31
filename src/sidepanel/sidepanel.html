@@ -4,24 +4,29 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Kakozenchi</title>
+    <!-- Before the page is drawn: which browser this is (docs/design.md §5.5) -->
+    <script src="/browser-flavor.js"></script>
     <link rel="stylesheet" href="../ui/theme.css" />
     <link rel="stylesheet" href="../ui/search.css" />
     <link rel="stylesheet" href="./sidepanel.css" />
   </head>
   <body>
     <main class="panel" id="app">
-      <input
-        class="kz-search"
-        type="search"
-        role="combobox"
-        aria-label="Search open tabs, closed tabs, downloads and favorites"
-        aria-controls="kz-results"
-        aria-expanded="false"
-        aria-autocomplete="list"
-        placeholder="Search tabs, downloads and favorites"
-        autocomplete="off"
-        spellcheck="false"
-      />
+      <div class="kz-search-box">
+        <!-- Chrome only, and decoration: SidePanel.ts adds the icon, search.css shows it. -->
+        <span class="kz-search-icon" aria-hidden="true"></span>
+        <!-- SidePanel.ts adds its placeholder and label, in the browser's own words. -->
+        <input
+          class="kz-search"
+          type="search"
+          role="combobox"
+          aria-controls="kz-results"
+          aria-expanded="false"
+          aria-autocomplete="list"
+          autocomplete="off"
+          spellcheck="false"
+        />
+      </div>
       <div class="kz-list" id="kz-results" role="listbox" aria-label="Results" hidden></div>
       <p class="kz-status" role="status" hidden></p>
       <!-- Closing duplicate tabs, with an empty search (docs/design.md §5.4) -->

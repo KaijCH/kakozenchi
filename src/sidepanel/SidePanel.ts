@@ -6,10 +6,14 @@ import { isClosePanel } from "../background/messages";
 import type { DuplicateTab } from "../core/duplicates";
 import type { Settings, SourceSettings } from "../settings/schema";
 import type { LoadResult } from "../sources";
+import type { Browser } from "../ui/browser";
 import { SearchView } from "../ui/SearchView";
+import { createSearchIcon } from "../ui/icons";
 import { applyTheme } from "../ui/theme";
 
 export interface PanelDeps {
+  /** The browser the panel runs in, whose words it uses. */
+  browser: Browser;
   loadSettings(): Promise<Settings>;
   watchSettings(listener: (settings: Settings) => void): void;
   loadAll(sources: SourceSettings): Promise<LoadResult>;
@@ -30,6 +34,14 @@ export interface PanelDeps {
 
 export async function startPanel(root: HTMLElement, deps: PanelDeps): Promise<SearchView> {
   const input = root.querySelector<HTMLInputElement>("input.kz-search");
+  if (input) {
+    const { many } = deps.browser.saved;
+    input.placeholder = `Search tabs, downloads and ${many}`;
+    input.setAttribute("aria-label", `Search open tabs, closed tabs, downloads and ${many}`);
+  }
+  if (deps.browser.flavor === "chrome") {
+    root.querySelector(".kz-search-icon")?.replaceChildren(createSearchIcon());
+  }
   // Ask for the cursor first, so nothing typed while settings load (a few
   // milliseconds) is lost. Edge doesn't always grant it (§5.3).
   window.focus();
@@ -45,6 +57,7 @@ export async function startPanel(root: HTMLElement, deps: PanelDeps): Promise<Se
   applyTheme(settings.ui.theme);
 
   const view = new SearchView(root, {
+    browser: deps.browser,
     settings,
     load: () => deps.loadAll(settings.sources),
     ...(deps.now ? { now: deps.now } : {}),

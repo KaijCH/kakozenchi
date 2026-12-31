@@ -4,9 +4,11 @@
 import { fullTimestamp, timeLabel, type TimeFormat } from "../core/time";
 import type { MatchResult, Range, SearchItem } from "../core/types";
 import { isActionable } from "./actions";
-import { createIcon, TYPE_ICONS, type IconName } from "./icons";
+import type { Browser, BrowserFlavor } from "./browser";
+import { createIcon, createTypeIcon, type IconName } from "./icons";
 
 export interface RenderOptions {
+  browser: Browser;
   now: number;
   timeFormat: TimeFormat;
   locale: string | undefined;
@@ -34,10 +36,10 @@ function fileIcon(downloadId: number): Promise<string | undefined> {
   return icon;
 }
 
-function itemIcon(item: SearchItem): HTMLElement {
+function itemIcon(item: SearchItem, flavor: BrowserFlavor): HTMLElement {
   const box = document.createElement("span");
   box.className = "kz-icon";
-  const fallback = createIcon(item.kind === "download" ? "document" : "globe");
+  const fallback = createIcon(item.kind === "download" ? "document" : "globe", flavor);
   box.append(fallback);
 
   const img = document.createElement("img");
@@ -102,6 +104,7 @@ export function renderRow(
   confirming = false,
 ): HTMLElement {
   const { item } = result;
+  const { flavor, saved } = options.browser;
   const row = document.createElement("div");
   row.id = rowId(index);
   row.className = "kz-row";
@@ -116,8 +119,7 @@ export function renderRow(
 
   const type = document.createElement("span");
   type.className = "kz-type";
-  const { icon, label } = TYPE_ICONS[item.kind];
-  type.append(createIcon(icon, label));
+  type.append(createTypeIcon(item.kind, options.browser));
 
   const title = document.createElement("span");
   title.className = "kz-title";
@@ -133,12 +135,14 @@ export function renderRow(
     options.windowId,
   );
 
-  row.append(type, itemIcon(item), title, time);
-  if (item.kind === "tab") row.append(removeButton("Close tab", "dismiss"));
-  else if (item.kind === "favorite") row.append(removeButton("Remove from favorites", "delete"));
+  row.append(type, itemIcon(item, flavor), title, time);
+  if (item.kind === "tab") row.append(removeButton("Close tab", "dismiss", flavor));
+  else if (item.kind === "favorite") {
+    row.append(removeButton(`Remove from ${saved.many}`, "delete", flavor));
+  }
   if (confirming) {
     row.classList.add("is-confirming");
-    row.append(confirmBar(item.title));
+    row.append(confirmBar(item.title, options.browser));
   }
   return row;
 }
@@ -148,11 +152,11 @@ export function renderRow(
  * row's own button, they are left out of Tab-key focus: the keys are the "open" key
  * (Remove) and the "clear" key (Cancel).
  */
-function confirmBar(title: string): HTMLElement {
+function confirmBar(title: string, { saved }: Browser): HTMLElement {
   const bar = document.createElement("div");
   bar.className = "kz-confirm";
   bar.setAttribute("role", "group");
-  bar.setAttribute("aria-label", `Remove "${title}" from favorites?`);
+  bar.setAttribute("aria-label", `Remove "${title}" from ${saved.many}?`);
   const button = (label: string, className: string) => {
     const b = document.createElement("button");
     b.type = "button";
@@ -172,13 +176,13 @@ function confirmBar(title: string): HTMLElement {
  * Tab-key focus, so the cursor stays in the search box; the keyboard ways are
  * `tab.close` and `favorite.remove`.
  */
-function removeButton(label: string, icon: IconName): HTMLButtonElement {
+function removeButton(label: string, icon: IconName, flavor: BrowserFlavor): HTMLButtonElement {
   const button = document.createElement("button");
   button.type = "button";
   button.className = "kz-close";
   button.tabIndex = -1;
   button.title = label;
   button.setAttribute("aria-label", label);
-  button.append(createIcon(icon));
+  button.append(createIcon(icon, flavor));
   return button;
 }
