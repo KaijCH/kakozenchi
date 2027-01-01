@@ -59,7 +59,10 @@ interface IndexedItem {
 function matchEntry(entry: IndexedItem, terms: Term[], s: SearchSettings): MatchResult | null {
   const { item, title, stem, others } = entry;
   const ranges: Range[] = [];
-  for (const term of terms) {
+  // A separator typed on its own ("abc - 123") has to be found only when nothing else is
+  // typed (§3.2). The ranking below still counts it.
+  const words = terms.filter((term) => !term.literal);
+  for (const term of words.length > 0 ? words : terms) {
     const inTitle = title ? findTerm(title, term, s, stem) : null;
     if (inTitle) {
       ranges.push(...inTitle);

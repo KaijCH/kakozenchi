@@ -4,14 +4,18 @@
 //   1. Unicode NFKC, so full-width, half-width and NFC/NFD sequences match.
 //   2. Lower-case, unless the match is case-sensitive. Greek "ς" becomes "σ": both are
 //      the lower case of "Σ".
-//   3. Remove separators (anything that is not a letter, digit or combining mark),
-//      if separators are ignored.
+//   3. Remove separators, if separators are ignored.
 // A map from each position in the normalized text back to the original text is kept,
 // so matches can be highlighted in the original, separators included.
 
-/** Anything that is not a letter, number or combining mark counts as a separator. */
-const SEPARATOR = /[^\p{L}\p{N}\p{M}]/u;
-const ASCII_SEPARATORS = /[^0-9A-Za-z]+/g;
+/**
+ * The separators (§3.2): spaces, _ . / | ' and -, with the curly forms of ' and the other
+ * hyphen and dashes that web pages use. Every other sign has to match, so that "C++" isn't
+ * searched for as "C".
+ */
+const SEPARATOR = /[\s_./|'\u2018\u2019\u2010\u2013\u2014-]/;
+/** The same separators in ASCII. */
+const ASCII_SEPARATORS = /[\s_./|'-]+/g;
 const WORD_CHAR = /[\p{L}\p{N}\p{M}]/u;
 const GRAPHEME_SEGMENTER = new Intl.Segmenter(undefined, { granularity: "grapheme" });
 
@@ -43,14 +47,9 @@ export function normalizeWithMap(input: string, options: NormalizeOptions): Norm
   if (isAscii(input)) {
     const folded = options.caseSensitive ? input : input.toLowerCase();
     for (let i = 0; i < folded.length; i++) {
-      const code = folded.charCodeAt(i);
-      if (
-        options.ignoreSeparators &&
-        !((code >= 48 && code <= 57) || (code >= 65 && code <= 90) || (code >= 97 && code <= 122))
-      ) {
-        continue;
-      }
-      text += folded[i];
+      const char = folded.charAt(i);
+      if (options.ignoreSeparators && SEPARATOR.test(char)) continue;
+      text += char;
       starts.push(i);
       ends.push(i + 1);
     }

@@ -11,6 +11,18 @@ in both `package.json` and `public/manifest.json`.
 
 ## [Unreleased]
 
+### Changed
+
+- "Ignore separators" now ignores only spaces, `-`, `_`, `.`, `/`, `|` and `'`, with long
+  dashes and curly apostrophes. Any other sign you type has to be in the title. So `C++`
+  no longer finds every title with a "c", but `Q&A` no longer finds `QA`. The settings page
+  lists the separators.
+
+### Fixed
+
+- A separator typed on its own no longer hides results: `Report - Q3` now also finds
+  `Report_Q3.pdf`. Titles that contain the separator still come first.
+
 ## [1.3.0] - 2026-12-30
 
 ### Changed

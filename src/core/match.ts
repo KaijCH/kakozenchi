@@ -37,7 +37,7 @@ export interface Term {
   exactNeedle: string;
   /**
    * True when the term is made only of separators (e.g. "-"): it is then matched with
-   * separators kept, as docs/design.md §3.2 step 3 says.
+   * separators kept, and only if the whole query is like that (docs/design.md §3.2 step 3).
    */
   literal: boolean;
 }

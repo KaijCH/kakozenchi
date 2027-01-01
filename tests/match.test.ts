@@ -78,6 +78,35 @@ describe("separator-only queries", () => {
   });
 });
 
+describe("which signs are separators (docs/design.md §3.2)", () => {
+  it.each([
+    ["report-q3", "Report/Q3.pdf"],
+    ["report-q3", "Report | Q3"],
+    ["report-q3", "Report \u2013 Q3"],
+    ["report + q3", "Report + Q3"],
+    ["whats new", "What's new"],
+    ["what's new", "What\u2019s new"],
+    ["tcp/ip", "TCP-IP basics"],
+    ["c++", "C++ reference"],
+    ["report q3", "Report+Q3.pdf"],
+  ])("%s finds %s", (query, text) => expect(matches(text, query)).toBe(true));
+
+  it.each([
+    ["c++", "Cooking tips"],
+    ["c#", "Cooking tips"],
+    ["notepad++", "Notepad tips"],
+    ["q&a", "QA"],
+    ["report-q3", "Report+Q3.pdf"],
+    ["report-q3", "Report + Q3"],
+    ["report + q3", "Report Q3"],
+  ])("%s doesn't find %s", (query, text) => expect(matches(text, query)).toBe(false));
+
+  it("finds C++ as a whole word", () => {
+    expect(matches("Learn C++ today", "c++", WORD)).toBe(true);
+    expect(matches("Learn C today", "c++", WORD)).toBe(false);
+  });
+});
+
 describe("match modes", () => {
   it("word mode needs word boundaries in the original text", () => {
     expect(matches("abc.123.pdf", "abc-123", WORD)).toBe(true);

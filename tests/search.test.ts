@@ -155,6 +155,47 @@ describe("SearchIndex", () => {
   });
 });
 
+describe("a separator typed on its own (docs/design.md §3.2)", () => {
+  const items = [
+    download("Report - Q3.pdf", { time: 1 }),
+    download("Report-Q3.pdf", { time: 2 }),
+    download("Report_Q3.pdf", { time: 3 }),
+    download("Q3 Report.pdf", { time: 4 }),
+    download("Report Q4.pdf", { time: 5 }),
+  ];
+
+  it("doesn't have to be in the title, but titles that have it come first", () => {
+    expect(titles(search(items, "Report - Q3", S))).toEqual([
+      "Report-Q3.pdf",
+      "Report - Q3.pdf",
+      "Q3 Report.pdf",
+      "Report_Q3.pdf",
+    ]);
+  });
+
+  it("works for every separator, but not for other signs", () => {
+    for (const sign of ["_", ".", "/", "|", "'", "\u2013", "\u2014"]) {
+      expect(search(items, `Report ${sign} Q3`, S)).toHaveLength(4);
+    }
+    for (const sign of ["&", "+"]) {
+      expect(search(items, `Report ${sign} Q3`, S)).toEqual([]);
+    }
+  });
+
+  it("works in whole-word mode too", () => {
+    expect(search(items, "Report - Q3", { ...S, matchMode: "word" })).toHaveLength(4);
+  });
+
+  it("has to be in the title when nothing else is typed, or separators aren't ignored", () => {
+    expect(titles(search(items, "-", S))).toEqual(["Report-Q3.pdf", "Report - Q3.pdf"]);
+    const kept = { ...S, ignoreSeparators: false };
+    expect(titles(search(items, "Report - Q3", kept))).toEqual([
+      "Report-Q3.pdf",
+      "Report - Q3.pdf",
+    ]);
+  });
+});
+
 describe("fileStem", () => {
   it("drops the last extension only", () => {
     expect(fileStem("a.tar.gz")).toBe("a.tar");

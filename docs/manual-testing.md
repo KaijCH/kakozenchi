@@ -51,6 +51,7 @@ A to I below. The checklist uses Edge's names; the
 | 15 | Look at the dim line under each title | Open tab: "Current tab" (the tab showing next to this panel), "Showing in other window" (the tab showing in another window) or a time; closed tab: when it was closed; download: when downloaded; favorite: last opened, or "Added …" |
 | 16 | Search for a deleted download, then for a failed one (cancel a download to make one), then for a recently closed tab | All three rows are greyed out, in light and dark alike; the failed one's line under the title reads like "5 min ago · Failed". Move the selection onto each with the arrow keys: the selection fill shows as clearly as on an open tab. The closed tab still reopens on `Enter` |
 | 17 | Search for something with more than 100 results | A "Show … more" button appears and works |
+| 68 | Search `abc - 123` with the items of #13, then `C++` with a tab about C++ open | `abc - 123` finds the same items as `abc 123`. `C++` finds only titles with `C++` in them, and highlights all three characters |
 
 ### Live updates
 

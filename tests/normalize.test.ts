@@ -8,7 +8,36 @@ describe("normalize", () => {
   it("lower-cases and removes separators", () => {
     expect(normalize("ABC-123", IGNORE)).toBe("abc123");
     expect(normalize("abc.123.pdf", IGNORE)).toBe("abc123pdf");
-    expect(normalize("a_b c(d)[e]/f\\g+h,i'j\"k", IGNORE)).toBe("abcdefghijk");
+    expect(normalize("a_b c.d-e/f|g'h", IGNORE)).toBe("abcdefgh");
+  });
+
+  it("removes curly apostrophes, long dashes and other kinds of spaces and hyphens", () => {
+    expect(normalize("a\u2018b\u2019c\u2013d\u2014e", IGNORE)).toBe("abcde");
+    // A no-break space, a full-width space, a hyphen and a no-break hyphen.
+    expect(normalize("a\u00a0b\u3000c\u2010d\u2011e", IGNORE)).toBe("abcde");
+  });
+
+  it("keeps every other sign", () => {
+    for (const text of [
+      "a(b)[c]{d}",
+      "a&b",
+      "a+b",
+      "c++",
+      "a,b",
+      "c#",
+      "a:b;c",
+      "a\\b",
+      'a"b',
+      "a*b=c",
+      "a\u00b7b",
+    ]) {
+      expect(normalize(text, IGNORE)).toBe(text);
+    }
+  });
+
+  it("keeps a + that stands alone", () => {
+    expect(normalize("a + b", IGNORE)).toBe("a+b");
+    expect(normalize("caf\u00e9 \uff0b b", IGNORE)).toBe("caf\u00e9+b");
   });
 
   it("keeps separators when asked", () => {
@@ -82,6 +111,9 @@ describe("normalize", () => {
       "하ㄳ",
       "\uFFA1\uFFC2 x",
       "😀x-y",
+      "a_b c(d)[e]/f\\g+h,i'j\"k|l",
+      "C++ + C# +",
+      "caf\u00e9 + C++ \u2013 what\u2019s new",
     ];
     for (const options of [
       IGNORE,

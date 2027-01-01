@@ -138,10 +138,19 @@ Each source can be turned off in settings (`sources`, §7).
 
 #### Separators are ignored
 
-Separators are any characters that are not letters, digits or combining marks (such as
-an accent stored on its own): `-` `_` `.` `,` `+` `/` `\` `(` `)` `[` `]` quotes, and so
-on (in a regular expression, everything that is not `\p{L}`, `\p{N}` or `\p{M}`). They
-are removed from **both** the query and the text before comparing. So `abc-123`,
+Separators (decided 2027-01-01) are:
+
+- spaces, `_`, `.`, `/` and `|`;
+- `-`, with the other hyphens (`‐`) and the long dashes (`–` and `—`);
+- `'`, with its curly forms (`‘` and `’`).
+
+Every other sign, such as `+`, `&`, `#`, `,` or a bracket, has to be in the title if it is
+in the query, also when it stands alone. So `C++` doesn't find every title with a "c", and
+`Report + Q3` finds only titles with a `+`. The long dashes and curly forms are included
+because web pages use them where people type `-` and `'`. Up to version 1.3.0, everything
+that isn't a letter, digit or combining mark was a separator.
+
+Separators are removed from **both** the query and the text before comparing. So `abc-123`,
 `abc123`, `abc.123`, `abc_123` and `ABC 123` all match one another:
 
 | Query | `abc-123` | `abc123` | `abc.123.pdf` | `ABC_123 notes` | `abc-12-3` | `abc-1234` | `ab-c-x-123` |
@@ -164,7 +173,10 @@ Steps:
    cleaned text back to its position in the original. Highlighting uses this map, so
    in `abc.123.pdf` the highlight covers the original `abc.123`, separators included.
 3. If the query is made **only** of separators (for example `-` or `..`), separators
-   are not ignored for that query and it is matched literally.
+   are not ignored for that query and it is matched literally. Next to other words, a
+   separator on its own doesn't have to be in the title: `abc - 123` finds what
+   `abc 123` finds. It still counts for the ranking (§3.3), so titles that do contain
+   it come first.
 
 #### Spaces and several keywords
 
@@ -1702,7 +1714,8 @@ they will also show up while building and testing phase 1.
 - **Match mode:** case-insensitive substring by default; `word` and `exact` are
   settings (§3.2).
 - **Separators:** ignored by default, so `abc-123` matches `abc123` and `abc.123`
-  (§3.2).
+  (§3.2). Since 2027-01-01 they are a short list instead of every sign, so that searches
+  such as `C++` and `Q&A` are exact.
 - **Several keywords:** spaces split the query into terms that must all match; quotes
   make one term (§3.2).
 - **Fields:** titles and download file names by default; URLs and full paths can be
